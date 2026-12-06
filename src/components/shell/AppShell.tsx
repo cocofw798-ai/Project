@@ -1,0 +1,156 @@
+"use client";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { t } from "@/i18n";
+import type { MessageKey } from "@/i18n/en";
+import { updatePrefs } from "@/lib/actions";
+import { levelInfo, streak, totalXp } from "@/lib/progress";
+import { useAppState, useHydrated } from "@/lib/store";
+import { Icon, Spinner, cx, type IconName } from "@/components/ui";
+import { Logo, LogoMark } from "./Logo";
+import { Toaster } from "./Toaster";
+import { TutorPanel } from "@/components/tutor/TutorPanel";
+
+const NAV: { href: string; key: MessageKey; icon: IconName; mobile?: boolean }[] = [
+  { href: "/", key: "nav.dashboard", icon: "home", mobile: true },
+  { href: "/curriculum", key: "nav.curriculum", icon: "board", mobile: true },
+  { href: "/explore", key: "nav.explore", icon: "compass" },
+  { href: "/coding", key: "nav.coding", icon: "code", mobile: true },
+  { href: "/labs", key: "nav.labs", icon: "flask" },
+  { href: "/projects", key: "nav.projects", icon: "folder" },
+  { href: "/progress", key: "nav.progress", icon: "chart", mobile: true },
+  { href: "/saved", key: "nav.saved", icon: "bookmark" },
+  { href: "/settings", key: "nav.settings", icon: "gear" },
+];
+
+function isActive(path: string, href: string) {
+  return href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
+}
+
+function SearchBox({ onDone }: { onDone?: () => void }) {
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  return (
+    <form role="search" onSubmit={(e) => { e.preventDefault(); router.push(`/search?q=${encodeURIComponent(q)}`); onDone?.(); }} className="relative">
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle"><Icon name="search" className="h-4 w-4" /></span>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search subjects, lessons, concepts…" aria-label="Search"
+        className="h-9 w-full rounded-lg border border-border bg-surface-2 pl-9 pr-3 text-sm placeholder:text-subtle focus:border-accent focus:outline-none" />
+    </form>
+  );
+}
+
+function ModeToggle() {
+  const s = useAppState();
+  const dark = s.prefs.mode !== "light";
+  return (
+    <button onClick={() => updatePrefs({ mode: dark ? "light" : "dark" })} className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}>
+      <Icon name={dark ? "sun" : "moon"} />
+    </button>
+  );
+}
+
+function SidebarStats() {
+  const s = useAppState();
+  const xp = totalXp(s);
+  const lv = levelInfo(xp);
+  const st = streak(s.studyDays, s.prefs.streaks.relaxed);
+  return (
+    <div className="rounded-xl border border-border bg-surface-2 p-3 text-xs">
+      <div className="flex justify-between text-muted"><span>Level {lv.level}</span><span>{xp} XP</span></div>
+      <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-3"><div className="h-full bg-accent" style={{ width: `${Math.round(lv.progress * 100)}%` }} /></div>
+      {s.prefs.streaks.show && <p className="mt-2 text-subtle">{st > 0 ? `${st}-day study streak` : "No active streak — that's fine."}</p>}
+    </div>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  const router = useRouter();
+  const s = useAppState();
+  const hydrated = useHydrated();
+  const [moreOpenAt, setMoreOpenAt] = useState<string | null>(null);
+  const moreOpen = moreOpenAt === path; // closes automatically on navigation
+  const setMoreOpen = (f: (o: boolean) => boolean) => setMoreOpenAt(f(moreOpen) ? path : null);
+  const bare = path.startsWith("/onboarding");
+  const focus = s.prefs.focusMode;
+
+  useEffect(() => {
+    if (hydrated && !s.profile.onboarded && !bare) router.replace("/onboarding");
+  }, [hydrated, s.profile.onboarded, bare, router]);
+
+
+  if (bare) return <>{children}<Toaster /></>;
+
+  // Learner data lives in the browser, so pages render only once it has loaded
+  // (and visitors who haven't onboarded are sent to onboarding first).
+  if (!hydrated || !s.profile.onboarded) {
+    return <div className="grid min-h-screen place-items-center text-muted"><span className="flex items-center gap-3"><LogoMark /> <Spinner /></span></div>;
+  }
+
+  return (
+    <div className="min-h-screen">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-fg">Skip to content</a>
+
+      {/* Desktop sidebar */}
+      {!focus && (
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-border bg-surface lg:flex">
+          <div className="px-5 pt-5 pb-4"><Link href="/" aria-label="Dashboard"><Logo /></Link></div>
+          <nav aria-label="Main" className="flex-1 space-y-0.5 px-3">
+            {NAV.map((n) => (
+              <Link key={n.href} href={n.href} aria-current={isActive(path, n.href) ? "page" : undefined}
+                className={cx("flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors", isActive(path, n.href) ? "bg-accent-soft text-accent-text font-medium" : "text-muted hover:bg-surface-2 hover:text-fg")}>
+                <Icon name={n.icon} />{t(n.key)}
+              </Link>
+            ))}
+          </nav>
+          <div className="p-3"><SidebarStats /></div>
+        </aside>
+      )}
+
+      <div className={cx(!focus && "lg:pl-60")}>
+        {/* Top bar */}
+        <header className="sticky top-0 z-20 border-b border-border bg-bg/85 backdrop-blur supports-[backdrop-filter]:bg-bg/70">
+          <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
+            <Link href="/" className={cx(focus ? "" : "lg:hidden")} aria-label="Dashboard"><LogoMark /></Link>
+            <div className="hidden flex-1 sm:block sm:max-w-md"><SearchBox /></div>
+            <div className="flex-1 sm:hidden" />
+            <Link href="/search" className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-surface-2 sm:hidden" aria-label="Search"><Icon name="search" /></Link>
+            {focus && (
+              <button onClick={() => updatePrefs({ focusMode: false })} className="rounded-full border border-accent/50 bg-accent-soft px-3 py-1 text-xs font-medium text-accent-text">Exit focus mode</button>
+            )}
+            <ModeToggle />
+          </div>
+        </header>
+
+        <main id="main" className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:pb-12">{children}</main>
+      </div>
+
+      {/* Mobile bottom navigation */}
+      {!focus && (
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+          <div className="grid grid-cols-5">
+            {NAV.filter((n) => n.mobile).map((n) => (
+              <Link key={n.href} href={n.href} aria-current={isActive(path, n.href) ? "page" : undefined}
+                className={cx("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.68rem]", isActive(path, n.href) ? "text-accent-text" : "text-muted")}>
+                <Icon name={n.icon} />{t(n.key).replace("My ", "")}
+              </Link>
+            ))}
+            <button onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen} className={cx("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.68rem]", moreOpen ? "text-accent-text" : "text-muted")}>
+              <Icon name="menu" />{t("nav.more")}
+            </button>
+          </div>
+          {moreOpen && (
+            <div className="fade-in absolute inset-x-3 bottom-[calc(100%+8px)] rounded-xl border border-border bg-surface p-2 shadow-xl">
+              {NAV.filter((n) => !n.mobile).map((n) => (
+                <Link key={n.href} href={n.href} className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-fg hover:bg-surface-2"><Icon name={n.icon} />{t(n.key)}</Link>
+              ))}
+            </div>
+          )}
+        </nav>
+      )}
+      <TutorPanel />
+      <Toaster />
+    </div>
+  );
+}

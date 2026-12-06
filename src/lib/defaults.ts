@@ -1,0 +1,47 @@
+import type { AppState } from "./state-types";
+
+export function defaultState(): AppState {
+  return {
+    schema: 1,
+    profile: {
+      onboarded: false, name: "", primaryField: null, secondaryFields: [], pathType: null, university: null,
+      goals: [], experience: null, diagnostic: null, preferredLanguage: "python", pace: "steady",
+      createdAt: new Date(0).toISOString(),
+    },
+    prefs: {
+      theme: "midnight", mode: "dark", customAccent: null, textScale: 1, reducedMotion: "system", interfaceLanguage: "en",
+      sound: { master: false, meow: true, purr: true, effects: true, volume: 0.5 },
+      companion: { visible: true, animate: true, wander: true },
+      streaks: { show: true, relaxed: true },
+      focusMode: false,
+    },
+    companion: { catId: "black", names: { black: "", orange: "", white: "" }, lastSeenAt: null },
+    lessons: {}, exercises: {}, submissions: {}, lastLessonId: null,
+    xp: [], activity: [], studyDays: [], achievements: {}, saved: [], pinnedSubjects: [],
+    curriculum: { added: [], hidden: [], semester: {}, courseMap: {} },
+    notes: {}, projects: {}, labUsage: {},
+    codeRuns: { python: 0, javascript: 0, okPython: 0, okJavascript: 0 },
+  };
+}
+
+/** Deep-merge saved data over defaults so new fields added in later versions get sane values. */
+export function migrate(raw: unknown): AppState {
+  const base = defaultState();
+  if (!raw || typeof raw !== "object") return base;
+  const r = raw as Partial<AppState>;
+  return {
+    ...base,
+    ...r,
+    schema: 1,
+    profile: { ...base.profile, ...(r.profile ?? {}) },
+    prefs: {
+      ...base.prefs, ...(r.prefs ?? {}),
+      sound: { ...base.prefs.sound, ...(r.prefs?.sound ?? {}) },
+      companion: { ...base.prefs.companion, ...(r.prefs?.companion ?? {}) },
+      streaks: { ...base.prefs.streaks, ...(r.prefs?.streaks ?? {}) },
+    },
+    companion: { ...base.companion, ...(r.companion ?? {}), names: { ...base.companion.names, ...(r.companion?.names ?? {}) } },
+    curriculum: { ...base.curriculum, ...(r.curriculum ?? {}) },
+    codeRuns: { ...base.codeRuns, ...(r.codeRuns ?? {}) },
+  };
+}

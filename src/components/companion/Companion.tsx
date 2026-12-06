@@ -1,0 +1,125 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { markCompanionSeen, updateCompanionPrefs } from "@/lib/actions";
+import { companionBus } from "@/lib/events";
+import { useAppState } from "@/lib/store";
+import { CatSvg } from "./CatSvg";
+import { CAT_BY_ID, catName } from "./cats";
+import { useCatBehavior } from "./useCatBehavior";
+
+function subscribeMotion(cb: () => void) {
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
+/** Animations run only if the learner allows them and the OS does not request reduced motion. */
+export function useAnimationAllowed(): boolean {
+  const s = useAppState();
+  const osReduce = useSyncExternalStore(subscribeMotion, () => window.matchMedia("(prefers-reduced-motion: reduce)").matches, () => true);
+  if (!s.prefs.companion.animate) return false;
+  if (s.prefs.reducedMotion === "on") return false;
+  if (s.prefs.reducedMotion === "off") return true;
+  return !osReduce;
+}
+
+const CAT_W = 150;
+
+/** Dashboard companion: a small stage the cat can wander around without covering any controls. */
+export function CompanionStage() {
+  const s = useAppState();
+  const cat = CAT_BY_ID[s.companion.catId];
+  const name = catName(cat.id, s.companion.names);
+  const animate = useAnimationAllowed();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [s.prefs.companion.visible]);
+
+  const b = useCatBehavior({ cat, animate, wander: s.prefs.companion.wander, stageWidth: width - CAT_W, prefs: s.prefs });
+
+  // Greet after a break (12h+), once per visit.
+  const greeted = useRef(false);
+  useEffect(() => {
+    if (greeted.current) return;
+    greeted.current = true;
+    const last = s.companion.lastSeenAt ? Date.parse(s.companion.lastSeenAt) : 0;
+    const t = setTimeout(() => {
+      if (last && Date.now() - last > 12 * 3600 * 1000) companionBus.emit("greet");
+      markCompanionSeen();
+    }, 900);
+    return () => clearTimeout(t);
+  }, [s.companion.lastSeenAt]);
+
+  if (!s.prefs.companion.visible) {
+    return (
+      <div className="flex items-center justify-between rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted">
+        <span>{name} is hidden.</span>
+        <button className="font-medium text-accent-text hover:underline" onClick={() => updateCompanionPrefs({ visible: true })}>Show companion</button>
+      </div>
+    );
+  }
+
+  const left = Math.max(0, (width - CAT_W) * b.x);
+  return (
+    <div className="relative">
+      <div ref={stageRef} className="relative h-[150px] overflow-hidden rounded-xl" style={{ background: "linear-gradient(180deg, transparent 0%, transparent 70%, var(--accent-softer) 70%, var(--accent-softer) 100%)" }}>
+        <div className="pointer-events-none absolute inset-x-0 bottom-[26%] h-px bg-border" aria-hidden />
+        <button
+          type="button"
+          onClick={b.interact}
+          aria-label={`${name}, your companion. ${b.sleeping ? "Sleeping. Click to wake." : "Click to interact."}`}
+          className="cat-stage-walker absolute bottom-0 cursor-pointer rounded-lg"
+          style={{ left, width: CAT_W, transitionDuration: `${b.walking ? b.walkMs : 0}ms`, transform: b.facing === -1 ? "scaleX(-1)" : undefined }}
+        >
+          <CatSvg cat={cat} view={b.view} walking={b.walking} size={CAT_W} label={name} />
+        </button>
+      </div>
+      <div className="mt-2 flex items-center justify-between text-xs text-subtle">
+        <span>
+          <span className="font-medium text-muted">{name}</span> · {b.sleeping ? "asleep — click to wake" : "click to say hello"}
+        </span>
+        <Link href="/settings#companion" className="hover:text-fg hover:underline">Change companion</Link>
+      </div>
+    </div>
+  );
+}
+
+/** Compact companion for lesson and lab pages: stays put, reacts to progress, sleeps in focus mode. */
+export function CompanionMini({ size = 120 }: { size?: number }) {
+  const s = useAppState();
+  const cat = CAT_BY_ID[s.companion.catId];
+  const name = catName(cat.id, s.companion.names);
+  const animate = useAnimationAllowed();
+  const b = useCatBehavior({ cat, animate, wander: false, stageWidth: 0, prefs: s.prefs, initial: s.prefs.focusMode ? "curl" : "sit" });
+  const focus = s.prefs.focusMode;
+  useEffect(() => {
+    if (focus) companionBus.emit("focus");
+  }, [focus]);
+  if (!s.prefs.companion.visible) return null;
+  return (
+    <button type="button" onClick={b.interact} className="block cursor-pointer rounded-lg" aria-label={`${name}, your companion. Click to interact.`}>
+      <CatSvg cat={cat} view={b.view} size={size} label={name} />
+    </button>
+  );
+}
+
+/** Static preview used in pickers (still animates gently if allowed). */
+export function CatPreview({ catId, size = 140, react = false }: { catId: keyof typeof CAT_BY_ID; size?: number; react?: boolean }) {
+  const s = useAppState();
+  const cat = CAT_BY_ID[catId];
+  const animate = useAnimationAllowed();
+  const b = useCatBehavior({ cat, animate, wander: false, stageWidth: 0, prefs: s.prefs, react });
+  return (
+    <span role="presentation" onClick={() => b.interact()} className="inline-block">
+      <CatSvg cat={cat} view={b.view} size={size} />
+    </span>
+  );
+}

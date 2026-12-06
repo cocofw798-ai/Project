@@ -1,0 +1,241 @@
+/**
+ * End-to-end checks against a running Pawprint server (default http://localhost:3100).
+ *   npm run build && npx next start -p 3100   # in another terminal
+ *   npm run e2e                                # BASE_URL=... to override
+ *
+ * Uses the Playwright library directly (no test runner) so it works with the
+ * browser preinstalled in CI images. Screenshots go to $SHOTS (default ./e2e-shots).
+ */
+import { createRequire } from "node:module";
+// Resolved with require() so a globally installed Playwright (NODE_PATH) also works.
+const { chromium, devices } = createRequire(import.meta.url)("playwright");
+import { mkdirSync } from "node:fs";
+
+const BASE = process.env.BASE_URL || "http://localhost:3100";
+const SHOTS = process.env.SHOTS || "e2e-shots";
+mkdirSync(SHOTS, { recursive: true });
+
+let failures = 0;
+const results = [];
+let shotNo = 0;
+async function step(name, fn) {
+  const t = Date.now();
+  let line;
+  try { await fn(); line = `✓ ${name} (${Date.now() - t} ms)`; }
+  catch (e) { failures++; try { await page.screenshot({ path: `${SHOTS}/fail-${++shotNo}.png` }); } catch { /* page may be closed */ } line = `✗ ${name}\n    ${String(e.message || e).split("\n").slice(0, 6).join("\n    ")}`; }
+  results.push(line);
+  console.log(line);
+}
+function assert(c, msg) { if (!c) throw new Error(msg); }
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+ctx.setDefaultTimeout(Number(process.env.E2E_TIMEOUT || 20000));
+const page = await ctx.newPage();
+const consoleErrors = [];
+page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text()); });
+page.on("pageerror", (e) => consoleErrors.push(String(e)));
+
+await step("redirects a new visitor to onboarding", async () => {
+  await page.goto(BASE + "/");
+  await page.waitForURL("**/onboarding", { timeout: 15000 });
+  await page.getByRole("heading", { name: /Study computing properly/ }).waitFor();
+  await page.screenshot({ path: `${SHOTS}/01-welcome.png` });
+});
+
+await step("completes onboarding (university path, diagnostic skipped)", async () => {
+  await page.getByPlaceholder("Your first name").fill("Sam");
+  await page.getByRole("button", { name: "Get started" }).click();
+  await page.getByRole("radio", { name: /Computer Engineering/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("radio", { name: /Enrolled at university/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator("#inst").fill("Example University");
+  await page.locator("#deg").fill("BEng Computer Engineering");
+  await page.locator("#courses").fill("Digital Systems\nProgramming 1");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("checkbox", { name: /Build practical projects/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Skip" }).click();
+  await page.getByRole("radio", { name: /Quill|white/i }).first().click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.screenshot({ path: `${SHOTS}/02-onboarding-done.png` });
+  await page.getByRole("button", { name: /Go to my dashboard/ }).click();
+  await page.waitForURL(BASE + "/");
+  await page.getByText(/Good (morning|afternoon|evening)|Working late/).first().waitFor();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: `${SHOTS}/03-dashboard.png` });
+});
+
+await step("curriculum board shows the approximation notice and course suggestions", async () => {
+  await page.goto(BASE + "/curriculum");
+  await page.getByText("Approximation.").waitFor();
+  await page.getByRole("button", { name: "Digital Logic" }).first().waitFor();
+  await page.screenshot({ path: `${SHOTS}/04-curriculum.png`, fullPage: false });
+});
+
+const exercises = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("./exercises.json", import.meta.url), "utf8"));
+await step(`runs ${exercises.length} reference solutions in the sandboxed workers`, async () => {
+  const report = await page.evaluate(async (exs) => {
+    const spawn = (lang) => new Promise((resolve, reject) => {
+      const w = lang === "python" ? new Worker("/workers/python-worker.mjs", { type: "module" }) : new Worker("/workers/js-worker.js");
+      w.onmessage = (e) => { if (e.data.type === "ready") resolve(w); if (e.data.type === "fatal") reject(new Error(e.data.error)); };
+      w.onerror = (e) => reject(new Error(e.message));
+    });
+    const workers = { python: await spawn("python"), javascript: await spawn("javascript") };
+    let seq = 0;
+    const run = (lang, code, tests) => new Promise((resolve) => {
+      const id = ++seq; const w = workers[lang];
+      const t = setTimeout(() => resolve({ timeout: true, tests: [] }), 20000);
+      const h = (e) => { if (e.data.id === id) { clearTimeout(t); w.removeEventListener("message", h); resolve(e.data); } };
+      w.addEventListener("message", h);
+      w.postMessage({ id, code, tests: tests.map((x) => ({ name: x.name, expr: x.expr, expected: x.expected, hidden: !!x.hidden })) });
+    });
+    const out = [];
+    for (const ex of exs) {
+      const sol = await run(ex.language, ex.solution, ex.tests);
+      const start = await run(ex.language, ex.starter, ex.tests);
+      out.push({ id: ex.id, solOk: !sol.error && sol.tests.length === ex.tests.length && sol.tests.every((t) => t.passed), solErr: sol.error || sol.tests.filter((t) => !t.passed).map((t) => `${t.name}: ${t.error || `${t.actual} != ${t.expected}`}`).join("; "), starterPasses: !start.error && start.tests.length > 0 && start.tests.every((t) => t.passed) });
+    }
+    return out;
+  }, exercises);
+  const bad = report.filter((r) => !r.solOk || r.starterPasses);
+  assert(!bad.length, bad.map((b) => `${b.id}: ${!b.solOk ? `solution fails (${b.solErr})` : "starter already passes"}`).join("\n"));
+});
+
+await step("network is blocked inside the code sandbox", async () => {
+  const r = await page.evaluate(async () => {
+    const w = new Worker("/workers/js-worker.js");
+    await new Promise((res) => (w.onmessage = (e) => e.data.type === "ready" && res()));
+    const code = "const P = Object.getPrototypeOf(self); console.log(typeof fetch, typeof XMLHttpRequest, typeof WebSocket, typeof (P && P.fetch), typeof self.indexedDB);";
+    return await new Promise((res) => { w.onmessage = (e) => res(e.data); w.postMessage({ id: 1, code, tests: [] }); });
+  });
+  assert(r.stdout.trim() === "undefined undefined undefined undefined undefined", `JS worker exposes network APIs: ${r.stdout} ${r.error ?? ""}`);
+  const py = await page.evaluate(async () => {
+    const w = new Worker("/workers/python-worker.mjs", { type: "module" });
+    await new Promise((res) => (w.onmessage = (e) => e.data.type === "ready" && res()));
+    return await new Promise((res) => { w.onmessage = (e) => res(e.data); w.postMessage({ id: 1, code: "import js\nprint(hasattr(js, 'fetch') and js.fetch is not None)", tests: [] }); });
+  });
+  assert(/^False/.test(py.stdout.trim()) || /fetch/.test(py.error ?? ""), `Python worker exposes fetch: ${py.stdout} ${py.error ?? ""}`);
+});
+
+await step("lesson: answer MCQ, run Python in the editor, see hidden-test feedback", async () => {
+  await page.goto(BASE + "/lessons/pf-variables");
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  const mcq = page.locator("section", { has: page.locator("#ex-pf-var-mcq-div") });
+  await mcq.getByRole("radio").nth(0).check();
+  await mcq.getByRole("button", { name: "Check answer" }).click();
+  await mcq.getByRole("status").waitFor();
+  await mcq.getByRole("button", { name: /^Hint/ }).click();
+  await mcq.getByText("Hint 1.").waitFor();
+
+  const code = page.locator("section", { has: page.locator("#ex-pf-var-code-temp") });
+  const editor = code.locator(".cm-content");
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("def celsius_to_fahrenheit(c):\nreturn c * 9 / 5 + 32\n");
+  await code.getByRole("button", { name: "Run tests" }).click();
+  await code.getByText(/All 4 tests passed/).waitFor({ timeout: 60000 });
+  await code.screenshot({ path: `${SHOTS}/05-code-exercise.png` });
+});
+
+await step("infinite loop is stopped by the time limit", async () => {
+  await page.goto(BASE + "/coding");
+  const editor = page.locator(".cm-content").first();
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("while True:\npass\n");
+  await page.getByRole("button", { name: /^Run$/ }).click();
+  await page.getByText("Stopped: time limit reached").waitFor({ timeout: 40000 });
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("print(sum(range(10)))\n");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await page.locator("pre", { hasText: /^45\s*$/ }).waitFor({ timeout: 60000 });
+});
+
+await step("labs render and step", async () => {
+  await page.goto(BASE + "/labs/algorithms");
+  await page.getByRole("button", { name: "Step", exact: true }).click();
+  await page.getByRole("tab", { name: "Compare" }).click();
+  await page.getByRole("button", { name: /Play/ }).click();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: `${SHOTS}/06-algorithms-compare.png` });
+  await page.goto(BASE + "/labs/logic");
+  await page.getByRole("tab", { name: "Circuit builder" }).click();
+  await page.getByRole("table", { name: "Circuit truth table" }).waitFor();
+});
+
+await step("circuit exercise accepts a correct XOR build", async () => {
+  await page.goto(BASE + "/lessons/dl-gates");
+  const sec = page.locator("section", { has: page.locator("#ex-dl-g-circuit-xor") });
+  for (let i = 0; i < 5; i++) await sec.getByRole("button", { name: "+ Add gate" }).click();
+  const wire = async (g, type, a, b) => {
+    await sec.getByLabel(`Gate ${g} type`).selectOption(type);
+    await sec.getByLabel(`Gate ${g} input 1`).selectOption(a);
+    if (b) await sec.getByLabel(`Gate ${g} input 2`).selectOption(b);
+  };
+  await wire(1, "NOT", "in:0"); await wire(2, "NOT", "in:1");
+  await wire(3, "AND", "in:0", "g:1"); await wire(4, "AND", "g:0", "in:1"); await wire(5, "OR", "g:2", "g:3");
+  await sec.getByLabel("Circuit output").selectOption("g:4");
+  await sec.getByRole("button", { name: "Check answer" }).click();
+  await sec.getByText("Your circuit matches the truth table.").waitFor();
+});
+
+await step("tutor panel reports its real configuration state", async () => {
+  const status = await (await fetch(BASE + "/api/tutor")).json();
+  await page.goto(BASE + "/");
+  await page.getByRole("button", { name: "Open AI tutor" }).click();
+  if (!status.configured) await page.getByText("The AI tutor isn’t available on this server.").waitFor();
+  else await page.getByText(/AI · /).waitFor();
+  await page.screenshot({ path: `${SHOTS}/07-tutor.png` });
+  await page.getByRole("button", { name: "Close tutor" }).click();
+  const post = await fetch(BASE + "/api/tutor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "ask", message: "hi", history: [], context: {} }) });
+  if (!status.configured) assert(post.status === 503, `expected 503 when unconfigured, got ${post.status}`);
+});
+
+await step("theme, light mode and companion switching persist", async () => {
+  await page.goto(BASE + "/settings");
+  await page.getByRole("radio", { name: /Ocean/ }).click();
+  await page.getByRole("radiogroup", { name: "Colour mode" }).getByRole("radio", { name: "Light" }).click();
+  await page.getByRole("radiogroup", { name: "Choose your companion" }).getByRole("radio").nth(1).click();
+  await page.reload();
+  const mode = await page.evaluate(() => document.documentElement.dataset.mode);
+  assert(mode === "light", `mode after reload: ${mode}`);
+  const checked = await page.getByRole("radiogroup", { name: "Choose your companion" }).getByRole("radio", { checked: true }).textContent();
+  assert(/Marmalade/.test(checked ?? ""), `companion after reload: ${checked}`);
+  await page.goto(BASE + "/");
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${SHOTS}/08-dashboard-light.png` });
+});
+
+await step("search finds lessons", async () => {
+  await page.goto(BASE + "/search?q=binary%20search");
+  await page.getByRole("link", { name: /Binary search/ }).first().waitFor();
+});
+
+await step("mobile layout: bottom navigation and lesson", async () => {
+  const m = await browser.newContext({ ...devices["iPhone 13"] });
+  await m.addInitScript((state) => localStorage.setItem("pawprint.state", state), await page.evaluate(() => localStorage.getItem("pawprint.state")));
+  const mp = await m.newPage();
+  mp.on("pageerror", (e) => consoleErrors.push(String(e)));
+  await mp.goto(BASE + "/");
+  await mp.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Curriculum" }).waitFor();
+  await mp.screenshot({ path: `${SHOTS}/09-mobile-dashboard.png` });
+  await mp.goto(BASE + "/lessons/ds-stacks-queues");
+  await mp.getByRole("button", { name: "push" }).click();
+  const overflow = await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  assert(!overflow, "page overflows horizontally on mobile");
+  await mp.screenshot({ path: `${SHOTS}/10-mobile-lesson.png` });
+  await m.close();
+});
+
+await step("no uncaught errors in the browser console", async () => {
+  const relevant = consoleErrors.filter((e) => !/Failed to load resource.*(503|404)/.test(e));
+  assert(!relevant.length, relevant.slice(0, 5).join("\n"));
+});
+
+await browser.close();
+console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");
+process.exit(failures ? 1 : 0);

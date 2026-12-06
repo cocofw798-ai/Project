@@ -1,0 +1,281 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { BRAND } from "@/config/brand";
+import { DISCIPLINES } from "@/content";
+import type { DisciplineId } from "@/content/types";
+import { INTERFACE_LANGUAGES } from "@/i18n";
+import { renameCat, selectCat, updateCompanionPrefs, updatePrefs, updateProfile, updateSound } from "@/lib/actions";
+import { migrate } from "@/lib/defaults";
+import { playSound, unlockAudio } from "@/lib/sound";
+import type { CatId, Pace, PathType, Profile } from "@/lib/state-types";
+import { clearAllData, getState, replaceState, useAppState } from "@/lib/store";
+import { THEMES, contrastRatio, getTheme, isHexColor } from "@/lib/theme";
+import { CatPreview } from "@/components/companion/Companion";
+import { CATS, catName } from "@/components/companion/cats";
+import { Button, Card, PageHeader, Toggle, cx } from "@/components/ui";
+import { toast } from "@/lib/events";
+
+const SECTIONS = [["appearance", "Appearance"], ["companion", "Companion"], ["sound", "Sound"], ["learning", "Learning"], ["profile", "Profile"], ["data", "Your data"]] as const;
+
+function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-lg bg-surface-2 p-1">
+      {options.map((o) => (
+        <button key={o.id} role="radio" aria-checked={value === o.id} onClick={() => onChange(o.id)}
+          className={cx("h-8 rounded-md px-3 text-sm", value === o.id ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg")}>{o.label}</button>
+      ))}
+    </div>
+  );
+}
+
+function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-2 py-3 sm:grid-cols-[14rem_1fr] sm:items-center">
+      <div><p className="text-sm font-medium">{label}</p>{hint && <p className="text-xs text-subtle">{hint}</p>}</div>
+      <div>{children}</div>
+    </div>
+  );
+}
+
+export default function SettingsPage() {
+  const s = useAppState();
+  return (
+    <div className="fade-in">
+      <PageHeader eyebrow="Settings" title="Settings">Changes save automatically.</PageHeader>
+      <nav aria-label="Settings sections" className="mb-6 flex gap-1.5 overflow-x-auto">
+        {SECTIONS.map(([id, l]) => <a key={id} href={`#${id}`} className="shrink-0 rounded-full bg-surface-2 px-3 py-1 text-sm text-muted hover:text-fg">{l}</a>)}
+      </nav>
+      <div className="space-y-6">
+        <Appearance />
+        <Companion />
+        <Sound />
+        <Card><h2 id="learning" className="h-section scroll-mt-20">Learning</h2>
+          <div className="divide-y divide-border">
+            <Toggle id="streak-show" label="Show streaks" description="Hide them entirely if they make studying feel like a chore." checked={s.prefs.streaks.show} onChange={(v) => updatePrefs({ streaks: { ...s.prefs.streaks, show: v } })} />
+            <Toggle id="streak-relaxed" label="Relaxed streaks" description="A single missed day doesn’t reset your streak." checked={s.prefs.streaks.relaxed} onChange={(v) => updatePrefs({ streaks: { ...s.prefs.streaks, relaxed: v } })} />
+            <Toggle id="focus" label="Focus mode" description="Hides navigation and sends your companion to sleep. Also available on every lesson." checked={s.prefs.focusMode} onChange={(v) => updatePrefs({ focusMode: v })} />
+          </div>
+        </Card>
+        <ProfileSection />
+        <DataSection />
+      </div>
+    </div>
+  );
+}
+
+function Appearance() {
+  const s = useAppState();
+  const p = s.prefs;
+  const [accent, setAccent] = useState(p.customAccent ?? getTheme(p.theme).dark.accent);
+  const bgDark = getTheme(p.theme).dark.bg, bgLight = getTheme(p.theme).light.bg;
+  const cr = isHexColor(accent) ? Math.min(contrastRatio(accent, bgDark), contrastRatio(accent, bgLight)) : 0;
+  return (
+    <Card>
+      <h2 id="appearance" className="h-section scroll-mt-20">Appearance</h2>
+      <div className="divide-y divide-border">
+        <Row label="Colour mode"><Seg label="Colour mode" value={p.mode} onChange={(mode) => updatePrefs({ mode })} options={[{ id: "dark", label: "Dark" }, { id: "light", label: "Light" }, { id: "system", label: "System" }]} /></Row>
+        <Row label="Theme">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Theme">
+            {THEMES.map((t) => (
+              <button key={t.id} role="radio" aria-checked={p.theme === t.id} onClick={() => updatePrefs({ theme: t.id, customAccent: null })}
+                className={cx("flex items-center gap-2 rounded-lg border p-2 text-left text-sm", p.theme === t.id ? "border-accent" : "border-border hover:border-border-strong")}>
+                <span className="flex h-6 w-10 overflow-hidden rounded" aria-hidden><span className="flex-1" style={{ background: t.dark.bg }} /><span className="flex-1" style={{ background: t.dark.accent }} /><span className="flex-1" style={{ background: t.light.bg }} /></span>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </Row>
+        <Row label="Custom accent" hint="Overrides the theme’s accent colour.">
+          <div className="flex flex-wrap items-center gap-2">
+            <input type="color" value={isHexColor(accent) ? accent : "#888888"} onChange={(e) => setAccent(e.target.value)} aria-label="Accent colour" className="h-9 w-12 cursor-pointer rounded border border-border bg-transparent" />
+            <input value={accent} onChange={(e) => setAccent(e.target.value)} aria-label="Accent hex value" className="h-9 w-28 rounded-lg border border-border bg-surface-2 px-2 font-mono text-sm" />
+            <Button disabled={!isHexColor(accent)} onClick={() => updatePrefs({ customAccent: accent })}>Apply</Button>
+            {p.customAccent && <Button variant="ghost" onClick={() => { updatePrefs({ customAccent: null }); setAccent(getTheme(p.theme).dark.accent); }}>Use theme accent</Button>}
+            {isHexColor(accent) && <span className={cx("text-xs", cr >= 3 ? "text-subtle" : "text-warning")}>Contrast vs background {cr.toFixed(1)}:1{cr < 3 && " — may be hard to see"}</span>}
+          </div>
+        </Row>
+        <Row label="Text size">
+          <div className="flex items-center gap-3">
+            <input type="range" min={0.9} max={1.3} step={0.05} value={p.textScale} onChange={(e) => updatePrefs({ textScale: Number(e.target.value) })} className="w-48 accent-[var(--accent)]" aria-label="Text size" />
+            <span className="text-sm text-muted">{Math.round(p.textScale * 100)}%</span>
+          </div>
+        </Row>
+        <Row label="Reduce motion" hint="System follows your operating system setting.">
+          <Seg label="Reduce motion" value={p.reducedMotion} onChange={(reducedMotion) => updatePrefs({ reducedMotion })} options={[{ id: "system", label: "System" }, { id: "on", label: "On" }, { id: "off", label: "Off" }]} />
+        </Row>
+        <Row label="Interface language" hint="More languages can be added to the translation files.">
+          <select value={p.interfaceLanguage} onChange={(e) => updatePrefs({ interfaceLanguage: e.target.value as "en" })} className="h-9 rounded-lg border border-border bg-surface-2 px-2 text-sm" aria-label="Interface language">
+            {INTERFACE_LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+          </select>
+        </Row>
+      </div>
+    </Card>
+  );
+}
+
+function Companion() {
+  const s = useAppState();
+  const c = s.prefs.companion;
+  const [names, setNames] = useState(s.companion.names);
+  return (
+    <Card>
+      <h2 id="companion" className="h-section scroll-mt-20">Companion</h2>
+      <p className="mt-1 text-sm text-muted">Switch or rename any time. Your progress belongs to you, not the cat.</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Choose your companion">
+        {CATS.map((cat) => {
+          const sel = s.companion.catId === cat.id;
+          return (
+            <div key={cat.id} className={cx("rounded-xl border p-3", sel ? "border-accent bg-accent-softer" : "border-border")}>
+              <button role="radio" aria-checked={sel} onClick={() => selectCat(cat.id)} className="block w-full text-left">
+                <span className="flex justify-center"><CatPreview catId={cat.id} size={120} /></span>
+                <span className="mt-1 block font-medium">{catName(cat.id, s.companion.names)}</span>
+                <span className="block text-xs text-muted">{cat.label} · {cat.traits.join(", ")}</span>
+              </button>
+              <form className="mt-2 flex gap-1.5" onSubmit={(e) => { e.preventDefault(); renameCat(cat.id, names[cat.id] || cat.defaultName); toast({ title: "Renamed", body: names[cat.id] || cat.defaultName }); }}>
+                <input value={names[cat.id]} maxLength={30} onChange={(e) => setNames({ ...names, [cat.id]: e.target.value })} aria-label={`Name for ${cat.label}`} className="h-8 min-w-0 flex-1 rounded-md border border-border bg-surface px-2 text-sm" />
+                <Button type="submit" className="h-8 px-2.5 text-xs" disabled={(names[cat.id] || cat.defaultName) === s.companion.names[cat.id as CatId]}>Save</Button>
+              </form>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-4 divide-y divide-border">
+        <Toggle id="cat-visible" label="Show companion" description="Hiding it changes nothing about your progress." checked={c.visible} onChange={(v) => updateCompanionPrefs({ visible: v })} />
+        <Toggle id="cat-animate" label="Animate companion" description="When off, the cat stays still in a calm pose." checked={c.animate} onChange={(v) => updateCompanionPrefs({ animate: v })} />
+        <Toggle id="cat-wander" label="Let it wander" description="Walk around its space on the dashboard. It never covers buttons or text." checked={c.wander} onChange={(v) => updateCompanionPrefs({ wander: v })} />
+      </div>
+    </Card>
+  );
+}
+
+function Sound() {
+  const s = useAppState();
+  const snd = s.prefs.sound;
+  const test = (k: "meow" | "purr" | "chime") => { unlockAudio(); playSound(k, { ...s.prefs, sound: { ...snd, master: true, meow: true, purr: true, effects: true } }); };
+  return (
+    <Card>
+      <h2 id="sound" className="h-section scroll-mt-20">Sound</h2>
+      <p className="mt-1 text-sm text-muted">Soft, synthesized sounds. Off by default; nothing plays until you interact with the page. Muted in focus mode.</p>
+      <div className="mt-2 divide-y divide-border">
+        <Toggle id="snd-master" label="Sounds" checked={snd.master} onChange={(v) => { unlockAudio(); updateSound({ master: v }); }} />
+        <Toggle id="snd-meow" label="Meows" description="When you greet or wake your companion." checked={snd.meow} onChange={(v) => updateSound({ meow: v })} />
+        <Toggle id="snd-purr" label="Purring and snoring" checked={snd.purr} onChange={(v) => updateSound({ purr: v })} />
+        <Toggle id="snd-fx" label="Success chimes" checked={snd.effects} onChange={(v) => updateSound({ effects: v })} />
+        <Row label="Volume">
+          <div className="flex flex-wrap items-center gap-3">
+            <input type="range" min={0} max={1} step={0.05} value={snd.volume} onChange={(e) => updateSound({ volume: Number(e.target.value) })} className="w-40 accent-[var(--accent)]" aria-label="Volume" />
+            <Button variant="ghost" className="h-8 text-xs" onClick={() => test("meow")}>Test meow</Button>
+            <Button variant="ghost" className="h-8 text-xs" onClick={() => test("purr")}>Test purr</Button>
+            <Button variant="ghost" className="h-8 text-xs" onClick={() => test("chime")}>Test chime</Button>
+          </div>
+        </Row>
+      </div>
+    </Card>
+  );
+}
+
+function ProfileSection() {
+  const s = useAppState();
+  const p = s.profile;
+  const [name, setName] = useState(p.name);
+  const uni = p.university ?? { institution: "", degree: "", year: null, semester: "", courses: [] };
+  const setUni = (patch: Partial<NonNullable<Profile["university"]>>) => updateProfile({ university: { ...uni, ...patch } });
+  return (
+    <Card>
+      <h2 id="profile" className="h-section scroll-mt-20">Profile</h2>
+      <div className="divide-y divide-border">
+        <Row label="Name">
+          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); updateProfile({ name: name.trim().slice(0, 40) }); toast({ title: "Saved" }); }}>
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} aria-label="Name" className="h-9 w-56 rounded-lg border border-border bg-surface-2 px-3 text-sm" />
+            <Button type="submit" disabled={name.trim() === p.name}>Save</Button>
+          </form>
+        </Row>
+        <Row label="Primary field" hint="Changing it rebuilds your board. Progress is never lost.">
+          <select value={p.primaryField ?? ""} onChange={(e) => updateProfile({ primaryField: (e.target.value || null) as DisciplineId | null })} className="h-9 rounded-lg border border-border bg-surface-2 px-2 text-sm" aria-label="Primary field">
+            <option value="">None</option>
+            {DISCIPLINES.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+        </Row>
+        <Row label="Other interests">
+          <div className="flex flex-wrap gap-1.5">
+            {DISCIPLINES.filter((d) => d.id !== p.primaryField).map((d) => {
+              const on = p.secondaryFields.includes(d.id);
+              return <button key={d.id} aria-pressed={on} onClick={() => updateProfile({ secondaryFields: on ? p.secondaryFields.filter((x) => x !== d.id) : [...p.secondaryFields, d.id] })} className={cx("rounded-full border px-3 py-1 text-sm", on ? "border-accent bg-accent-soft text-accent-text" : "border-border text-muted")}>{d.short}</button>;
+            })}
+          </div>
+        </Row>
+        <Row label="Path">
+          <select value={p.pathType ?? ""} onChange={(e) => updateProfile({ pathType: (e.target.value || null) as PathType | null })} className="h-9 rounded-lg border border-border bg-surface-2 px-2 text-sm" aria-label="Learning path">
+            <option value="university">University</option><option value="independent">Independent</option><option value="pre-university">Preparing for university</option><option value="alongside">Alongside work</option>
+          </select>
+        </Row>
+        {p.pathType === "university" && (
+          <Row label="University details" hint="Used only to label your board.">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <input defaultValue={uni.institution} onBlur={(e) => setUni({ institution: e.target.value.slice(0, 80) })} placeholder="Institution" aria-label="Institution" className="h-9 rounded-lg border border-border bg-surface-2 px-3 text-sm" />
+              <input defaultValue={uni.degree} onBlur={(e) => setUni({ degree: e.target.value.slice(0, 80) })} placeholder="Degree" aria-label="Degree" className="h-9 rounded-lg border border-border bg-surface-2 px-3 text-sm" />
+              <input defaultValue={uni.year ?? ""} type="number" min={1} max={8} onBlur={(e) => setUni({ year: e.target.value ? Number(e.target.value) : null })} placeholder="Year" aria-label="Year of study" className="h-9 rounded-lg border border-border bg-surface-2 px-3 text-sm" />
+              <input defaultValue={uni.semester} onBlur={(e) => setUni({ semester: e.target.value.slice(0, 30) })} placeholder="Semester / term" aria-label="Semester" className="h-9 rounded-lg border border-border bg-surface-2 px-3 text-sm" />
+            </div>
+          </Row>
+        )}
+        <Row label="Experience">
+          <Seg label="Experience" value={p.experience ?? "none"} onChange={(experience) => updateProfile({ experience })} options={[{ id: "none", label: "New" }, { id: "some", label: "Some" }, { id: "comfortable", label: "Comfortable" }, { id: "advanced", label: "Advanced" }]} />
+        </Row>
+        <Row label="Preferred language"><Seg label="Preferred programming language" value={p.preferredLanguage} onChange={(preferredLanguage) => updateProfile({ preferredLanguage })} options={[{ id: "python", label: "Python" }, { id: "javascript", label: "JavaScript" }]} /></Row>
+        <Row label="Pace"><Seg label="Pace" value={p.pace} onChange={(pace: Pace) => updateProfile({ pace })} options={[{ id: "relaxed", label: "Relaxed" }, { id: "steady", label: "Steady" }, { id: "intensive", label: "Intensive" }]} /></Row>
+      </div>
+    </Card>
+  );
+}
+
+function DataSection() {
+  const router = useRouter();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [confirm, setConfirm] = useState("");
+  const [importError, setImportError] = useState<string | null>(null);
+  const exportData = () => {
+    const blob = new Blob([JSON.stringify(getState(), null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `pawprint-data-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const importData = async (f?: File) => {
+    setImportError(null);
+    if (!f) return;
+    try {
+      if (f.size > 5_000_000) throw new Error("File is larger than 5 MB.");
+      const raw = JSON.parse(await f.text());
+      if (!raw || typeof raw !== "object" || raw.schema !== 1 || !raw.profile) throw new Error("This doesn’t look like a Pawprint export.");
+      replaceState(migrate(raw));
+      toast({ title: "Data imported", tone: "success" });
+    } catch (e) { setImportError((e as Error).message || "Couldn’t read that file."); }
+    if (fileRef.current) fileRef.current.value = "";
+  };
+  return (
+    <Card>
+      <h2 id="data" className="h-section scroll-mt-20">Your data</h2>
+      <p className="mt-1 text-sm text-muted">{BRAND.name} is running in guest mode: accounts aren’t configured on this server, so everything is stored only in this browser (localStorage). Clearing site data removes it. Nothing is sent to a server except tutor messages, if the tutor is enabled.</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button onClick={exportData}>Export my data (JSON)</Button>
+        <input ref={fileRef} id="import" type="file" accept="application/json,.json" className="sr-only" onChange={(e) => importData(e.target.files?.[0])} />
+        <label htmlFor="import" className="inline-flex h-10 cursor-pointer items-center rounded-lg border border-border bg-surface-2 px-4 text-sm font-medium hover:border-border-strong">Import from file</label>
+      </div>
+      {importError && <p role="alert" className="mt-2 text-sm text-warning">{importError}</p>}
+      <div className="mt-6 rounded-lg border border-danger/40 p-4">
+        <p className="font-medium text-danger">Delete everything</p>
+        <p className="mt-1 text-sm text-muted">Removes your profile, progress, notes and settings from this browser. This can’t be undone. Type <strong>delete</strong> to confirm.</p>
+        <div className="mt-2 flex gap-2">
+          <input value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-label="Type delete to confirm" className="h-9 w-32 rounded-lg border border-border bg-surface-2 px-3 text-sm" />
+          <Button variant="danger" disabled={confirm.trim().toLowerCase() !== "delete"} onClick={() => {
+            clearAllData();
+            try { Object.keys(localStorage).filter((k) => k.startsWith("pawprint.")).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
+            router.replace("/onboarding");
+          }}>Delete all data</Button>
+        </div>
+      </div>
+    </Card>
+  );
+}

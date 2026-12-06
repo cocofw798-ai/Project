@@ -1,0 +1,120 @@
+/**
+ * Design tokens and theme presets. Every colour used by components resolves to
+ * one of these CSS variables (see globals.css for the Tailwind mapping), so a
+ * theme switch never requires touching component code.
+ */
+export type ThemeId = "midnight" | "ocean" | "sakura" | "emerald" | "crimson" | "arctic" | "solar";
+export type ColorMode = "dark" | "light" | "system";
+
+type Palette = {
+  bg: string; surface: string; surface2: string; surface3: string;
+  border: string; borderStrong: string;
+  text: string; muted: string; subtle: string;
+  accent: string; secondary: string;
+};
+
+export type ThemePreset = { id: ThemeId; label: string; dark: Palette; light: Palette };
+
+const lightBase = { text: "#1c1a22", muted: "#585466", subtle: "#7f7a8d", surface: "#ffffff" };
+
+export const THEMES: ThemePreset[] = [
+  {
+    id: "midnight", label: "Midnight Violet",
+    dark: { bg: "#0f0d15", surface: "#16131e", surface2: "#1e1a29", surface3: "#282236", border: "#2c263b", borderStrong: "#433a59", text: "#ece8f5", muted: "#a9a1bd", subtle: "#7d7592", accent: "#a78bfa", secondary: "#5fd4dc" },
+    light: { ...lightBase, bg: "#f6f4fa", surface2: "#efebf7", surface3: "#e4dff0", border: "#e0daec", borderStrong: "#c6bcda", accent: "#6d4fd6", secondary: "#0b7f87" },
+  },
+  {
+    id: "ocean", label: "Ocean",
+    dark: { bg: "#0b1117", surface: "#101921", surface2: "#16222d", surface3: "#1e2d3a", border: "#20303d", borderStrong: "#344a5c", text: "#e6eef4", muted: "#9fb2c1", subtle: "#708595", accent: "#5aa9e6", secondary: "#6ad8b0" },
+    light: { ...lightBase, bg: "#f3f7fa", surface2: "#eaf1f6", surface3: "#dde8f0", border: "#d9e4ec", borderStrong: "#b8cad8", accent: "#1d68a8", secondary: "#0d7d60" },
+  },
+  {
+    id: "sakura", label: "Sakura",
+    dark: { bg: "#141014", surface: "#1b151b", surface2: "#241c24", surface3: "#2f252e", border: "#342a33", borderStrong: "#4c3c4a", text: "#f4e9ef", muted: "#c0a9b6", subtle: "#8f7a87", accent: "#f29bc0", secondary: "#94c9ee" },
+    light: { ...lightBase, bg: "#fbf5f7", surface2: "#f6ecf0", surface3: "#efdfe6", border: "#ecdde3", borderStrong: "#d6bfc9", accent: "#b23d72", secondary: "#2a74a3" },
+  },
+  {
+    id: "emerald", label: "Emerald",
+    dark: { bg: "#0b110f", surface: "#111915", surface2: "#17221d", surface3: "#1f2d26", border: "#21302a", borderStrong: "#34493f", text: "#e5f1eb", muted: "#9fb8ab", subtle: "#71897d", accent: "#5bd09a", secondary: "#8fb4f5" },
+    light: { ...lightBase, bg: "#f3f8f5", surface2: "#e9f2ed", surface3: "#dceae2", border: "#d8e6de", borderStrong: "#b5cbbf", accent: "#0f7a52", secondary: "#3563c9" },
+  },
+  {
+    id: "crimson", label: "Crimson",
+    dark: { bg: "#130e0f", surface: "#1a1415", surface2: "#231b1c", surface3: "#2e2425", border: "#33282a", borderStrong: "#4b3a3c", text: "#f3e8e8", muted: "#bfa8a9", subtle: "#8d7778", accent: "#ee7a80", secondary: "#f0c27a" },
+    light: { ...lightBase, bg: "#faf5f5", surface2: "#f5ecec", surface3: "#ede0e0", border: "#eadcdc", borderStrong: "#d4bdbd", accent: "#a82430", secondary: "#93600a" },
+  },
+  {
+    id: "arctic", label: "Arctic",
+    dark: { bg: "#0e1216", surface: "#141a20", surface2: "#1a222a", surface3: "#232d37", border: "#26303a", borderStrong: "#3a4754", text: "#e8eef3", muted: "#a3b0bc", subtle: "#76838f", accent: "#9cc9fb", secondary: "#c3b4fb" },
+    light: { ...lightBase, bg: "#f5f8fa", surface2: "#ecf1f5", surface3: "#e0e8ef", border: "#dce4eb", borderStrong: "#bccad6", accent: "#22609f", secondary: "#6247c2" },
+  },
+  {
+    id: "solar", label: "Solar",
+    dark: { bg: "#12100b", surface: "#19160f", surface2: "#221e15", surface3: "#2d281c", border: "#332d20", borderStrong: "#4b4230", text: "#f3eddf", muted: "#bfb49c", subtle: "#8c8270", accent: "#f0b54a", secondary: "#79cfc4" },
+    light: { ...lightBase, bg: "#fbf8f0", surface2: "#f5f0e3", surface3: "#ece4d1", border: "#e9e0cc", borderStrong: "#d2c5a6", accent: "#8c5f00", secondary: "#0d7269" },
+  },
+];
+
+export function getTheme(id: string): ThemePreset {
+  return THEMES.find((t) => t.id === id) ?? THEMES[0];
+}
+
+/** Relative luminance (WCAG) of a #rrggbb colour. */
+export function luminance(hex: string): number {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return 0;
+  const n = parseInt(m[1], 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+export function contrastRatio(a: string, b: string): number {
+  const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (l1 + 0.05) / (l2 + 0.05);
+}
+
+/** Pick black or white text for a filled accent button. */
+export function readableOn(hex: string): string {
+  return contrastRatio(hex, "#16131c") >= contrastRatio(hex, "#ffffff") ? "#16131c" : "#ffffff";
+}
+
+export function isHexColor(v: unknown): v is string {
+  return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
+}
+
+/** Variables written to <html style>. Pure so it can also run in the pre-hydration script. */
+export function themeVars(themeId: string, mode: "dark" | "light", customAccent?: string | null): Record<string, string> {
+  const p = getTheme(themeId)[mode];
+  const accent = isHexColor(customAccent) ? customAccent : p.accent;
+  return {
+    "--bg": p.bg, "--surface": p.surface, "--surface-2": p.surface2, "--surface-3": p.surface3,
+    "--border": p.border, "--border-strong": p.borderStrong,
+    "--text": p.text, "--text-muted": p.muted, "--text-subtle": p.subtle,
+    "--accent": accent, "--secondary": p.secondary,
+    "--accent-contrast": readableOn(accent),
+  };
+}
+
+/**
+ * Inline script run before React hydrates so the saved theme paints on the
+ * first frame (no flash of the default theme). Kept dependency-free.
+ */
+export function themeBootScript(storageKey: string): string {
+  const presets = JSON.stringify(Object.fromEntries(THEMES.map((t) => [t.id, { dark: t.dark, light: t.light }])));
+  return `(function(){try{
+var P=${presets};var s=JSON.parse(localStorage.getItem(${JSON.stringify(storageKey)})||"null");
+var pr=(s&&s.prefs)||{};var id=P[pr.theme]?pr.theme:"midnight";var m=pr.mode||"dark";
+if(m==="system"){m=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}
+var p=P[id][m];var a=/^#[0-9a-f]{6}$/i.test(pr.customAccent||"")?pr.customAccent:p.accent;
+var r=document.documentElement;r.dataset.mode=m;r.dataset.theme=id;
+var map={"--bg":p.bg,"--surface":p.surface,"--surface-2":p.surface2,"--surface-3":p.surface3,"--border":p.border,"--border-strong":p.borderStrong,"--text":p.text,"--text-muted":p.muted,"--text-subtle":p.subtle,"--accent":a,"--secondary":p.secondary};
+for(var k in map)r.style.setProperty(k,map[k]);
+var n=parseInt(a.slice(1),16),L=[n>>16&255,n>>8&255,n&255].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});
+var lum=.2126*L[0]+.7152*L[1]+.0722*L[2];r.style.setProperty("--accent-contrast",lum>.18?"#16131c":"#ffffff");
+if(pr.textScale)r.style.fontSize=(16*pr.textScale)+"px";
+if(pr.reducedMotion==="on")r.dataset.reducedMotion="on";
+}catch(e){}})();`;
+}
