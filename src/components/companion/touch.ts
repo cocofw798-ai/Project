@@ -1,22 +1,21 @@
-import type { Pose } from "./CatSvg";
+import { HEAD_POS, HEAD_RADIUS, type Pose } from "./CatSvg";
 import type { CatDef } from "./cats";
 
 export type TouchZone = "head" | "body" | "tail";
 
 type Box = [x0: number, y0: number, x1: number, y1: number];
-/** Head centre and radius in the cat's 200×170 drawing, per pose. */
-const HEAD: Record<Pose, [number, number, number]> = {
-  sit: [100, 62, 34], lie: [86, 106, 32], curl: [82, 132, 28], sprawl: [62, 114, 30], stretch: [150, 116, 30], walk: [148, 86, 30],
-};
+/** Where each tail lies in the cat's 200×170 drawing, per pose. */
 const TAIL: Record<Exclude<Pose, "sit">, Box> = {
-  lie: [140, 138, 186, 166], curl: [56, 152, 154, 172], sprawl: [148, 94, 194, 140], stretch: [26, 50, 62, 112], walk: [18, 48, 64, 140],
+  lie: [148, 140, 186, 168], curl: [58, 156, 160, 172], sprawl: [154, 98, 196, 142], stretch: [28, 48, 60, 104], walk: [14, 52, 62, 142],
 };
-const SIT_TAIL: Record<CatDef["sitTail"], Box> = { wrap: [58, 148, 100, 172], floor: [128, 146, 192, 168], up: [126, 74, 166, 150] };
+const SIT_TAIL: Record<CatDef["sitTail"], Box> = { wrap: [60, 159, 134, 172], floor: [134, 146, 194, 166], up: [126, 78, 164, 152] };
 
 /** Which part of the cat a point (in drawing coordinates) lands on. */
 export function touchZone(cat: CatDef, pose: Pose, x: number, y: number): TouchZone {
-  const [hx, hy, hr] = HEAD[pose];
-  if ((x - hx) ** 2 + (y - hy) ** 2 <= hr * hr) return "head";
+  const [hx, hy, sc] = HEAD_POS[cat.build][pose];
+  const r = HEAD_RADIUS[cat.build] * sc;
+  // The head's centre sits a little above its origin because of the ears.
+  if ((x - hx) ** 2 + (y - (hy - 4 * sc)) ** 2 <= r * r) return "head";
   const [x0, y0, x1, y1] = pose === "sit" ? SIT_TAIL[cat.sitTail] : TAIL[pose];
   if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return "tail";
   return "body";

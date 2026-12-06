@@ -1,5 +1,5 @@
 import type { CatId } from "@/lib/state-types";
-import type { Ears, Pose } from "./CatSvg";
+import type { Build, Ears, Pose } from "./CatSvg";
 
 export type CatPalette = {
   fur: string; furShade: string; outline: string; belly: string | null; muzzle: string | null;
@@ -14,6 +14,8 @@ export type CatDef = {
   traits: string[];
   palette: CatPalette;
   accessory: "glasses" | "coat" | null;
+  /** Body shape: Ink and Quill are slim; Marmalade is a big round cat. */
+  build: Build;
   /** Base meow pitch in Hz — each cat sounds slightly different. */
   voice: number;
 
@@ -46,8 +48,8 @@ export const CATS: CatDef[] = [
     id: "black", label: "The black cat", defaultName: "Ink",
     blurb: "Studious and observant. Reads over your shoulder, pushes its glasses up when thinking, and approves of good work with a small nod.",
     traits: ["Studious", "Observant", "A little particular"],
-    palette: { fur: "#2f2b37", furShade: "#24212b", outline: "#6b6280", belly: null, muzzle: "#3d3847", innerEar: "#5c4a63", eye: "#86d65e", nose: "#c27a90", whisker: "#a89fbb", stripes: null, blush: "#c27a90" },
-    accessory: "glasses", voice: 560,
+    palette: { fur: "#2d2a33", furShade: "#221f27", outline: "#6a6378", belly: null, muzzle: null, innerEar: "#6b5560", eye: "#a6d65a", nose: "#b9788a", whisker: "#a39cb0", stripes: null, blush: "#c27a90" },
+    accessory: "glasses", build: "slim", voice: 560,
     sitTail: "wrap", homePose: "sit", focusPose: "sit", restingEyes: "open", restingEars: "neutral",
     walkSpeed: 44, blink: { every: [3800, 7500], ms: 200, double: 0 }, idleGap: [3500, 7500], earTwitch: [14000, 26000],
   },
@@ -55,8 +57,8 @@ export const CATS: CatDef[] = [
     id: "orange", label: "The orange cat", defaultName: "Marmalade",
     blurb: "Gloriously lazy. Flops over, sprawls, swats at dust and naps through most things — but will get up for something really worth celebrating.",
     traits: ["Relaxed", "Playful", "Mostly horizontal"],
-    palette: { fur: "#eda04f", furShade: "#d6873a", outline: "#6e3d16", belly: "#fbe3c4", muzzle: "#fbe3c4", innerEar: "#f5bf9a", eye: "#5aa6e0", nose: "#e3828f", whisker: "#6e3d16", stripes: "#c96f22", blush: "#ef8f86" },
-    accessory: null, voice: 480,
+    palette: { fur: "#f0a14e", furShade: "#dc8a3a", outline: "#a35f25", belly: "#fde5c6", muzzle: "#fde5c6", innerEar: "#f3b99a", eye: "#c7cf4a", nose: "#de8a8a", whisker: "#a35f25", stripes: "#d27a2e", blush: "#ef8f86" },
+    accessory: null, build: "chunky", voice: 480,
     sitTail: "floor", homePose: "lie", focusPose: "curl", restingEyes: "half", restingEars: "droop",
     walkSpeed: 26, blink: { every: [5000, 9500], ms: 320, double: 0 }, idleGap: [5000, 11000], earTwitch: [20000, 40000],
   },
@@ -64,8 +66,8 @@ export const CATS: CatDef[] = [
     id: "white", label: "The white cat", defaultName: "Quill",
     blurb: "A curious scientist in a small lab coat. Inspects things through a magnifying glass, takes notes, and occasionally runs an experiment that goes *poof*.",
     traits: ["Curious", "Inquisitive", "Endearingly eccentric"],
-    palette: { fur: "#f6f2ec", furShade: "#e2dbd0", outline: "#6a6070", belly: null, muzzle: "#ffffff", innerEar: "#f2b3c0", eye: "#e0a043", nose: "#ea95a7", whisker: "#8d8394", stripes: null, blush: "#f0a3b5" },
-    accessory: "coat", voice: 640,
+    palette: { fur: "#fbf8f3", furShade: "#e9e2d7", outline: "#a99ea6", belly: null, muzzle: null, innerEar: "#f2b6c2", eye: "#e7a64a", nose: "#e993a6", whisker: "#b2a8b0", stripes: null, blush: "#f0a3b5" },
+    accessory: "coat", build: "slim", voice: 640,
     sitTail: "up", homePose: "sit", focusPose: "sit", restingEyes: "open", restingEars: "forward",
     walkSpeed: 64, blink: { every: [1800, 4200], ms: 110, double: 0.35 }, idleGap: [2200, 5000], earTwitch: [2500, 7000],
   },

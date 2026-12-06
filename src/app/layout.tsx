@@ -20,7 +20,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-mode="dark" data-theme="midnight" suppressHydrationWarning>
+    <html lang="en" data-mode="light" data-theme="sunroom" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript(BRAND.storageKey) }} />
       </head>

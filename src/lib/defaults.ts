@@ -9,7 +9,7 @@ export function defaultState(): AppState {
       createdAt: new Date(0).toISOString(),
     },
     prefs: {
-      theme: "midnight", mode: "dark", customAccent: null, textScale: 1, reducedMotion: "system", interfaceLanguage: "en",
+      theme: "sunroom", mode: "light", customAccent: null, textScale: 1, reducedMotion: "system", interfaceLanguage: "en",
       sound: { master: false, meow: true, purr: true, effects: true, volume: 0.5 },
       companion: { visible: true, animate: true, wander: true },
       streaks: { show: true, relaxed: true },

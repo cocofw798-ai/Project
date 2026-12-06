@@ -2,20 +2,23 @@
 
 @custom-variant dark (&:where([data-mode=dark], [data-mode=dark] *));
 
-/* Defaults (Midnight Violet, dark) so the page is styled even if the boot script fails. */
+/* Defaults (Sunroom, light) so the page is styled even if the boot script fails. */
 :root {
-  --bg: #0f0d15; --surface: #16131e; --surface-2: #1e1a29; --surface-3: #282236;
-  --border: #2c263b; --border-strong: #433a59;
-  --text: #ece8f5; --text-muted: #a9a1bd; --text-subtle: #7d7592;
-  --accent: #a78bfa; --secondary: #5fd4dc; --accent-contrast: #16131c;
-  --success: #4fbf86; --warning: #e0a83e; --danger: #e5646e;
-  --radius: 10px;
-  color-scheme: dark;
-}
-:root[data-mode="light"] {
+  --bg: #fbf6ef; --surface: #ffffff; --surface-2: #f6eee4; --surface-3: #efe3d5;
+  --border: #eadccb; --border-strong: #d9c4ad;
+  --text: #2b2320; --text-muted: #6b5d55; --text-subtle: #8a7a6f;
+  --accent: #c4502f; --secondary: #2a7f74; --accent-contrast: #ffffff;
   --success: #17804f; --warning: #94620a; --danger: #b8303d;
+  --radius: 14px;
   color-scheme: light;
 }
+:root[data-mode="dark"] {
+  --success: #4fbf86; --warning: #e0a83e; --danger: #e5646e;
+  color-scheme: dark;
+}
+/* Cards float softly on the light theme instead of sitting on hard lines. */
+:root[data-mode="light"] { --shadow-card: 0 1px 2px rgba(80, 50, 30, 0.05), 0 4px 14px rgba(80, 50, 30, 0.05); }
+:root[data-mode="dark"] { --shadow-card: none; }
 
 :root {
   --accent-soft: color-mix(in oklab, var(--accent) 15%, transparent);

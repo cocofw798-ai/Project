@@ -54,8 +54,8 @@ export default function Onboarding() {
   const [cat, setCat] = useState<CatId>("black");
   const [catNameInput, setCatNameInput] = useState("");
   const [lang, setLang] = useState<CodeLanguage>("python");
-  const [theme, setTheme] = useState<ThemeId>("midnight");
-  const [mode, setMode] = useState<ColorMode>("dark");
+  const [theme, setTheme] = useState<ThemeId>("sunroom");
+  const [mode, setMode] = useState<ColorMode>("light");
   const [sound, setSound] = useState(false);
   const [animations, setAnimations] = useState(true);
   const [pace, setPace] = useState<Pace>("steady");
@@ -270,7 +270,7 @@ export default function Onboarding() {
                   <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Theme">
                     {THEMES.map((t) => (
                       <button key={t.id} type="button" role="radio" aria-checked={theme === t.id} aria-label={t.label} title={t.label} onClick={() => setTheme(t.id)}
-                        className={cx("h-8 w-8 rounded-full border-2", theme === t.id ? "border-fg" : "border-transparent")} style={{ background: `linear-gradient(135deg, ${t.dark.bg} 50%, ${t.dark.accent} 50%)` }} />
+                        className={cx("h-8 w-8 rounded-full border-2", theme === t.id ? "border-fg" : "border-transparent")} style={{ background: `linear-gradient(135deg, ${t[mode === "dark" ? "dark" : "light"].bg} 50%, ${t[mode === "dark" ? "dark" : "light"].accent} 50%)` }} />
                     ))}
                   </div>
                 </fieldset>

@@ -2,10 +2,10 @@
 VOICE: friendly, plain, a peek into a studio's work in progress.
 IDEA: the app's own night-violet desk, with the cats on a little floor.
 PICTURE: three live cats on their stages; the tutor's chat beside its controls.
-COLOUR and TYPE: Pawprint's Midnight theme (violet accent, teal second); system UI type.
+COLOUR and TYPE: Pawprint's Sunroom theme (warm linen, coral accent, teal second); system UI type.
 LAYOUT: hero, cats in three columns (stacked on phones), tutor in two columns, screen strip.
 */
-:root, :root[data-theme=light], :root[data-theme=dark] { color-scheme: dark; }
+:root, :root[data-theme=light], :root[data-theme=dark] { color-scheme: light; --shadow-card: 0 1px 2px rgba(80,50,30,.05), 0 4px 14px rgba(80,50,30,.05); }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 16px; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip; }
@@ -31,7 +31,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 
 .cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.cat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; }
+.cat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-card); padding: 16px; display: flex; flex-direction: column; }
 .cat-card header { flex: 1; }
 .cat-card header p { color: var(--text-muted); font-size: 14px; margin: 0 0 10px; }
 .stage { position: relative; height: 160px; border-radius: 10px; overflow: hidden; background: linear-gradient(180deg, transparent 72%, var(--accent-softer) 72%); }
