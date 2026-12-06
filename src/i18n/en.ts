@@ -1,0 +1,32 @@
+/** English interface strings. Add a sibling file (e.g. es.ts) with the same keys to localise. */
+export const en = {
+  "nav.dashboard": "Dashboard",
+  "nav.curriculum": "My Curriculum",
+  "nav.explore": "Explore",
+  "nav.coding": "Coding Lab",
+  "nav.labs": "Laboratories",
+  "nav.projects": "Projects",
+  "nav.progress": "Progress",
+  "nav.settings": "Settings",
+  "nav.saved": "Saved",
+  "nav.search": "Search",
+  "nav.more": "More",
+  "common.continue": "Continue",
+  "common.back": "Back",
+  "common.skip": "Skip",
+  "common.save": "Save",
+  "common.cancel": "Cancel",
+  "common.reset": "Reset",
+  "common.run": "Run",
+  "common.check": "Check answer",
+  "common.hint": "Hint",
+  "common.tryAgain": "Try again",
+  "status.not_started": "Not started",
+  "status.in_progress": "In progress",
+  "status.practicing": "Practising",
+  "status.mastered": "Mastered",
+  "tutor.title": "Tutor",
+  "companion.hidden": "Companion hidden",
+} as const;
+
+export type MessageKey = keyof typeof en;

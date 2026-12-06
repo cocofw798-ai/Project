@@ -1,0 +1,89 @@
+import type { CodeLanguage, DisciplineId } from "@/content/types";
+import type { ColorMode, ThemeId } from "@/lib/theme";
+
+export type CatId = "black" | "orange" | "white";
+export type PathType = "university" | "independent" | "pre-university" | "alongside";
+export type Pace = "relaxed" | "steady" | "intensive";
+
+export type Profile = {
+  onboarded: boolean;
+  name: string;
+  primaryField: DisciplineId | null;
+  secondaryFields: DisciplineId[];
+  pathType: PathType | null;
+  university: {
+    institution: string;
+    degree: string;
+    year: number | null;
+    semester: string;
+    courses: string[];
+    syllabusText?: string;
+    syllabusFileName?: string;
+  } | null;
+  goals: string[];
+  experience: "none" | "some" | "comfortable" | "advanced" | null;
+  diagnostic: { score: number; total: number; byArea: Record<string, boolean> } | null;
+  preferredLanguage: CodeLanguage;
+  pace: Pace;
+  createdAt: string;
+};
+
+export type Prefs = {
+  theme: ThemeId;
+  mode: ColorMode;
+  customAccent: string | null;
+  textScale: number;
+  reducedMotion: "system" | "on" | "off";
+  interfaceLanguage: "en";
+  sound: { master: boolean; meow: boolean; purr: boolean; effects: boolean; volume: number };
+  companion: { visible: boolean; animate: boolean; wander: boolean };
+  streaks: { show: boolean; relaxed: boolean };
+  focusMode: boolean;
+};
+
+export type ExerciseRecord = {
+  attempts: number;
+  correct: boolean;
+  /** true if the learner revealed the worked solution before solving */
+  revealed: boolean;
+  hintsUsed: number;
+  firstCorrectAt?: string;
+  lastAttemptAt?: string;
+  /** solved again after an earlier wrong attempt in a previous session */
+  practiced?: number;
+};
+
+export type LessonRecord = {
+  startedAt: string;
+  lastVisitedAt: string;
+  completedAt?: string;
+  masteredAt?: string;
+  version: number;
+};
+
+export type XpEvent = { id: string; at: string; amount: number; reason: string; ref?: string };
+export type ActivityEntry = { at: string; kind: "lesson" | "exercise" | "code" | "lab" | "project" | "mastery" | "achievement"; label: string; href?: string };
+export type Submission = { at: string; language: CodeLanguage; code: string; passed: number; total: number };
+export type SavedItem = { kind: "subject" | "lesson" | "exercise" | "concept" | "project"; id: string; title: string; href: string; savedAt: string };
+
+export type AppState = {
+  schema: 1;
+  profile: Profile;
+  prefs: Prefs;
+  companion: { catId: CatId; names: Record<CatId, string>; lastSeenAt: string | null };
+  lessons: Record<string, LessonRecord>;
+  exercises: Record<string, ExerciseRecord>;
+  submissions: Record<string, Submission[]>;
+  lastLessonId: string | null;
+  xp: XpEvent[];
+  activity: ActivityEntry[];
+  studyDays: string[];
+  achievements: Record<string, string>;
+  saved: SavedItem[];
+  pinnedSubjects: string[];
+  curriculum: { added: string[]; hidden: string[]; semester: Record<string, string>; courseMap: Record<string, string | null> };
+  notes: Record<string, { text: string; updatedAt: string }>;
+  projects: Record<string, { startedAt: string; milestones: Record<string, string>; completedAt?: string; reflection?: string }>;
+  labUsage: Record<string, number>;
+  codeRuns: { python: number; javascript: number; okPython: number; okJavascript: number };
+};
