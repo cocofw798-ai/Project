@@ -183,16 +183,65 @@ await step("circuit exercise accepts a correct XOR build", async () => {
   await sec.getByText("Your circuit matches the truth table.").waitFor();
 });
 
-await step("tutor panel reports its real configuration state", async () => {
-  const status = await (await fetch(BASE + "/api/tutor")).json();
-  await page.goto(BASE + "/");
-  await page.getByRole("button", { name: "Open AI tutor" }).click();
-  if (!status.configured) await page.getByText("The AI tutor isn’t available on this server.").waitFor();
-  else await page.getByText(/AI · /).waitFor();
+await step("built-in tutor: debugs real test results, gives hints, explains, quizzes", async () => {
+  await page.goto(BASE + "/lessons/pf-functions");
+  const sec = page.locator("section", { has: page.locator("#ex-pf-fn-code-digits") });
+  const editor = sec.locator(".cm-content");
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  // A classic mistake: printing instead of returning.
+  await page.keyboard.type("def sum_digits(n):\ntotal = 0\nfor d in str(n):\ntotal += int(d)\nprint(total)\n");
+  await sec.getByRole("button", { name: "Run tests" }).click();
+  await sec.getByText(/\/4 tests passed/).waitFor({ timeout: 60000 });
+  await sec.getByRole("button", { name: "Explain my error" }).click();
+  const panel = page.getByRole("dialog", { name: "Tutor" });
+  await panel.getByText("Built-in · runs on your device").waitFor();
+  await panel.getByText(/sum_digits\(472\)/).first().waitFor();
+  await panel.getByText(/didn’t return anything on this path/).first().waitFor();
+  await panel.getByText("From your code and its real test results").waitFor();
+
+  await panel.getByRole("button", { name: "Another hint" }).click();
+  await panel.getByText(/Hint 1 of \d/).waitFor();
+
+  await panel.getByLabel("Message the tutor").fill("what is a base case?");
+  await panel.getByRole("button", { name: "Send" }).click();
+  await panel.getByText(/RecursionError/).last().waitFor();
+
+  await panel.getByLabel("Message the tutor").fill("who won the 1966 world cup");
+  await panel.getByRole("button", { name: "Send" }).click();
+  await panel.getByText(/couldn’t find that in Pawprint’s lessons/).waitFor();
+
+  await panel.getByRole("button", { name: "Quiz me" }).last().click();
+  await panel.getByText("Reply with a letter.").last().waitFor();
+  await panel.getByLabel("Message the tutor").fill("A");
+  await panel.getByRole("button", { name: "Send" }).click();
+  await panel.getByText(/^(✓ Correct|Not quite)/).last().waitFor();
   await page.screenshot({ path: `${SHOTS}/07-tutor.png` });
-  await page.getByRole("button", { name: "Close tutor" }).click();
+  await panel.getByRole("button", { name: "Close tutor" }).click();
+
+  // The optional cloud endpoint still refuses honestly when nobody configured it.
+  const status = await (await fetch(BASE + "/api/tutor")).json();
   const post = await fetch(BASE + "/api/tutor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "ask", message: "hi", history: [], context: {} }) });
   if (!status.configured) assert(post.status === 503, `expected 503 when unconfigured, got ${post.status}`);
+});
+
+await step("each cat behaves differently on the dashboard", async () => {
+  // Marmalade rests lying down with half-closed eyes; Ink and Quill sit, each with their own tail.
+  const tails = {};
+  for (const [i, id] of ["black", "orange", "white"].entries()) {
+    await page.goto(BASE + "/settings");
+    await page.getByRole("radiogroup", { name: "Choose your companion" }).getByRole("radio").nth(i).click();
+    await page.waitForTimeout(700);
+    await page.goto(BASE + "/");
+    const svg = page.locator(`svg.cat--${id}`).first();
+    await svg.waitFor();
+    tails[id] = await svg.evaluate((el) => ["cat-tail-wrap", "cat-tail-floor", "cat-tail-up"].filter((c) => el.querySelector(`.cat-pose:not(.is-hidden) .${c}`)).join());
+    const visiblePose = await svg.evaluate((el) => [...el.querySelectorAll(".cat-pose:not(.is-hidden)")].map((g) => [...g.classList].find((c) => c.startsWith("cat-pose-"))).join());
+    if (id === "orange") assert(/lie|sprawl|curl/.test(visiblePose), `orange should start lying down, got ${visiblePose}`);
+    else assert(visiblePose === "cat-pose-sit", `${id} should start sitting, got ${visiblePose}`);
+    await page.screenshot({ path: `${SHOTS}/08-cat-${id}.png`, clip: { x: 240, y: 60, width: 700, height: 360 } });
+  }
+  assert(tails.black === "cat-tail-wrap" && tails.white === "cat-tail-up", `unexpected tails ${JSON.stringify(tails)}`);
 });
 
 await step("theme, light mode and companion switching persist", async () => {

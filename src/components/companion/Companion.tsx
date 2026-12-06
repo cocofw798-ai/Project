@@ -29,6 +29,11 @@ const CAT_W = 150;
 /** Dashboard companion: a small stage the cat can wander around without covering any controls. */
 export function CompanionStage() {
   const s = useAppState();
+  return <Stage key={s.companion.catId} />;
+}
+
+function Stage() {
+  const s = useAppState();
   const cat = CAT_BY_ID[s.companion.catId];
   const name = catName(cat.id, s.companion.names);
   const animate = useAnimationAllowed();
@@ -92,18 +97,19 @@ export function CompanionStage() {
   );
 }
 
-/** Compact companion for lesson and lab pages: stays put, reacts to progress, sleeps in focus mode. */
+/** Compact companion for lesson and lab pages: stays put, reacts to progress, keeps quiet company in focus mode. */
 export function CompanionMini({ size = 120 }: { size?: number }) {
+  const s = useAppState();
+  if (!s.prefs.companion.visible) return null;
+  return <Mini key={s.companion.catId} size={size} />;
+}
+
+function Mini({ size }: { size: number }) {
   const s = useAppState();
   const cat = CAT_BY_ID[s.companion.catId];
   const name = catName(cat.id, s.companion.names);
   const animate = useAnimationAllowed();
-  const b = useCatBehavior({ cat, animate, wander: false, stageWidth: 0, prefs: s.prefs, initial: s.prefs.focusMode ? "curl" : "sit" });
-  const focus = s.prefs.focusMode;
-  useEffect(() => {
-    if (focus) companionBus.emit("focus");
-  }, [focus]);
-  if (!s.prefs.companion.visible) return null;
+  const b = useCatBehavior({ cat, animate, wander: false, stageWidth: 0, prefs: s.prefs, focus: s.prefs.focusMode });
   return (
     <button type="button" onClick={b.interact} className="block cursor-pointer rounded-lg" aria-label={`${name}, your companion. Click to interact.`}>
       <CatSvg cat={cat} view={b.view} size={size} label={name} />

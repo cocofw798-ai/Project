@@ -9,7 +9,7 @@ import { recordCodeRun } from "@/lib/actions";
 import { getProvider, type RunResult } from "@/lib/execution";
 import { useAppState } from "@/lib/store";
 import { Button, Icon, Spinner, cx } from "@/components/ui";
-import { setLastOutput } from "@/components/tutor/context";
+import { setLastOutput, setLastRun } from "@/components/tutor/context";
 
 const DRAFT_PREFIX = "pawprint.draft.";
 
@@ -61,6 +61,7 @@ export function CodeEditor({ language, initial, tests, draftKey, minHeight = "18
     setResult(r);
     setRunning(false);
     if (r.status !== "unavailable") recordCodeRun(language, r.status === "ok");
+    if (draftKey) setLastRun(draftKey, src, r);
     if (draftKey) setLastOutput(draftKey, [r.stdout, r.stderr, r.error ?? "", r.status === "timeout" ? "Stopped: time limit reached" : "", ...r.tests.filter((t) => !t.passed && !t.hidden).map((t) => `FAILED ${t.name}: ${t.error ?? `expected ${t.expected}, got ${t.actual}`}`)].filter(Boolean).join("\n"));
     onResult?.(r, src);
   }, [language, tests, onResult, running, draftKey]);

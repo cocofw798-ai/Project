@@ -25,7 +25,9 @@ export function Exercise({ exercise: ex, index, mastery = false, onSolved }: { e
   const s = useAppState();
   const rec = s.exercises[ex.id];
   const [result, setResult] = useState<CheckResult | null>(null);
-  const [hints, setHints] = useState(0);
+  const [localHints, setHints] = useState(0);
+  // Hints opened here or given by the tutor are the same hints, so show them together.
+  const hints = Math.min(ex.hints.length, Math.max(localHints, rec?.hintsUsed ?? 0));
   const [revealed, setRevealed] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [practice, setPractice] = useState(0); // bump to reset local inputs for practice

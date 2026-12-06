@@ -1,11 +1,10 @@
 import type { CatId } from "@/lib/state-types";
+import type { Ears, Pose } from "./CatSvg";
 
 export type CatPalette = {
   fur: string; furShade: string; outline: string; belly: string | null; muzzle: string | null;
   innerEar: string; eye: string; nose: string; whisker: string; stripes: string | null; blush: string;
 };
-
-export type Behavior = "look" | "tailFlick" | "stretch" | "yawn" | "lickPaw" | "adjustGlasses" | "inspect" | "lie" | "sleep" | "walk" | "sitStill";
 
 export type CatDef = {
   id: CatId;
@@ -15,42 +14,60 @@ export type CatDef = {
   traits: string[];
   palette: CatPalette;
   accessory: "glasses" | "coat" | null;
-  weights: Partial<Record<Behavior, number>>;
   /** Base meow pitch in Hz — each cat sounds slightly different. */
   voice: number;
+
+  /* ---- Body language: what makes each cat recognisable even when still ---- */
+  /** How the tail sits: wrapped neatly over the paws, flat on the floor, or held up like a question mark. */
+  sitTail: "wrap" | "floor" | "up";
+  /** Where the cat settles when nothing is happening. */
+  homePose: Pose;
+  /** What it does in focus mode: read quietly, sleep, or take notes. */
+  focusPose: Pose;
+  restingEyes: "open" | "half";
+  restingEars: Ears;
+  /** Walking speed in px/s. */
+  walkSpeed: number;
+  /** Delay range between blinks (ms) and how long a blink lasts. */
+  blink: { every: [number, number]; ms: number; double: number };
+  /** Delay range between idle behaviours (ms). */
+  idleGap: [number, number];
+  /** Delay range between small ear twitches (ms); null = rarely twitches. */
+  earTwitch: [number, number] | null;
 };
 
 /**
  * Three original companions. They are personal companions only: every cat is
- * available to every learner and none is tied to a discipline.
+ * available to every learner and none is tied to a discipline. Their behaviour
+ * scripts live in personalities.ts.
  */
 export const CATS: CatDef[] = [
   {
     id: "black", label: "The black cat", defaultName: "Ink",
-    blurb: "Observant and confident, with a fondness for a good stretch. Occasionally fusses with its glasses.",
-    traits: ["Observant", "Calm", "A little perfectionistic"],
+    blurb: "Studious and observant. Reads over your shoulder, pushes its glasses up when thinking, and approves of good work with a small nod.",
+    traits: ["Studious", "Observant", "A little particular"],
     palette: { fur: "#2f2b37", furShade: "#24212b", outline: "#6b6280", belly: null, muzzle: "#3d3847", innerEar: "#5c4a63", eye: "#86d65e", nose: "#c27a90", whisker: "#a89fbb", stripes: null, blush: "#c27a90" },
-    accessory: "glasses",
-    weights: { stretch: 4, adjustGlasses: 3, look: 3, walk: 2, tailFlick: 2, yawn: 1, lie: 1, sleep: 1, inspect: 1, sitStill: 2 },
-    voice: 560,
+    accessory: "glasses", voice: 560,
+    sitTail: "wrap", homePose: "sit", focusPose: "sit", restingEyes: "open", restingEars: "neutral",
+    walkSpeed: 44, blink: { every: [3800, 7500], ms: 200, double: 0 }, idleGap: [3500, 7500], earTwitch: [14000, 26000],
   },
   {
     id: "orange", label: "The orange cat", defaultName: "Marmalade",
-    blurb: "Relaxed, friendly and easily distracted. Extremely good at doing absolutely nothing.",
-    traits: ["Relaxed", "Playful", "Slightly mischievous"],
+    blurb: "Gloriously lazy. Flops over, sprawls, swats at dust and naps through most things — but will get up for something really worth celebrating.",
+    traits: ["Relaxed", "Playful", "Mostly horizontal"],
     palette: { fur: "#eda04f", furShade: "#d6873a", outline: "#6e3d16", belly: "#fbe3c4", muzzle: "#fbe3c4", innerEar: "#f5bf9a", eye: "#5aa6e0", nose: "#e3828f", whisker: "#6e3d16", stripes: "#c96f22", blush: "#ef8f86" },
-    accessory: null,
-    weights: { lie: 3, sleep: 3, lickPaw: 3, yawn: 3, look: 1, walk: 1, stretch: 1, tailFlick: 1, sitStill: 2 },
-    voice: 480,
+    accessory: null, voice: 480,
+    sitTail: "floor", homePose: "lie", focusPose: "curl", restingEyes: "half", restingEars: "droop",
+    walkSpeed: 26, blink: { every: [5000, 9500], ms: 320, double: 0 }, idleGap: [5000, 11000], earTwitch: [20000, 40000],
   },
   {
     id: "white", label: "The white cat", defaultName: "Quill",
-    blurb: "Curious and thoughtful, always inspecting something. Wears a small lab coat for reasons of its own.",
+    blurb: "A curious scientist in a small lab coat. Inspects things through a magnifying glass, takes notes, and occasionally runs an experiment that goes *poof*.",
     traits: ["Curious", "Inquisitive", "Endearingly eccentric"],
     palette: { fur: "#f6f2ec", furShade: "#e2dbd0", outline: "#6a6070", belly: null, muzzle: "#ffffff", innerEar: "#f2b3c0", eye: "#e0a043", nose: "#ea95a7", whisker: "#8d8394", stripes: null, blush: "#f0a3b5" },
-    accessory: "coat",
-    weights: { inspect: 4, look: 3, walk: 2, stretch: 1, lie: 1, sleep: 1, yawn: 1, tailFlick: 1, sitStill: 2 },
-    voice: 640,
+    accessory: "coat", voice: 640,
+    sitTail: "up", homePose: "sit", focusPose: "sit", restingEyes: "open", restingEars: "forward",
+    walkSpeed: 64, blink: { every: [1800, 4200], ms: 110, double: 0.35 }, idleGap: [2200, 5000], earTwitch: [2500, 7000],
   },
 ];
 

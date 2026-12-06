@@ -1,6 +1,6 @@
 # Pawprint
 
-A computing education platform covering six disciplines: Computer Science, Computer Engineering, Software Engineering, Artificial Intelligence, Cybersecurity and Data Science. Mathematics is taught inside these disciplines (discrete maths, probability, linear algebra and so on), not as a separate department. Learners study with one of three original SVG cat companions. The companion is separate from the optional AI tutor.
+A computing education platform covering six disciplines: Computer Science, Computer Engineering, Software Engineering, Artificial Intelligence, Cybersecurity and Data Science. Mathematics is taught inside these disciplines (discrete maths, probability, linear algebra and so on), not as a separate department. Learners study with one of three original SVG cat companions. The companion is separate from the tutor.
 
 The status of every feature is given honestly below. If something is listed as planned, it is not in the app.
 
@@ -17,7 +17,7 @@ Production:
 npm run build && npm start
 ```
 
-To use the AI tutor, copy `.env.example` to `.env.local` and set `ANTHROPIC_API_KEY` (see [Configuration](#configuration)). Every other feature works without configuration.
+Everything works without configuration, including the built-in tutor. A host can optionally add a cloud AI tutor by setting `ANTHROPIC_API_KEY` on the server (see [Configuration](#configuration)); learners never need a key or account.
 
 ## What is complete
 
@@ -33,11 +33,12 @@ To use the AI tutor, copy `.env.example` to `.env.local` and set `ANTHROPIC_API_
 | **Completion vs mastery** | Tracked separately. Completing a lesson means finishing it. Mastering it means solving its checkpoint without revealing solutions. |
 | **Code execution** | Real execution in the browser. Python runs in Pyodide (WebAssembly) and JavaScript in a Web Worker. Both run off the main thread, with a time limit (8 s for Python, 4 s for JS) and network access blocked. Nothing runs on the app server. |
 | **Labs** | Data structures (stack/queue, linked list, BST, heap, hash table), Algorithms (5 sorts with step-through and side-by-side compare, linear vs binary search, BFS/DFS on a graph), Digital logic (gates, truth tables, circuit sandbox, D flip-flop timing) |
-| **AI tutor** | Runs on the server through a provider abstraction (Anthropic). The API key is read from the environment and only on the server. Requests are rate-limited per IP. The tutor sees the lesson, the exercise and the learner's code and output. Without a key it shows a clear "not configured" state and never produces mock replies. |
+| **Built-in tutor** | Runs entirely in the browser, with no key, account or network. It is not a language model and does not claim to be one. It answers from a hand-written glossary (103 concepts with plain definitions, analogies and examples) and from the lesson text itself (BM25 search, with a link to the lesson it quotes). When an exercise is open it reads the learner's code and the **real** results of their last run: it explains Python and JavaScript errors with the line, suggests misspelt names, compares expected and actual values to name the likely mistake (returned `None`, off by one, text vs number, wrong order…), and spots common slips statically (printing instead of returning, `return` inside a loop, loops that never end). Hints follow the exercise's own hint ladder and count towards it. Quizzes use glossary definitions and only exercises the learner already solved. It won't hand over a solution before an attempt, and when a question is outside the course it says so. Every reply is labelled with what it is based on. |
+| **Cloud AI tutor (optional)** | If the host sets `ANTHROPIC_API_KEY`, a "Cloud AI" switch appears in the tutor. Calls go through the server only; the key never reaches the browser. Requests are rate-limited per IP. |
 | **Gamification** | XP ledger, levels, gentle streaks (an optional relaxed mode allows one missed day), and achievements tied to real actions |
 | **Projects** | 4 guided projects with milestones that are checked by tests, a reflection, and a portfolio on the Progress page |
 | **Personalisation** | 7 themes, a custom accent colour (with a contrast warning), light/dark/system mode, text size, reduced motion, focus mode |
-| **Companions** | Three cats: a black cat with green eyes and glasses, a lazy orange cat with blue eyes, and a white cat in a lab coat. Each can be renamed. They idle, blink, groom, sleep and react to events. The system reduced-motion setting is respected. Synthesised sounds are optional, quiet and off by default. |
+| **Companions** | Three original cats, each with its own personality driving its animation (`src/components/companion/personalities.ts`). **Ink** (black, glasses) is studious: sits neatly with its tail wrapped round its paws, reads a book with eyes following the lines, pushes its glasses up, nods at a correct answer. **Marmalade** (orange) is lazy: lies or sprawls, yawns, swats at specks, thumps its tail, naps more the longer you study, and acknowledges a correct answer without getting up. **Quill** (white, lab coat) is curious: quick bright blinks, constantly twitching ears, inspects things with a magnifier, runs little flask experiments, takes notes on a clipboard, and hops at a correct answer. Walk speed, blink rhythm, idle timing and tail shape differ per cat. In focus mode Ink reads, Marmalade sleeps and Quill takes notes, quietly. Clicking a cat gets a reaction in character. Reduced motion is respected; sounds are optional and off by default. |
 | **Other** | Global search with synonyms, saved items, notes per lesson and subject, JSON export/import, and delete-all-data |
 | **Accessibility** | Semantic landmarks, keyboard operation (Ctrl/⌘+Enter runs code), visible focus, ARIA live regions, colour plus a symbol in visualisations, and no horizontal overflow at 390 px |
 | **i18n** | All UI strings are in `src/i18n` (`en.ts`). English is the only language so far. |
@@ -58,7 +59,7 @@ All configuration is server-side. Never prefix these with `NEXT_PUBLIC_`.
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | For the AI tutor | An API key from the Claude Console. **A Claude Pro/Max subscription does not give API access.** |
+| `ANTHROPIC_API_KEY` | No — only for the optional cloud tutor | An API key from the Claude Console. **A Claude Pro/Max subscription does not give API access.** |
 | `ANTHROPIC_MODEL` | No | Overrides the tutor model. Default: `claude-opus-5-5`. |
 | `TUTOR_RATE_PER_MINUTE` | No | Per-IP requests per minute. Default: 8. |
 | `TUTOR_RATE_PER_DAY` | No | Per-IP requests per day. Default: 150. |
@@ -80,7 +81,8 @@ All configuration is server-side. Never prefix these with `NEXT_PUBLIC_`.
 
 ```bash
 npm test               # unit tests (vitest): logic, algorithms, data structures, search,
-                       # content integrity, progress/mastery rules
+                       # content integrity, progress/mastery rules,
+                       # the built-in tutor, every cat behaviour script
 npm run lint
 npm run typecheck
 ```
@@ -102,7 +104,8 @@ The e2e suite checks:
 - the infinite-loop timeout and recovery
 - labs
 - the XOR circuit
-- the tutor's not-configured state
+- the built-in tutor debugging a real failing run, giving hints, explaining a concept, admitting what it doesn't know, and running a quiz; the cloud endpoint returning 503 when unconfigured
+- each cat starting in its own pose and tail style
 - theme and companion settings persisting
 - search
 - a mobile layout
@@ -114,9 +117,10 @@ The e2e suite checks:
 src/app/            routes (App Router): dashboard, onboarding, curriculum, explore, subjects,
                     lessons, coding, labs, projects, progress, saved, search, settings, api/tutor
 src/content/        disciplines, subjects, lessons, projects, diagnostic (typed, versioned)
-src/components/     ui, shell, companion (SVG cats), lesson, code, widgets, labs, logic, tutor
+src/components/     ui, shell, companion (SVG cats + personalities), lesson, code, widgets, labs, logic, tutor
+src/lib/tutor/      built-in tutor: knowledge search, code diagnosis, reply engine
 src/lib/            store, progress rules, actions, search, execution, logic/algo/ds engines
-src/server/ai/      tutor provider abstraction, Anthropic provider, prompt, rate limiting
+src/server/ai/      optional cloud tutor provider abstraction, Anthropic provider, prompt, rate limiting
 public/workers/     sandboxed Python and JavaScript workers
 db/schema.sql       planned Postgres schema (not wired)
 tests/              unit (vitest) and e2e (Playwright) suites
