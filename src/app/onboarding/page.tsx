@@ -6,29 +6,17 @@ import { CATS } from "@/components/companion/cats";
 import { Logo } from "@/components/shell/Logo";
 import { Button, Icon, cx } from "@/components/ui";
 import { BRAND } from "@/config/brand";
-import { DISCIPLINES, DISCIPLINE_BY_ID, SUBJECT_BY_ID } from "@/content";
+import { DISCIPLINES, DISCIPLINE_BY_ID } from "@/content";
 import { DIAGNOSTIC } from "@/content/diagnostic";
-import type { CodeLanguage, DisciplineId } from "@/content/types";
+import type { DisciplineId } from "@/content/types";
+import { LEVELS } from "@/components/path/Trail";
+import { defaultState } from "@/lib/defaults";
+import { planTrail } from "@/lib/path";
 import { completeOnboarding } from "@/lib/actions";
-import type { CatId, Pace, PathType, Profile } from "@/lib/state-types";
-import { THEMES, type ColorMode, type ThemeId } from "@/lib/theme";
+import type { CatId, Profile } from "@/lib/state-types";
 
-const GOALS = [
-  "Follow my university curriculum", "Improve my programming ability", "Understand computer science fundamentals",
-  "Prepare for examinations", "Learn a new computing discipline", "Build practical projects", "Develop professional skills",
-];
-const PATHS: { id: PathType; label: string; desc: string }[] = [
-  { id: "university", label: "Enrolled at university", desc: "Shape the board around your degree and courses." },
-  { id: "independent", label: "Studying independently", desc: "Follow a structured path at your own pace." },
-  { id: "pre-university", label: "Preparing for university", desc: "Build foundations before your degree starts." },
-  { id: "alongside", label: "Alongside another programme", desc: "Supplement a bootcamp, school or job." },
-];
-const EXPERIENCE = [
-  { id: "none", label: "New to programming" }, { id: "some", label: "Written small programs" },
-  { id: "comfortable", label: "Comfortable programmer" }, { id: "advanced", label: "Experienced / advanced student" },
-] as const;
-
-type Step = "welcome" | "field" | "path" | "university" | "goals" | "knowledge" | "companion" | "prefs" | "done";
+type Step = "welcome" | "companion" | "major" | "level" | "plan";
+const STEPS: Step[] = ["welcome", "companion", "major", "level", "plan"];
 
 function Choice({ selected, onClick, children, className, role = "radio" }: { selected: boolean; onClick: () => void; children: React.ReactNode; className?: string; role?: "radio" | "checkbox" }) {
   return (
@@ -39,76 +27,72 @@ function Choice({ selected, onClick, children, className, role = "radio" }: { se
   );
 }
 
+function scoreDiagnostic(answers: Record<string, number>): Profile["diagnostic"] {
+  if (!Object.keys(answers).length) return null;
+  const byArea: Record<string, boolean> = {};
+  let score = 0;
+  for (const q of DIAGNOSTIC) {
+    const ok = answers[q.id] === q.answer;
+    if (ok) score++;
+    byArea[q.area] = (byArea[q.area] ?? true) && ok;
+  }
+  return { score, total: DIAGNOSTIC.length, byArea };
+}
+
+/**
+ * Four questions, then a plan: your name, a companion (and its name), your
+ * major (or one you'd like to learn) and your level. The trail is planned
+ * from those answers; everything else has sensible defaults in Settings.
+ */
 export default function Onboarding() {
   const router = useRouter();
   const [step, setStep] = useState<Step>("welcome");
   const [name, setName] = useState("");
-  const [primary, setPrimary] = useState<DisciplineId | null>(null);
-  const [secondary, setSecondary] = useState<DisciplineId[]>([]);
-  const [path, setPath] = useState<PathType | null>(null);
-  const [uni, setUni] = useState({ institution: "", degree: "", year: "", semester: "", courses: "" });
-  const [goals, setGoals] = useState<string[]>([]);
+  const [cat, setCat] = useState<CatId>("black");
+  const [catNameInput, setCatNameInput] = useState("");
+  const [major, setMajor] = useState<DisciplineId | null>(null);
   const [experience, setExperience] = useState<Profile["experience"]>(null);
   const [diagOpen, setDiagOpen] = useState(false);
   const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [cat, setCat] = useState<CatId>("black");
-  const [catNameInput, setCatNameInput] = useState("");
-  const [lang, setLang] = useState<CodeLanguage>("python");
-  const [theme, setTheme] = useState<ThemeId>("sunroom");
-  const [mode, setMode] = useState<ColorMode>("light");
-  const [sound, setSound] = useState(false);
-  const [animations, setAnimations] = useState(true);
-  const [pace, setPace] = useState<Pace>("steady");
 
-  const steps: Step[] = ["welcome", "field", "path", ...(path === "university" ? (["university"] as Step[]) : []), "goals", "knowledge", "companion", "prefs", "done"];
-  const idx = steps.indexOf(step);
-  const next = () => setStep(steps[Math.min(idx + 1, steps.length - 1)]);
-  const back = () => setStep(steps[Math.max(idx - 1, 0)]);
+  const idx = STEPS.indexOf(step);
+  const next = () => setStep(STEPS[Math.min(idx + 1, STEPS.length - 1)]);
+  const back = () => setStep(STEPS[Math.max(idx - 1, 0)]);
+  const canNext: Record<Step, boolean> = { welcome: true, companion: true, major: !!major, level: !!experience, plan: true };
+  const catInfo = CATS.find((c) => c.id === cat)!;
+  const catName = catNameInput.trim() || catInfo.defaultName;
+  const you = name.trim();
 
-  const canNext: Record<Step, boolean> = {
-    welcome: true, field: !!primary, path: !!path, university: !!uni.institution.trim() && !!uni.degree.trim(),
-    goals: goals.length > 0, knowledge: !!experience, companion: true, prefs: true, done: true,
-  };
+  const profile = (): Partial<Profile> => ({
+    name: you.slice(0, 40), primaryField: major, secondaryFields: [], pathType: "independent", goals: [], experience,
+    diagnostic: scoreDiagnostic(answers), preferredLanguage: "python", pace: "steady", university: null,
+  });
+
+  // A preview of the plan these answers produce (the same planner the trail uses).
+  const preview = (() => {
+    if (step !== "plan" || !major) return null;
+    const s = defaultState();
+    s.profile = { ...s.profile, ...profile() };
+    return planTrail(s);
+  })();
 
   function finish() {
-    const diagnostic = Object.keys(answers).length
-      ? (() => {
-          const byArea: Record<string, boolean> = {};
-          let score = 0;
-          for (const q of DIAGNOSTIC) {
-            const ok = answers[q.id] === q.answer;
-            if (ok) score++;
-            byArea[q.area] = (byArea[q.area] ?? true) && ok;
-          }
-          return { score, total: DIAGNOSTIC.length, byArea };
-        })()
-      : null;
-    completeOnboarding(
-      {
-        name: name.trim().slice(0, 40), primaryField: primary, secondaryFields: secondary, pathType: path, goals, experience, diagnostic, preferredLanguage: lang, pace,
-        university: path === "university" ? {
-          institution: uni.institution.trim(), degree: uni.degree.trim(), year: Number(uni.year) || null, semester: uni.semester.trim(),
-          courses: uni.courses.split("\n").map((c) => c.trim()).filter(Boolean).slice(0, 40),
-        } : null,
-      },
-      { catId: cat, name: catNameInput },
-      { theme, mode, sound: { master: sound, meow: true, purr: true, effects: true, volume: 0.5 }, companion: { visible: true, animate: animations, wander: true } },
-    );
-    router.replace("/");
+    completeOnboarding(profile(), { catId: cat, name: catNameInput }, {});
+    router.replace("/path");
   }
 
   const input = "h-10 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm focus:border-accent focus:outline-none";
-  const field = primary ? DISCIPLINE_BY_ID[primary] : null;
+  const field = major ? DISCIPLINE_BY_ID[major] : null;
 
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-3xl items-center justify-between px-5 pt-6">
         <Logo />
-        {step !== "welcome" && <span className="text-xs text-subtle">Step {idx} of {steps.length - 1}</span>}
+        {step !== "welcome" && <span className="text-xs text-subtle">Step {idx} of {STEPS.length - 1}</span>}
       </header>
       {step !== "welcome" && (
         <div className="mx-auto mt-4 max-w-3xl px-5">
-          <div className="h-1 overflow-hidden rounded-full bg-surface-3"><div className="h-full bg-accent transition-[width]" style={{ width: `${(idx / (steps.length - 1)) * 100}%` }} /></div>
+          <div className="h-1 overflow-hidden rounded-full bg-surface-3"><div className="h-full bg-accent transition-[width]" style={{ width: `${(idx / (STEPS.length - 1)) * 100}%` }} /></div>
         </div>
       )}
 
@@ -121,11 +105,11 @@ export default function Onboarding() {
               </div>
               <h1 className="h-page mt-6">Study computing properly — with a little company.</h1>
               <p className="mx-auto mt-3 max-w-xl text-muted">
-                {BRAND.name} is a structured, interactive place to learn Computer Science, Computer Engineering, Software Engineering, AI, Cybersecurity and Data Science: real lessons, code that actually runs, laboratories you can experiment in, and a cat who keeps you company.
+                Tell us a little about you and {BRAND.name} plans a trail of short stops — read, practise, checkpoint, review — through the major you choose. Real lessons, code that actually runs, and a cat who keeps you company.
               </p>
               <div className="mx-auto mt-6 max-w-sm text-left">
-                <label htmlFor="name" className="text-sm font-medium">What should we call you? <span className="text-subtle">(optional)</span></label>
-                <input id="name" value={name} onChange={(e) => setName(e.target.value)} className={cx(input, "mt-1.5")} placeholder="Your first name" maxLength={40} />
+                <label htmlFor="name" className="text-sm font-medium">First, what&apos;s your name?</label>
+                <input id="name" value={name} onChange={(e) => setName(e.target.value)} className={cx(input, "mt-1.5")} placeholder="Your first name" maxLength={40} autoComplete="given-name" />
               </div>
               <div className="mx-auto mt-5 max-w-md rounded-lg border border-border bg-surface px-4 py-3 text-left text-xs text-muted">
                 <strong className="text-fg">Guest mode.</strong> Accounts are not configured in this build, so your progress is saved in this browser only. You can export or delete it at any time from Settings.
@@ -133,86 +117,56 @@ export default function Onboarding() {
             </section>
           )}
 
-          {step === "field" && (
+          {step === "companion" && (
             <section>
-              <h1 className="h-page">What do you want to study?</h1>
-              <p className="mt-2 text-muted">Choose a primary discipline. You can add secondary interests and explore everything else freely.</p>
-              <div role="radiogroup" aria-label="Primary discipline" className="mt-6 grid gap-3 sm:grid-cols-2">
+              <h1 className="h-page">{you ? `Nice to meet you, ${you}. ` : ""}Pick a study buddy</h1>
+              <p className="mt-2 text-muted">They sit with you on the trail and react as you go. Every cat suits every subject, and you can switch later without losing anything.</p>
+              <div role="radiogroup" aria-label="Companion" className="mt-6 grid gap-3 sm:grid-cols-3">
+                {CATS.map((c) => (
+                  <Choice key={c.id} selected={cat === c.id} onClick={() => setCat(c.id)} className="flex flex-col items-center text-center">
+                    <CatPreview catId={c.id} size={130} />
+                    <p className="mt-2 font-medium">{c.label}</p>
+                    <p className="mt-1 text-xs text-muted">{c.blurb}</p>
+                  </Choice>
+                ))}
+              </div>
+              <div className="mx-auto mt-6 max-w-sm">
+                <label className="text-sm font-medium" htmlFor="catname">What will you call them?</label>
+                <input id="catname" className={cx(input, "mt-1.5")} placeholder={catInfo.defaultName} value={catNameInput} onChange={(e) => setCatNameInput(e.target.value)} maxLength={30} />
+              </div>
+            </section>
+          )}
+
+          {step === "major" && (
+            <section>
+              <h1 className="h-page">What&apos;s your major?</h1>
+              <p className="mt-2 text-muted">Or the one you&apos;d like to learn. Your trail follows it, and you can change it at any time.</p>
+              <div role="radiogroup" aria-label="Major" className="mt-6 grid gap-3 sm:grid-cols-2">
                 {DISCIPLINES.map((d) => (
-                  <Choice key={d.id} selected={primary === d.id} onClick={() => { setPrimary(d.id); setSecondary((s) => s.filter((x) => x !== d.id)); }}>
+                  <Choice key={d.id} selected={major === d.id} onClick={() => setMajor(d.id)}>
                     <p className="font-medium">{d.name}</p>
                     <p className="mt-1 text-sm text-muted">{d.description}</p>
                   </Choice>
                 ))}
               </div>
-              {primary && (
-                <div className="mt-6">
-                  <p className="text-sm font-medium">Secondary interests <span className="text-subtle">(optional)</span></p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {DISCIPLINES.filter((d) => d.id !== primary).map((d) => {
-                      const on = secondary.includes(d.id);
-                      return <button key={d.id} type="button" role="checkbox" aria-checked={on} onClick={() => setSecondary((s) => on ? s.filter((x) => x !== d.id) : [...s, d.id])}
-                        className={cx("rounded-full border px-3 py-1.5 text-sm", on ? "border-accent bg-accent-soft text-accent-text" : "border-border text-muted hover:text-fg")}>{d.name}</button>;
-                    })}
-                  </div>
-                </div>
-              )}
             </section>
           )}
 
-          {step === "path" && (
+          {step === "level" && (
             <section>
-              <h1 className="h-page">How are you learning?</h1>
-              <div role="radiogroup" className="mt-6 grid gap-3 sm:grid-cols-2">
-                {PATHS.map((p) => <Choice key={p.id} selected={path === p.id} onClick={() => setPath(p.id)}><p className="font-medium">{p.label}</p><p className="mt-1 text-sm text-muted">{p.desc}</p></Choice>)}
-              </div>
-            </section>
-          )}
-
-          {step === "university" && (
-            <section>
-              <h1 className="h-page">Your university programme</h1>
-              <p className="mt-2 text-muted">Curricula differ between universities. {BRAND.name} does not have verified course data for your institution, so your board starts from a generic {field?.name} path that you can edit, and the courses you list are matched to subjects for you to confirm.</p>
-              <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2"><label className="text-sm font-medium" htmlFor="inst">Institution</label><input id="inst" className={cx(input, "mt-1.5")} value={uni.institution} onChange={(e) => setUni({ ...uni, institution: e.target.value })} maxLength={100} /></div>
-                <div className="sm:col-span-2"><label className="text-sm font-medium" htmlFor="deg">Degree programme</label><input id="deg" className={cx(input, "mt-1.5")} placeholder="e.g. BEng Computer Engineering" value={uni.degree} onChange={(e) => setUni({ ...uni, degree: e.target.value })} maxLength={100} /></div>
-                <div><label className="text-sm font-medium" htmlFor="yr">Current academic year</label>
-                  <select id="yr" className={cx(input, "mt-1.5")} value={uni.year} onChange={(e) => setUni({ ...uni, year: e.target.value })}>
-                    <option value="">Select…</option>{[1, 2, 3, 4, 5].map((y) => <option key={y} value={y}>Year {y}</option>)}
-                  </select></div>
-                <div><label className="text-sm font-medium" htmlFor="sem">Semester / term <span className="text-subtle">(optional)</span></label><input id="sem" className={cx(input, "mt-1.5")} placeholder="e.g. Autumn" value={uni.semester} onChange={(e) => setUni({ ...uni, semester: e.target.value })} maxLength={40} /></div>
-                <div className="sm:col-span-2"><label className="text-sm font-medium" htmlFor="courses">Courses this year <span className="text-subtle">(optional, one per line)</span></label>
-                  <textarea id="courses" rows={4} className="mt-1.5 w-full rounded-lg border border-border bg-surface-2 p-3 text-sm focus:border-accent focus:outline-none" placeholder={"Digital Systems\nProgramming 1\nDiscrete Mathematics"} value={uni.courses} onChange={(e) => setUni({ ...uni, courses: e.target.value })} />
-                  <p className="mt-1 text-xs text-subtle">You can also upload a syllabus text file later on the curriculum board.</p></div>
-              </div>
-            </section>
-          )}
-
-          {step === "goals" && (
-            <section>
-              <h1 className="h-page">What are your goals?</h1>
-              <p className="mt-2 text-muted">Choose as many as apply.</p>
-              <div className="mt-6 grid gap-2 sm:grid-cols-2">
-                {GOALS.map((g) => { const on = goals.includes(g); return (
-                  <Choice key={g} role="checkbox" selected={on} onClick={() => setGoals((xs) => on ? xs.filter((x) => x !== g) : [...xs, g])} className="flex items-center gap-3 py-3">
-                    <span className={cx("grid h-5 w-5 shrink-0 place-items-center rounded border", on ? "border-accent bg-accent text-accent-fg" : "border-border-strong")}>{on && <Icon name="check" className="h-3.5 w-3.5" />}</span>
-                    <span className="text-sm">{g}</span>
+              <h1 className="h-page">How much do you already know?</h1>
+              <p className="mt-2 text-muted">This decides where your trail starts. Nothing is locked either way.</p>
+              <div role="radiogroup" aria-label="Level" className="mt-6 grid gap-2 sm:grid-cols-2">
+                {LEVELS.map((e) => (
+                  <Choice key={e.id} selected={experience === e.id} onClick={() => setExperience(e.id)} className="py-3">
+                    <span className="block text-sm font-medium">{e.label}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{e.desc}</span>
                   </Choice>
-                ); })}
-              </div>
-            </section>
-          )}
-
-          {step === "knowledge" && (
-            <section>
-              <h1 className="h-page">Where are you starting from?</h1>
-              <p className="mt-2 text-muted">This only shapes recommendations. Nothing is locked, and there are no wrong answers.</p>
-              <div role="radiogroup" className="mt-6 grid gap-2 sm:grid-cols-2">
-                {EXPERIENCE.map((e) => <Choice key={e.id} selected={experience === e.id} onClick={() => setExperience(e.id)} className="py-3"><span className="text-sm font-medium">{e.label}</span></Choice>)}
+                ))}
               </div>
               <div className="mt-8 rounded-xl border border-border bg-surface p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div><p className="font-medium">Optional quick check</p><p className="text-sm text-muted">Six short questions to help suggest a starting point. Skip it if you prefer.</p></div>
+                  <div><p className="font-medium">Optional placement check</p><p className="text-sm text-muted">Six quick questions. Anything you get right is marked familiar, so you can test out of it.</p></div>
                   <Button onClick={() => setDiagOpen((o) => !o)}>{diagOpen ? "Hide questions" : "Take the check"}</Button>
                 </div>
                 {diagOpen && (
@@ -234,67 +188,27 @@ export default function Onboarding() {
             </section>
           )}
 
-          {step === "companion" && (
+          {step === "plan" && field && preview && (
             <section>
-              <h1 className="h-page">Choose a companion</h1>
-              <p className="mt-2 text-muted">A small friend for your study space. Companions are purely personal — every cat suits every subject — and you can switch or rename yours at any time without losing anything.</p>
-              <div role="radiogroup" className="mt-6 grid gap-3 sm:grid-cols-3">
-                {CATS.map((c) => (
-                  <Choice key={c.id} selected={cat === c.id} onClick={() => setCat(c.id)} className="flex flex-col items-center text-center">
-                    <CatPreview catId={c.id} size={130} />
-                    <p className="mt-2 font-medium">{c.label}</p>
-                    <p className="mt-1 text-xs text-muted">{c.blurb}</p>
-                  </Choice>
-                ))}
-              </div>
-              <div className="mx-auto mt-6 max-w-sm">
-                <label className="text-sm font-medium" htmlFor="catname">Name your companion <span className="text-subtle">(optional)</span></label>
-                <input id="catname" className={cx(input, "mt-1.5")} placeholder={CATS.find((c) => c.id === cat)!.defaultName} value={catNameInput} onChange={(e) => setCatNameInput(e.target.value)} maxLength={30} />
-              </div>
-            </section>
-          )}
-
-          {step === "prefs" && (
-            <section>
-              <h1 className="h-page">A few preferences</h1>
-              <p className="mt-2 text-muted">All of these can be changed later in Settings.</p>
-              <div className="mt-6 grid gap-6 sm:grid-cols-2">
-                <fieldset><legend className="text-sm font-medium">Preferred programming language</legend>
-                  <div className="mt-2 flex gap-2">{(["python", "javascript"] as const).map((l) => <Choice key={l} selected={lang === l} onClick={() => setLang(l)} className="flex-1 py-2.5 text-sm text-center">{l === "python" ? "Python" : "JavaScript"}</Choice>)}</div>
-                </fieldset>
-                <fieldset><legend className="text-sm font-medium">Learning pace</legend>
-                  <div className="mt-2 flex gap-2">{(["relaxed", "steady", "intensive"] as const).map((p) => <Choice key={p} selected={pace === p} onClick={() => setPace(p)} className="flex-1 py-2.5 text-center text-sm capitalize">{p}</Choice>)}</div>
-                </fieldset>
-                <fieldset><legend className="text-sm font-medium">Appearance</legend>
-                  <div className="mt-2 flex gap-2">{(["dark", "light", "system"] as const).map((m) => <Choice key={m} selected={mode === m} onClick={() => setMode(m)} className="flex-1 py-2.5 text-center text-sm capitalize">{m}</Choice>)}</div>
-                  <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Theme">
-                    {THEMES.map((t) => (
-                      <button key={t.id} type="button" role="radio" aria-checked={theme === t.id} aria-label={t.label} title={t.label} onClick={() => setTheme(t.id)}
-                        className={cx("h-8 w-8 rounded-full border-2", theme === t.id ? "border-fg" : "border-transparent")} style={{ background: `linear-gradient(135deg, ${t[mode === "dark" ? "dark" : "light"].bg} 50%, ${t[mode === "dark" ? "dark" : "light"].accent} 50%)` }} />
-                    ))}
-                  </div>
-                </fieldset>
-                <fieldset><legend className="text-sm font-medium">Companion</legend>
-                  <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" /> Enable soft cat sounds</label>
-                  <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={animations} onChange={(e) => setAnimations(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" /> Animate my companion</label>
-                  <p className="mt-1.5 text-xs text-subtle">Sounds are off by default and stay quiet enough for a library.</p>
-                </fieldset>
-              </div>
-            </section>
-          )}
-
-          {step === "done" && field && (
-            <section>
-              <h1 className="h-page">Your study space is ready</h1>
+              <h1 className="h-page">{you ? `${you}, here` : "Here"}&apos;s your trail</h1>
+              <p className="mt-2 text-muted">Planned from your answers. {catName} will meet you at the first stop.</p>
               <div className="mt-6 grid gap-4 sm:grid-cols-[1fr_auto]">
-                <div className="space-y-3 rounded-xl border border-border bg-surface p-5 text-sm">
-                  <p><span className="text-subtle">Discipline:</span> {field.name}{secondary.length ? ` (+ ${secondary.map((d) => DISCIPLINE_BY_ID[d].short).join(", ")})` : ""}</p>
-                  <p><span className="text-subtle">Path:</span> {PATHS.find((p) => p.id === path)?.label}{path === "university" && uni.institution ? ` — ${uni.degree}, ${uni.institution}` : ""}</p>
-                  <p><span className="text-subtle">Starting with:</span> {field.levels[0].subjectIds.map((id) => SUBJECT_BY_ID[id].title).join(", ")}</p>
-                  {Object.keys(answers).length > 0 && <p><span className="text-subtle">Quick check:</span> {DIAGNOSTIC.filter((q) => answers[q.id] === q.answer).length} of {DIAGNOSTIC.length} correct — recommendations will take this into account.</p>}
-                  {path === "university" && <p className="rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">Your board is a generic {field.name} path, not your university&apos;s official curriculum. Edit it on the curriculum board and confirm how your courses map to subjects.</p>}
+                <div className="rounded-xl border border-border bg-surface p-5">
+                  <p className="label">{field.name}</p>
+                  <ol className="mt-3 space-y-2">
+                    {preview.units.filter((u) => u.stops.length).slice(0, 5).map((u, i) => (
+                      <li key={u.subject.id} className="flex items-center gap-3 text-sm">
+                        <span className={cx("grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-medium", u.subject.id === preview.currentUnit?.subject.id ? "bg-accent text-accent-fg" : "bg-surface-3 text-muted")}>{i + 1}</span>
+                        <span className="min-w-0 flex-1 truncate">{u.subject.title}</span>
+                        <span className="shrink-0 text-xs text-subtle">{u.status === "familiar" ? "familiar · test out" : u.subject.id === preview.currentUnit?.subject.id ? "start here" : `${u.stops.length} stops`}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <ul className="mt-4 list-disc space-y-1 border-t border-border pt-3 pl-5 text-xs text-muted">
+                    {preview.reasons.slice(1, 4).map((r) => <li key={r}>{r}</li>)}
+                  </ul>
                 </div>
-                <div className="flex justify-center"><CatPreview catId={cat} size={150} /></div>
+                <div className="flex flex-col items-center justify-center"><CatPreview catId={cat} size={150} /><p className="text-sm text-muted">{catName}</p></div>
               </div>
             </section>
           )}
@@ -304,12 +218,9 @@ export default function Onboarding() {
       <footer className="fixed inset-x-0 bottom-0 border-t border-border bg-bg/90 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-5 py-4">
           {idx > 0 ? <Button variant="ghost" onClick={back}><Icon name="arrowLeft" className="h-4 w-4" /> Back</Button> : <span />}
-          <div className="flex gap-2">
-            {(step === "knowledge" && !experience) && <Button variant="ghost" onClick={next}>Skip</Button>}
-            {step === "done"
-              ? <Button variant="primary" onClick={finish}>Go to my dashboard <Icon name="arrowRight" className="h-4 w-4" /></Button>
-              : <Button variant="primary" onClick={next} disabled={!canNext[step]}>{step === "welcome" ? "Get started" : "Continue"} <Icon name="arrowRight" className="h-4 w-4" /></Button>}
-          </div>
+          {step === "plan"
+            ? <Button variant="primary" onClick={finish}>Start my trail <Icon name="arrowRight" className="h-4 w-4" /></Button>
+            : <Button variant="primary" onClick={next} disabled={!canNext[step]}>{step === "welcome" ? "Get started" : step === "level" ? "Plan my trail" : "Continue"} <Icon name="arrowRight" className="h-4 w-4" /></Button>}
         </div>
       </footer>
     </div>

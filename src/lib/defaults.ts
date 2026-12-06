@@ -21,6 +21,7 @@ export function defaultState(): AppState {
     curriculum: { added: [], hidden: [], semester: {}, courseMap: {} },
     notes: {}, projects: {}, labUsage: {},
     codeRuns: { python: 0, javascript: 0, okPython: 0, okJavascript: 0 },
+    path: { prefer: [], reviews: [] },
   };
 }
 
@@ -43,5 +44,6 @@ export function migrate(raw: unknown): AppState {
     companion: { ...base.companion, ...(r.companion ?? {}), names: { ...base.companion.names, ...(r.companion?.names ?? {}) } },
     curriculum: { ...base.curriculum, ...(r.curriculum ?? {}) },
     codeRuns: { ...base.codeRuns, ...(r.codeRuns ?? {}) },
+    path: { ...base.path, ...(r.path ?? {}) },
   };
 }

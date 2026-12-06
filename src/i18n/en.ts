@@ -1,6 +1,7 @@
 /** English interface strings. Add a sibling file (e.g. es.ts) with the same keys to localise. */
 export const en = {
   "nav.dashboard": "Dashboard",
+  "nav.trail": "Trail",
   "nav.curriculum": "My Curriculum",
   "nav.explore": "Explore",
   "nav.coding": "Coding Lab",

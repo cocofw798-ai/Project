@@ -76,6 +76,8 @@ export function LessonView({ id }: { id: string }) {
     <div className={cx("fade-in", !focus && "grid gap-8 xl:grid-cols-[minmax(0,1fr)_17rem]")}>
       <article className={cx("min-w-0", focus && "mx-auto max-w-3xl")}>
         <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-subtle">
+          <Link href="/path" className="hover:text-fg hover:underline">Trail</Link>
+          <span aria-hidden>/</span>
           <Link href={`/subjects/${subject.id}`} className="hover:text-fg hover:underline">{subject.title}</Link>
           <span aria-hidden>/</span><span>{mod?.title}</span>
         </nav>
@@ -105,7 +107,10 @@ export function LessonView({ id }: { id: string }) {
                 <p className="font-medium">{rec.masteredAt ? "Lesson mastered." : "Lesson completed."}</p>
                 <p className="text-sm text-muted">{rec.masteredAt ? "You solved the checkpoint without revealed solutions." : "Solve the mastery checkpoint without revealing solutions to master it."}</p>
               </div>
-              {next ? <ButtonLink href={`/lessons/${next.id}`} variant="primary">Next lesson <Icon name="arrowRight" className="h-4 w-4" /></ButtonLink> : <ButtonLink href={`/subjects/${subject.id}`}>Back to {subject.title}</ButtonLink>}
+              <div className="flex flex-wrap gap-2">
+                <ButtonLink href="/path">Back to the trail</ButtonLink>
+                {next ? <ButtonLink href={`/lessons/${next.id}`} variant="primary">Next lesson <Icon name="arrowRight" className="h-4 w-4" /></ButtonLink> : <ButtonLink href={`/subjects/${subject.id}`}>Back to {subject.title}</ButtonLink>}
+              </div>
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3">

@@ -14,6 +14,8 @@ mkdirSync(out, { recursive: true });
 
 // Screens worth showing, in order, from the e2e run.
 const SHOTS = [
+  ["02-onboarding-done.png", "End of onboarding: your planned trail"],
+  ["03-trail.png", "The learning trail"],
   ["03-dashboard.png", "Dashboard with your companion"],
   ["04-curriculum.png", "Curriculum board"],
   ["05-code-exercise.png", "A coding exercise with real tests"],

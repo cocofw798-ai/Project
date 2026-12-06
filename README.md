@@ -23,7 +23,8 @@ Everything works without configuration, including the built-in tutor. A host can
 
 | Area | Status |
 |---|---|
-| **Onboarding** | 9 steps: welcome, field, path, university details (university path only), goals, prior knowledge and a short diagnostic, companion, preferences, done |
+| **Onboarding** | 4 questions, then a plan: your name, a companion and its name, your major (or one you want to learn), your level (with an optional 6-question placement check). It ends on a preview of your planned trail. University details, pace and appearance live in Settings and on the curriculum board. |
+| **Learning trail** (`/path`) | A winding path of short stops planned from your answers and progress: **Learn** (read the lesson), **Practise** (its exercises, one at a time), **Checkpoint** (mastery, no worked solutions) and **Review** (solved exercises come back as they fade: after 2, 5, 12, 30, then 60 days, each time you get them right again). Prerequisites come first; after you finish a subject you choose where the trail goes at a fork. Comfortable learners and right placement answers mark subjects *familiar*, with a "Test out" button. Subjects without written lessons show as signposts, not stops. A daily goal comes from your pace. The planner is plain rules (`src/lib/path.ts`), not an AI model, and "Why this order?" shows its reasons. |
 | **Curriculum** | 6 disciplines and 53 subjects, each with prerequisites and modules. Prerequisites are advisory and never block access. |
 | **University mode** | Builds an *approximation* of a degree. It is labelled as one and every part is editable. Course names you enter can be mapped to subjects, using text-similarity suggestions that you confirm. You can upload a syllabus (.txt/.md, up to 200 KB, stored locally) and get verbatim title matches. No institution's real course list is invented. |
 | **Independent mode** | Recommendations come from prerequisites and actual completion. Any subject can be tested out of through its checkpoint. |
@@ -98,7 +99,8 @@ npm run e2e                        # BASE_URL defaults to http://localhost:3100
 ```
 
 The e2e suite checks:
-- onboarding
+- onboarding (name, companion, major, level) ending on a planned trail
+- a trail stop: one exercise at a time, skipping, and the summary
 - the curriculum approximation label
 - all coding reference solutions pass and every starter fails
 - network is blocked in both sandboxes
@@ -120,12 +122,12 @@ The e2e suite checks:
 ## Project layout
 
 ```
-src/app/            routes (App Router): dashboard, onboarding, curriculum, explore, subjects,
+src/app/            routes (App Router): dashboard, onboarding, path (trail + stop sessions), curriculum, explore, subjects,
                     lessons, coding, labs, projects, progress, saved, search, settings, api/tutor
 src/content/        disciplines, subjects, lessons, projects, diagnostic (typed, versioned)
 src/components/     ui, shell, companion (SVG cats + personalities), lesson, code, widgets, labs, logic, tutor
 src/lib/tutor/      built-in tutor: knowledge search, code diagnosis, reply engine
-src/lib/            store, progress rules, actions, search, execution, logic/algo/ds engines
+src/lib/            store, progress rules, trail planner (path.ts), actions, search, execution, logic/algo/ds engines
 src/server/ai/      optional cloud tutor provider abstraction, Anthropic provider, prompt, rate limiting
 public/workers/     sandboxed Python and JavaScript workers
 db/schema.sql       planned Postgres schema (not wired)

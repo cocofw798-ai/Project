@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { CompanionStage } from "@/components/companion/Companion";
-import { ButtonLink, Card, Icon, ProgressBar, StatusBadge, Tag } from "@/components/ui";
-import { DISCIPLINE_BY_ID, LESSON_BY_ID, LESSONS, PROJECTS, SUBJECT_BY_ID } from "@/content";
-import { boardSubjects, lessonProgress, lessonStatus, levelInfo, projectProgress, recommendations, streak, subjectStats, totalXp } from "@/lib/progress";
+import { NextStopCard } from "@/components/path/Trail";
+import { ButtonLink, Card, ProgressBar, StatusBadge, Tag } from "@/components/ui";
+import { DISCIPLINE_BY_ID, LESSONS, PROJECTS, SUBJECT_BY_ID } from "@/content";
+import { boardSubjects, levelInfo, projectProgress, recommendations, streak, subjectStats, totalXp } from "@/lib/progress";
 import { useAppState } from "@/lib/store";
 
 function greeting() {
@@ -23,9 +24,6 @@ export default function Dashboard() {
   const s = useAppState();
   const field = s.profile.primaryField ? DISCIPLINE_BY_ID[s.profile.primaryField] : null;
   const recs = recommendations(s, 4);
-  const last = s.lastLessonId ? LESSON_BY_ID[s.lastLessonId] : null;
-  const lastStatus = last ? lessonStatus(s, last.id) : null;
-  const continueLesson = last && lastStatus !== "mastered" ? last : recs.find((r) => r.lesson)?.lesson ?? last;
   const xp = totalXp(s);
   const lv = levelInfo(xp);
   const completed = LESSONS.filter((l) => s.lessons[l.id]?.completedAt).length;
@@ -57,25 +55,8 @@ export default function Dashboard() {
           <div className="mt-4"><CompanionStage /></div>
         </Card>
 
-        {/* Continue learning */}
-        {continueLesson ? (
-          <Card className="border-accent/40 bg-gradient-to-br from-accent-softer to-transparent">
-            <p className="label">{last && continueLesson.id === last.id ? "Continue learning" : "Start here"}</p>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
-              <div className="min-w-0">
-                <h2 className="h-section">{continueLesson.title}</h2>
-                <p className="mt-1 text-sm text-muted">{SUBJECT_BY_ID[continueLesson.subjectId].title} · {continueLesson.minutes} min</p>
-                <div className="mt-3 flex items-center gap-3">
-                  <StatusBadge status={lessonStatus(s, continueLesson.id)} />
-                  <span className="text-xs text-subtle">{(() => { const p = lessonProgress(s, continueLesson); return `${p.solved}/${p.total} exercises solved`; })()}</span>
-                </div>
-              </div>
-              <ButtonLink href={`/lessons/${continueLesson.id}`} variant="primary">
-                {lessonStatus(s, continueLesson.id) === "not_started" ? "Start lesson" : "Continue"} <Icon name="arrowRight" className="h-4 w-4" />
-              </ButtonLink>
-            </div>
-          </Card>
-        ) : null}
+        {/* The trail */}
+        <NextStopCard />
 
         {/* Recommended */}
         <Card>

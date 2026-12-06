@@ -14,9 +14,10 @@ import { TutorPanel } from "@/components/tutor/TutorPanel";
 
 const NAV: { href: string; key: MessageKey; icon: IconName; mobile?: boolean }[] = [
   { href: "/", key: "nav.dashboard", icon: "home", mobile: true },
+  { href: "/path", key: "nav.trail", icon: "paw", mobile: true },
   { href: "/curriculum", key: "nav.curriculum", icon: "board", mobile: true },
   { href: "/explore", key: "nav.explore", icon: "compass" },
-  { href: "/coding", key: "nav.coding", icon: "code", mobile: true },
+  { href: "/coding", key: "nav.coding", icon: "code" },
   { href: "/labs", key: "nav.labs", icon: "flask" },
   { href: "/projects", key: "nav.projects", icon: "folder" },
   { href: "/progress", key: "nav.progress", icon: "chart", mobile: true },

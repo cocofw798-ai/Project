@@ -48,6 +48,8 @@ export type ExerciseRecord = {
   revealed: boolean;
   hintsUsed: number;
   firstCorrectAt?: string;
+  /** last time it was answered correctly (drives review timing) */
+  lastCorrectAt?: string;
   lastAttemptAt?: string;
   /** solved again after an earlier wrong attempt in a previous session */
   practiced?: number;
@@ -86,4 +88,6 @@ export type AppState = {
   projects: Record<string, { startedAt: string; milestones: Record<string, string>; completedAt?: string; reflection?: string }>;
   labUsage: Record<string, number>;
   codeRuns: { python: number; javascript: number; okPython: number; okJavascript: number };
+  /** The learning trail: subjects chosen at forks (front = most recent) and finished review sessions. */
+  path: { prefer: string[]; reviews: string[] };
 };

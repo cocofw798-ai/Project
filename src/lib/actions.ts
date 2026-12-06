@@ -54,6 +54,16 @@ export function markCompanionSeen() { update((d) => { d.companion.lastSeenAt = n
 
 /* ---------------- Learning ---------------- */
 
+/** At a fork on the trail: this subject goes next (it moves ahead of others that are equally ready). */
+export function chooseTrail(subjectId: string) {
+  update((d) => { d.path.prefer = [subjectId, ...d.path.prefer.filter((x) => x !== subjectId)].slice(0, 30); });
+}
+
+/** A review session was finished (the exercises themselves are recorded as attempts). */
+export function finishReview() {
+  update((d) => { d.path.reviews = [...d.path.reviews, now()].slice(-200); studied(d); });
+}
+
 export function visitLesson(lessonId: string) {
   const lesson = LESSON_BY_ID[lessonId];
   if (!lesson) return;
@@ -92,6 +102,7 @@ export function recordAttempt(exerciseId: string, correct: boolean) {
     r.attempts += 1;
     r.lastAttemptAt = now();
     studied(d);
+    if (correct) r.lastCorrectAt = now();
     if (correct && !wasCorrect) {
       r.correct = true;
       r.firstCorrectAt = now();

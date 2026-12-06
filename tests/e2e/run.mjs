@@ -43,34 +43,56 @@ await step("redirects a new visitor to onboarding", async () => {
   await page.screenshot({ path: `${SHOTS}/01-welcome.png` });
 });
 
-await step("completes onboarding (university path, diagnostic skipped)", async () => {
+await step("onboarding: name, companion and its name, major, level, then a planned trail", async () => {
   await page.getByPlaceholder("Your first name").fill("Sam");
   await page.getByRole("button", { name: "Get started" }).click();
+  await page.getByRole("heading", { name: /Nice to meet you, Sam/ }).waitFor();
+  await page.getByRole("radio", { name: /white cat/i }).first().click();
+  await page.locator("#catname").fill("Pip");
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("radio", { name: /Computer Engineering/ }).click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("radio", { name: /Enrolled at university/ }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.locator("#inst").fill("Example University");
-  await page.locator("#deg").fill("BEng Computer Engineering");
-  await page.locator("#courses").fill("Digital Systems\nProgramming 1");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("checkbox", { name: /Build practical projects/ }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Skip" }).click();
-  await page.getByRole("radio", { name: /Quill|white/i }).first().click();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
+  assert(await page.getByRole("button", { name: "Plan my trail" }).isDisabled(), "a level must be chosen first");
+  await page.getByRole("radio", { name: /Brand new/ }).click();
+  await page.getByRole("button", { name: "Plan my trail" }).click();
+  await page.getByRole("heading", { name: /Sam, here's your trail/ }).waitFor();
+  await page.getByText("start here").waitFor();
   await page.screenshot({ path: `${SHOTS}/02-onboarding-done.png` });
-  await page.getByRole("button", { name: /Go to my dashboard/ }).click();
-  await page.waitForURL(BASE + "/");
+  await page.getByRole("button", { name: /Start my trail/ }).click();
+  await page.waitForURL(BASE + "/path");
+  await page.getByText(/You are here/).waitFor();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: `${SHOTS}/03-trail.png` });
+  await page.goto(BASE + "/");
   await page.getByText(/Good (morning|afternoon|evening)|Working late/).first().waitFor();
+  await page.getByText(/Next on your trail/).waitFor();
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${SHOTS}/03-dashboard.png` });
 });
 
+await step("a trail stop runs one exercise at a time, with skip and a summary", async () => {
+  await page.goto(BASE + "/path/dl-gates--practice");
+  await page.getByText(/^1 \/ \d+$/).waitFor();
+  const total = Number((await page.getByText(/^1 \/ \d+$/).textContent()).split("/")[1]);
+  assert(await page.getByRole("button", { name: /Continue|Finish/ }).isDisabled(), "continue waits for a correct answer");
+  // Skipping sends an exercise to the back once; skipping everything twice ends the session.
+  for (let i = 0; i < total * 2; i++) {
+    const btn = page.getByRole("button", { name: /^Skip/ });
+    if (!(await btn.isVisible())) break;
+    await btn.click();
+  }
+  await page.getByRole("heading", { name: /Good effort|Stop complete/ }).waitFor();
+  await page.getByRole("link", { name: "Back to the trail" }).waitFor();
+});
+
 await step("curriculum board shows the approximation notice and course suggestions", async () => {
+  // University details moved out of onboarding; they're set in Settings and on the board.
+  await page.goto(BASE + "/settings");
+  await page.getByLabel("Learning path").selectOption("university");
   await page.goto(BASE + "/curriculum");
   await page.getByText("Approximation.").waitFor();
+  await page.getByLabel("Course name").fill("Digital Systems");
+  await page.getByLabel("Course name").press("Enter");
   await page.getByRole("button", { name: "Digital Logic" }).first().waitFor();
   await page.screenshot({ path: `${SHOTS}/04-curriculum.png`, fullPage: false });
 });

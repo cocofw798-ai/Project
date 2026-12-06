@@ -260,6 +260,15 @@ body {
 @media (prefers-reduced-motion: reduce) { .pop-in { animation: none; } }
 :root[data-reduced-motion="on"] .pop-in { animation: none; }
 
+/* Learning trail: the stop you're at breathes gently. */
+.trail-track { width: 124px; --sway: .55; }
+@media (min-width: 640px) { .trail-track { width: 180px; --sway: 1; } }
+.trail-stop { box-shadow: 0 3px 0 var(--border-strong); }
+.trail-stop.is-current { box-shadow: 0 3px 0 var(--accent), 0 0 0 0 var(--accent-soft); animation: trail-here 2.4s ease-out infinite; }
+@keyframes trail-here { 0% { box-shadow: 0 3px 0 var(--accent), 0 0 0 0 var(--accent-soft); } 70%, 100% { box-shadow: 0 3px 0 var(--accent), 0 0 0 14px transparent; } }
+@media (prefers-reduced-motion: reduce) { .trail-stop.is-current { animation: none; } }
+:root[data-reduced-motion="on"] .trail-stop.is-current { animation: none; }
+
 /* Touching the cat: no text selection or long-press menu, a hand cursor, a soft glow while stroked. */
 .cat-touch { cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .cat-touch.is-stroking { cursor: grabbing; }
