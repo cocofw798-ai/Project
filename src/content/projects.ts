@@ -21,6 +21,22 @@ export const PROJECTS: Project[] = [
           { name: "empty", expr: "tokenize('')", expected: "[]", hidden: true },
           { name: "adjacent parens", expr: "tokenize('((1))')", expected: "['(', '(', 1, ')', ')']", hidden: true },
         ],
+        solution: `def tokenize(s):
+    tokens = []
+    i = 0
+    while i < len(s):
+        ch = s[i]
+        if ch.isdigit():
+            start = i
+            while i < len(s) and s[i].isdigit():
+                i += 1
+            tokens.append(int(s[start:i]))
+            continue
+        if ch in "+-*/()":
+            tokens.append(ch)
+        i += 1
+    return tokens
+`,
         hints: ["Walk through the string with an index.", "When you see a digit, keep consuming digits to build the whole number.", "`int(s[start:i])` converts the digit run."],
         explanation: "Tokenising is a small state machine: digits accumulate into a number; every other non-space character is a token on its own.",
       } },
@@ -37,6 +53,20 @@ export const PROJECTS: Project[] = [
           { name: "division order", expr: "eval_rpn([8, 2, '/'])", expected: "4.0", hidden: true },
           { name: "single number", expr: "eval_rpn([42])", expected: "42", hidden: true },
         ],
+        solution: `def eval_rpn(tokens):
+    stack = []
+    for t in tokens:
+        if isinstance(t, int):
+            stack.append(t)
+            continue
+        right = stack.pop()
+        left = stack.pop()
+        if t == '+': stack.append(left + right)
+        elif t == '-': stack.append(left - right)
+        elif t == '*': stack.append(left * right)
+        elif t == '/': stack.append(left / right)
+    return stack[0]
+`,
         hints: ["Numbers are pushed. An operator pops two operands and pushes the result.", "The first value popped is the RIGHT operand.", "At the end the stack holds exactly one value: the result."],
         explanation: "Postfix needs no parentheses or precedence rules: each operator applies to the two most recent values, a LIFO relationship.",
       } },
@@ -65,6 +95,60 @@ def calculate(s):
           { name: "parentheses", expr: "calculate('(1 + 2) * (3 + 4)')", expected: "21", hidden: true },
           { name: "mixed", expr: "calculate('2 + 3 * (8 / 4) - 1')", expected: "7.0", hidden: true },
         ],
+        solution: `def tokenize(s):
+    tokens = []
+    i = 0
+    while i < len(s):
+        ch = s[i]
+        if ch.isdigit():
+            start = i
+            while i < len(s) and s[i].isdigit():
+                i += 1
+            tokens.append(int(s[start:i]))
+            continue
+        if ch in "+-*/()":
+            tokens.append(ch)
+        i += 1
+    return tokens
+
+def eval_rpn(tokens):
+    stack = []
+    for t in tokens:
+        if isinstance(t, int):
+            stack.append(t)
+            continue
+        right = stack.pop()
+        left = stack.pop()
+        if t == '+': stack.append(left + right)
+        elif t == '-': stack.append(left - right)
+        elif t == '*': stack.append(left * right)
+        elif t == '/': stack.append(left / right)
+    return stack[0]
+
+PREC = {'+': 1, '-': 1, '*': 2, '/': 2}
+
+def to_postfix(tokens):
+    output, ops = [], []
+    for t in tokens:
+        if isinstance(t, int):
+            output.append(t)
+        elif t == '(':
+            ops.append(t)
+        elif t == ')':
+            while ops[-1] != '(':
+                output.append(ops.pop())
+            ops.pop()
+        else:
+            while ops and ops[-1] != '(' and PREC[ops[-1]] >= PREC[t]:
+                output.append(ops.pop())
+            ops.append(t)
+    while ops:
+        output.append(ops.pop())
+    return output
+
+def calculate(s):
+    return eval_rpn(to_postfix(tokenize(s)))
+`,
         hints: [
           "Numbers go straight to the output. '(' is pushed onto the operator stack.",
           "For an operator, first pop operators of greater **or equal** precedence (left-associativity) to the output.",
@@ -92,6 +176,9 @@ def calculate(s):
           { name: "1+1", expr: "half_adder(1, 1)", expected: "(0, 1)" },
           { name: "0+1", expr: "half_adder(0, 1)", expected: "(1, 0)", hidden: true },
         ],
+        solution: `def half_adder(a, b):
+    return (a ^ b, a & b)
+`,
         hints: ["Write out the truth table for sum and carry.", "sum is 1 when the bits differ; carry is 1 when both are 1.", "`return (a ^ b, a & b)`"],
         explanation: "Sum = A ⊕ B (an XOR gate) and Carry = A · B (an AND gate).",
       } },
@@ -109,6 +196,14 @@ def full_adder(a, b, cin):
           { name: "1+1+1", expr: "full_adder(1, 1, 1)", expected: "(1, 1)" },
           { name: "all rows", expr: "[full_adder(a, b, c) for a in (0, 1) for b in (0, 1) for c in (0, 1)]", expected: "[(0, 0), (1, 0), (1, 0), (0, 1), (1, 0), (0, 1), (0, 1), (1, 1)]", hidden: true },
         ],
+        solution: `def half_adder(a, b):
+    return (a ^ b, a & b)
+
+def full_adder(a, b, cin):
+    s1, c1 = half_adder(a, b)
+    s2, c2 = half_adder(s1, cin)
+    return (s2, c1 | c2)
+`,
         hints: ["Add a and b with a half adder, then add cin to that partial sum with a second half adder.", "A carry out happens if either half adder produced a carry.", "`cout = c1 | c2`"],
         explanation: "Two half adders plus an OR: the second half adder adds the carry-in; at most one of the two can carry, so OR combines them.",
       } },
@@ -131,6 +226,21 @@ def add4(a_bits, b_bits):
           { name: "15 + 1 overflows", expr: "add4([1, 1, 1, 1], [1, 0, 0, 0])", expected: "([0, 0, 0, 0], 1)" },
           { name: "exhaustive", expr: "all((lambda r: sum(b << i for i, b in enumerate(r[0])) + 16 * r[1])(add4([(x >> i) & 1 for i in range(4)], [(y >> i) & 1 for i in range(4)])) == x + y for x in range(16) for y in range(16))", expected: "True", hidden: true },
         ],
+        solution: `def half_adder(a, b):
+    return (a ^ b, a & b)
+
+def full_adder(a, b, cin):
+    s1, c1 = half_adder(a, b)
+    s2, c2 = half_adder(s1, cin)
+    return (s2, c1 | c2)
+
+def add4(a_bits, b_bits):
+    out, carry = [], 0
+    for a, b in zip(a_bits, b_bits):
+        s, carry = full_adder(a, b, carry)
+        out.append(s)
+    return (out, carry)
+`,
         hints: ["Start with carry = 0.", "For each bit position i from 0 to 3, call full_adder(a[i], b[i], carry) and keep the new carry.", "The final carry is the carry out."],
         explanation: "Each stage's carry-out feeds the next stage's carry-in, so the carry 'ripples' from bit 0 to bit 3 — the delay grows linearly with the width.",
       } },
@@ -157,6 +267,16 @@ def median(xs):
           { name: "even median", expr: "median([4, 1, 3, 2])", expected: "2.5", hidden: true },
           { name: "does not mutate", expr: "(lambda d: (median(d), d)[1])([3, 1, 2])", expected: "[3, 1, 2]", hidden: true },
         ],
+        solution: `def mean(xs):
+    return sum(xs) / len(xs)
+
+def median(xs):
+    d = sorted(xs)
+    n = len(d)
+    if n % 2 == 1:
+        return d[n // 2]
+    return (d[n // 2 - 1] + d[n // 2]) / 2
+`,
         hints: ["Median needs sorted data — use `sorted(xs)` so the input is not modified.", "For even n, average the elements at n//2 − 1 and n//2."],
         explanation: "The mean is sensitive to outliers; the median, the middle of the sorted data, is robust to them.",
       } },
@@ -173,6 +293,12 @@ def std(xs):
           { name: "constant data", expr: "std([3, 3, 3])", expected: "0.0" },
           { name: "two points", expr: "round(std([0, 2]), 6)", expected: "1.414214", hidden: true },
         ],
+        solution: `import math
+
+def std(xs):
+    m = sum(xs) / len(xs)
+    return math.sqrt(sum((x - m) ** 2 for x in xs) / (len(xs) - 1))
+`,
         hints: ["Compute the mean first.", "Sum the squared deviations, divide by n − 1 (Bessel's correction), take the square root."],
         explanation: "Dividing by n − 1 makes the sample variance an unbiased estimator of the population variance.",
       } },
@@ -186,6 +312,14 @@ def std(xs):
           { name: "exact line", expr: "tuple(round(v, 6) for v in fit_line([0, 1, 2, 3], [1, 3, 5, 7]))", expected: "(2.0, 1.0)" },
           { name: "noisy", expr: "tuple(round(v, 4) for v in fit_line([1, 2, 3, 4, 5], [2, 4, 5, 4, 5]))", expected: "(0.6, 2.2)", hidden: true },
         ],
+        solution: `def fit_line(xs, ys):
+    mx = sum(xs) / len(xs)
+    my = sum(ys) / len(ys)
+    num = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    den = sum((x - mx) ** 2 for x in xs)
+    w = num / den
+    return (w, my - w * mx)
+`,
         hints: ["Compute both means first.", "Accumulate the numerator and denominator sums in one loop over zip(xs, ys)."],
         explanation: "Setting the derivatives of the MSE to zero and solving gives these formulas — the same minimum gradient descent approaches iteratively.",
       } },
@@ -210,6 +344,13 @@ def std(xs):
           { name: "does not mutate", expr: "(() => { const t = []; addTask(t, 'x'); return t.length; })()", expected: "0", hidden: true },
           { name: "trims", expr: "addTask([], '  hi ')[0].title", expected: "'hi'", hidden: true },
         ],
+        solution: `function addTask(tasks, title) {
+  const clean = String(title).trim();
+  if (!clean) return tasks;
+  const id = Math.max(0, ...tasks.map((t) => t.id)) + 1;
+  return [...tasks, { id, title: clean, done: false }];
+}
+`,
         hints: ["Use spread syntax to build a new array: `[...tasks, newTask]`.", "`Math.max(0, ...tasks.map(t => t.id)) + 1` gives the next id."],
         explanation: "Returning new arrays instead of mutating makes state changes explicit and easy to test.",
       } },
@@ -224,6 +365,10 @@ def std(xs):
           { name: "others untouched", expr: "(() => { const b = { id: 2, title: 'b', done: false }; return toggleTask([{ id: 1, title: 'a', done: false }, b], 1)[1] === b; })()", expected: "true", hidden: true },
           { name: "original unchanged", expr: "(() => { const a = { id: 1, title: 'a', done: false }; toggleTask([a], 1); return a.done; })()", expected: "false", hidden: true },
         ],
+        solution: `function toggleTask(tasks, id) {
+  return tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t));
+}
+`,
         hints: ["`tasks.map(...)` returns a new array.", "For the matching task, return `{ ...t, done: !t.done }`; otherwise return `t` itself."],
         explanation: "Structural sharing: only the changed task is copied, which is cheap and lets UIs detect changes by reference.",
       } },
@@ -242,6 +387,16 @@ function summary(tasks) {
           { name: "all", expr: "visibleTasks([{ id: 1, done: true }], 'all').length", expected: "1", hidden: true },
           { name: "empty summary", expr: "summary([])", expected: "'0 of 0 done'", hidden: true },
         ],
+        solution: `function visibleTasks(tasks, filter) {
+  if (filter === "active") return tasks.filter((t) => !t.done);
+  if (filter === "done") return tasks.filter((t) => t.done);
+  return tasks;
+}
+
+function summary(tasks) {
+  return \`\${tasks.filter((t) => t.done).length} of \${tasks.length} done\`;
+}
+`,
         hints: ["`filter` with a predicate per case.", "Count done tasks with `tasks.filter(t => t.done).length`."],
         explanation: "Derived views are pure functions of state — no duplicated data to keep in sync.",
       } },

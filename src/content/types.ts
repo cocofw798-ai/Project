@@ -100,11 +100,9 @@ export type Exercise =
 export type CodeTest = {
   name: string;
   /** Expression evaluated after the learner's code, e.g. `add(2, 3)` */
-  expr?: string;
+  expr: string;
   /** Expected value as a literal in the exercise language, e.g. `5` or `[1, 2]` */
-  expected?: string;
-  /** Alternatively, compare everything printed to stdout (trimmed). */
-  stdout?: string;
+  expected: string;
   hidden?: boolean;
 };
 

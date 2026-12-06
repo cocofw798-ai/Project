@@ -64,7 +64,7 @@ export class WorkerProvider implements ExecutionProvider {
     }
     const id = ++this.seq;
     const timeoutMs = opts?.timeoutMs ?? this.defaultTimeout;
-    const payloadTests = tests.filter((t) => t.expr !== undefined).map((t) => ({ name: t.name, expr: t.expr, expected: t.expected, hidden: !!t.hidden }));
+    const payloadTests = tests.map((t) => ({ name: t.name, expr: t.expr, expected: t.expected, hidden: !!t.hidden }));
     return new Promise<RunResult>((resolve) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);

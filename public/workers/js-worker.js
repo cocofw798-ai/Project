@@ -2,15 +2,22 @@
 // access to the page, cookies or localStorage). Network APIs are removed and the
 // page terminates the worker if a run exceeds its time limit.
 "use strict";
-(function lockDown() {
-  const blocked = function () { throw new Error("Network access is disabled in the code sandbox."); };
-  self.fetch = function () { return Promise.reject(new Error("Network access is disabled in the code sandbox.")); };
-  self.XMLHttpRequest = blocked;
-  self.WebSocket = blocked;
-  self.EventSource = blocked;
-  self.importScripts = blocked;
-  try { delete self.indexedDB; } catch { /* ignore */ }
-})();
+// Remove network and storage APIs from the global object AND its prototype chain
+// (fetch lives on WorkerGlobalScope.prototype, so shadowing it on `self` is not enough).
+const SANDBOX_BLOCKED = ["fetch", "XMLHttpRequest", "WebSocket", "WebSocketStream", "WebTransport", "EventSource", "importScripts",
+  "indexedDB", "caches", "BroadcastChannel", "Worker", "SharedWorker", "Request", "navigator"];
+function lockDownGlobals() {
+  for (const name of SANDBOX_BLOCKED) {
+    for (let o = self; o; o = Object.getPrototypeOf(o)) {
+      if (!Object.prototype.hasOwnProperty.call(o, name)) continue;
+      try { delete o[name]; } catch { /* non-configurable */ }
+      if (Object.prototype.hasOwnProperty.call(o, name)) {
+        try { Object.defineProperty(o, name, { value: undefined, writable: false, configurable: false }); } catch { /* ignore */ }
+      }
+    }
+  }
+}
+lockDownGlobals();
 
 function show(v) {
   if (typeof v === "string") return v;

@@ -32,7 +32,7 @@ export function buildSystemPrompt(action: TutorAction, ctx: TutorContext): strin
   if (ex) {
     parts.push(`Exercise (${ex.kind}): ${clip(ex.prompt, 1500)}`);
     if (ex.kind === "code") {
-      const visible = ex.tests.filter((t) => !t.hidden).map((t) => t.expr ? `${t.expr} → ${t.expected}` : `prints ${t.stdout}`);
+      const visible = ex.tests.filter((t) => !t.hidden).map((t) => `${t.expr} → ${t.expected}`);
       if (visible.length) parts.push(`Visible tests: ${visible.join("; ")}. Some tests are hidden; do not speculate about their exact values.`);
       if (ex.solution) parts.push(`Reference solution (for your understanding only — do not paste it unless the learner explicitly asks for the full solution after trying):\n${clip(ex.solution, 2000)}`);
     }

@@ -63,19 +63,30 @@ let pyodide;
 let stdout = [];
 let stderr = [];
 
+// Remove network and storage APIs from the global object AND its prototype chain
+// (fetch lives on WorkerGlobalScope.prototype, so shadowing it on `self` is not enough).
+const SANDBOX_BLOCKED = ["fetch", "XMLHttpRequest", "WebSocket", "WebSocketStream", "WebTransport", "EventSource", "importScripts",
+  "indexedDB", "caches", "BroadcastChannel", "Worker", "SharedWorker", "Request", "navigator"];
+function lockDownGlobals() {
+  for (const name of SANDBOX_BLOCKED) {
+    for (let o = self; o; o = Object.getPrototypeOf(o)) {
+      if (!Object.prototype.hasOwnProperty.call(o, name)) continue;
+      try { delete o[name]; } catch { /* non-configurable */ }
+      if (Object.prototype.hasOwnProperty.call(o, name)) {
+        try { Object.defineProperty(o, name, { value: undefined, writable: false, configurable: false }); } catch { /* ignore */ }
+      }
+    }
+  }
+}
+
 const ready = (async () => {
   pyodide = await loadPyodide({ indexURL: "/pyodide/" });
   pyodide.setStdout({ batched: (s) => stdout.push(s) });
   pyodide.setStderr({ batched: (s) => stderr.push(s) });
   pyodide.setStdin({ error: true });
   pyodide.runPython(HARNESS);
-  // Lock down: learner code gets no network access from inside the sandbox.
-  const blocked = () => { throw new Error("Network access is disabled in the code sandbox."); };
-  self.fetch = () => Promise.reject(new Error("Network access is disabled in the code sandbox."));
-  self.XMLHttpRequest = blocked;
-  self.WebSocket = blocked;
-  self.EventSource = blocked;
-  self.importScripts = blocked;
+  // Lock down after the runtime has loaded: learner code (including `import js`) gets no network access.
+  lockDownGlobals();
   postMessage({ type: "ready" });
 })().catch((err) => postMessage({ type: "fatal", error: String(err && err.message || err) }));
 

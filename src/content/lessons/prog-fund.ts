@@ -191,7 +191,7 @@ print(count)`,
         tests: [
           { name: "simple word", expr: "count_vowels('banana')", expected: "3" },
           { name: "no vowels", expr: "count_vowels('rhythm')", expected: "0" },
-          { name: "mixed case", expr: "count_vowels('AEIOU and sometimes Y')", expected: "9", hidden: true },
+          { name: "mixed case", expr: "count_vowels('AEIOU and sometimes Y')", expected: "10", hidden: true },
           { name: "empty string", expr: "count_vowels('')", expected: "0", hidden: true },
         ],
         hints: [

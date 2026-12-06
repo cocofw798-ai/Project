@@ -82,6 +82,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (bare) return <>{children}<Toaster /></>;
 
+  // Learner data lives in the browser, so pages render only once it has loaded
+  // (and visitors who haven't onboarded are sent to onboarding first).
   if (!hydrated || !s.profile.onboarded) {
     return <div className="grid min-h-screen place-items-center text-muted"><span className="flex items-center gap-3"><LogoMark /> <Spinner /></span></div>;
   }

@@ -181,7 +181,11 @@ def inorder(node):
           "Otherwise compare with root.value and insert into the left or right subtree.",
           "Assign the result back: `root.left = insert(root.left, value)`, then `return root`.",
         ],
-        solution: `def insert(root, value):
+        solution: `class Node:
+    def __init__(self, value):
+        self.value, self.left, self.right = value, None, None
+
+def insert(root, value):
     if root is None:
         return Node(value)
     if value < root.value:
@@ -189,6 +193,16 @@ def inorder(node):
     elif value > root.value:
         root.right = insert(root.right, value)
     return root
+
+# --- provided helpers (do not change) ---
+def build(values):
+    root = None
+    for v in values:
+        root = insert(root, v)
+    return root
+
+def inorder(node):
+    return [] if node is None else inorder(node.left) + [node.value] + inorder(node.right)
 `,
         explanation: "Recursion follows the search path; the base case creates the new leaf and the assignments on the way back reconnect it to its parent.",
       } },
@@ -224,7 +238,22 @@ def contains(root, x):
             "If x is smaller than the node's value, it can only be in the left subtree.",
             "Loop: `while node: if x == node.value: return True; node = node.left if x < node.value else node.right`.",
           ],
-          solution: `def contains(root, x):
+          solution: `class Node:
+    def __init__(self, value):
+        self.value, self.left, self.right = value, None, None
+
+def _insert(root, v):
+    if root is None: return Node(v)
+    if v < root.value: root.left = _insert(root.left, v)
+    elif v > root.value: root.right = _insert(root.right, v)
+    return root
+
+def build(values):
+    root = None
+    for v in values: root = _insert(root, v)
+    return root
+
+def contains(root, x):
     node = root
     while node is not None:
         if x == node.value:

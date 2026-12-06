@@ -19,12 +19,22 @@ export function hydrateStore(custom?: StorageAdapter) {
   state = migrate(adapter.load());
   hydrated = true;
   emit();
-  // Keep tabs in sync.
   if (typeof window !== "undefined") {
+    // Never lose the last debounced save when the tab closes or reloads.
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
+    // Keep tabs in sync.
     window.addEventListener("storage", (e) => {
       if (e.key && e.key.includes("pawprint")) { state = migrate(adapter.load()); emit(); }
     });
   }
+}
+
+function flush() {
+  if (!saveTimer) return;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  adapter.save(state);
 }
 
 export function getState(): AppState { return state; }
@@ -32,12 +42,15 @@ export function isHydrated() { return hydrated; }
 
 /** Apply a mutation to a structured clone of the state and persist (debounced). */
 export function update(mutator: (draft: AppState) => void) {
+  // A write before the provider's effect has run must apply to the stored data,
+  // never to the empty default state (which would then overwrite it on save).
+  if (!hydrated && typeof window !== "undefined") hydrateStore();
   const draft = structuredClone(state);
   mutator(draft);
   state = draft;
   emit();
   if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => adapter.save(state), 150);
+  saveTimer = setTimeout(() => { saveTimer = null; adapter.save(state); }, 150);
 }
 
 export function replaceState(next: AppState) {

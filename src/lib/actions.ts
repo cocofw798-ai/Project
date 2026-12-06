@@ -58,6 +58,7 @@ export function visitLesson(lessonId: string) {
   const lesson = LESSON_BY_ID[lessonId];
   if (!lesson) return;
   update((d) => {
+    if (!d.profile.onboarded) return; // visitors are sent to onboarding first
     const r = d.lessons[lessonId];
     if (!r) {
       d.lessons[lessonId] = { startedAt: now(), lastVisitedAt: now(), version: lesson.version };
