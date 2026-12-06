@@ -17,3 +17,7 @@ export type Toast = { id: number; title: string; body?: string; tone?: "success"
 export const toastBus = bus<Toast>();
 let toastId = 0;
 export function toast(t: Omit<Toast, "id">) { toastBus.emit({ ...t, id: ++toastId }); }
+
+/** Opens the AI tutor panel with a prepared request about the current context. */
+export type TutorRequest = { action: "hint" | "explain" | "debug" | "example" | "quiz" | "simplify" | "ask"; exerciseId?: string; text?: string; code?: string; output?: string };
+export const tutorBus = bus<TutorRequest>();

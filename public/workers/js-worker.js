@@ -9,7 +9,7 @@
   self.WebSocket = blocked;
   self.EventSource = blocked;
   self.importScripts = blocked;
-  try { delete self.indexedDB; } catch (e) { /* ignore */ }
+  try { delete self.indexedDB; } catch { /* ignore */ }
 })();
 
 function show(v) {
@@ -24,7 +24,7 @@ function show(v) {
       if (val === undefined) return "undefined";
       return val;
     });
-  } catch (e) { return String(v); }
+  } catch { return String(v); }
 }
 
 function short(s) { return s.length > 300 ? s.slice(0, 297) + "..." : s; }

@@ -10,6 +10,7 @@ import { useAppState, useHydrated } from "@/lib/store";
 import { Icon, Spinner, cx, type IconName } from "@/components/ui";
 import { Logo, LogoMark } from "./Logo";
 import { Toaster } from "./Toaster";
+import { TutorPanel } from "@/components/tutor/TutorPanel";
 
 const NAV: { href: string; key: MessageKey; icon: IconName; mobile?: boolean }[] = [
   { href: "/", key: "nav.dashboard", icon: "home", mobile: true },
@@ -68,7 +69,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const s = useAppState();
   const hydrated = useHydrated();
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [moreOpenAt, setMoreOpenAt] = useState<string | null>(null);
+  const moreOpen = moreOpenAt === path; // closes automatically on navigation
+  const setMoreOpen = (f: (o: boolean) => boolean) => setMoreOpenAt(f(moreOpen) ? path : null);
   const bare = path.startsWith("/onboarding");
   const focus = s.prefs.focusMode;
 
@@ -76,7 +79,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (hydrated && !s.profile.onboarded && !bare) router.replace("/onboarding");
   }, [hydrated, s.profile.onboarded, bare, router]);
 
-  useEffect(() => setMoreOpen(false), [path]);
 
   if (bare) return <>{children}<Toaster /></>;
 
@@ -145,6 +147,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </nav>
       )}
+      <TutorPanel />
       <Toaster />
     </div>
   );

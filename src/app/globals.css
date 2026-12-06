@@ -159,3 +159,8 @@ body {
 .cm-editor { font-size: 14px; height: 100%; }
 .cm-editor .cm-scroller { font-family: var(--font-mono); line-height: 1.55; }
 .cm-editor.cm-focused { outline: none; }
+
+.pop-in { animation: pop-in 180ms ease-out; }
+@keyframes pop-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pop-in { animation: none; } }
+:root[data-reduced-motion="on"] .pop-in { animation: none; }

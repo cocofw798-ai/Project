@@ -220,7 +220,6 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
     alive.current = true;
     const ts = timers.current;
     if (animate) scheduleIdle();
-    else setView({ ...DEFAULT_VIEW, pose: "sit" });
     return () => {
       alive.current = false;
       runId.current++;
@@ -281,5 +280,7 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animate, cat.id, cat.voice, runSeq]);
 
-  return { view, x, facing, walking, walkMs, sleeping: view.pose === "curl" && view.eyes === "closed", interact };
+  // With animation off the cat simply sits calmly; no state change needed.
+  const shown = animate ? view : { ...DEFAULT_VIEW, pose: initial === "curl" ? "curl" as const : "sit" as const, eyes: initial === "curl" ? "closed" as const : DEFAULT_VIEW.eyes };
+  return { view: shown, x, facing, walking: animate && walking, walkMs, sleeping: shown.pose === "curl" && shown.eyes === "closed", interact };
 }

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Copied third-party runtime (Pyodide), not our source.
+    "public/pyodide/**",
   ]),
 ]);
 
