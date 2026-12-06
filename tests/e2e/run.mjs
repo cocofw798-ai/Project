@@ -43,18 +43,29 @@ await step("redirects a new visitor to onboarding", async () => {
   await page.screenshot({ path: `${SHOTS}/01-welcome.png` });
 });
 
-await step("onboarding: name, companion and its name, major, level, then a planned trail", async () => {
+await step("onboarding: full-screen name, companion, its name, major, level, placement, then a planned trail", async () => {
+  assert(await page.getByRole("button", { name: "Get started" }).isDisabled(), "a name is needed first");
   await page.getByPlaceholder("Your first name").fill("Sam");
   await page.getByRole("button", { name: "Get started" }).click();
   await page.getByRole("heading", { name: /Nice to meet you, Sam/ }).waitFor();
   await page.getByRole("radio", { name: /white cat/i }).first().click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("heading", { name: /What will you call/ }).waitFor();
   await page.locator("#catname").fill("Pip");
+  await page.locator(".roam-bubble", { hasText: "Pip? I like it." }).waitFor({ timeout: 5000 });
+  await page.waitForTimeout(1800); // let the cat finish walking on
+  await page.screenshot({ path: `${SHOTS}/01b-onboarding-name-cat.png` });
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("radio", { name: /Computer Engineering/ }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   assert(await page.getByRole("button", { name: "Plan my trail" }).isDisabled(), "a level must be chosen first");
   await page.getByRole("radio", { name: /Brand new/ }).click();
   await page.getByRole("button", { name: "Plan my trail" }).click();
+  await page.getByRole("button", { name: "Yes, quiz me" }).click();
+  // Six placement questions, one per screen; answer the first and skip the rest.
+  await page.getByText("Placement · 1 of 6").waitFor();
+  await page.getByRole("radio", { name: "5", exact: true }).click();
+  for (let i = 2; i <= 6; i++) { await page.getByText(`Placement · ${i} of 6`).waitFor(); await page.getByRole("button", { name: /not sure/ }).click(); }
   await page.getByRole("heading", { name: /Sam, here's your trail/ }).waitFor();
   await page.getByText("start here").waitFor();
   await page.screenshot({ path: `${SHOTS}/02-onboarding-done.png` });

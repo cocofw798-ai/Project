@@ -14,8 +14,8 @@ export const SUBJECTS: Subject[] = [
       m("Values, variables and types", "What a variable really is, how types constrain operations, and how expressions are evaluated.", ["pf-variables"]),
       m("Control flow", "Conditionals and loops: making programs decide and repeat, and reasoning about what they will do.", ["pf-control"]),
       m("Functions and recursion", "Decomposing problems into functions, the call stack, and functions that call themselves.", ["pf-functions"]),
-      m("Working with collections", "Lists, dictionaries, sets and tuples; iteration patterns; mutability and aliasing.", [], ["lists", "dictionaries", "mutability"]),
-      m("Errors and debugging", "Reading tracebacks, exceptions, assertions and a systematic approach to finding bugs.", [], ["exceptions", "debugging"]),
+      m("Working with collections", "Lists, dictionaries, sets and tuples; iteration patterns; mutability and aliasing.", ["pf-lists", "pf-dicts"], ["lists", "dictionaries", "mutability"]),
+      m("Errors and debugging", "Reading tracebacks, exceptions, assertions and a systematic approach to finding bugs.", ["pf-errors"], ["exceptions", "debugging"]),
     ],
   },
   {
@@ -24,10 +24,10 @@ export const SUBJECTS: Subject[] = [
     estimatedHours: 60,
     modules: [
       m("Propositional logic", "Propositions, connectives, truth tables, implication and logical equivalence.", ["dm-propositional"]),
-      m("Sets, relations and functions", "Set operations, Cartesian products, relations and the properties of functions.", [], ["sets", "relations", "functions"]),
-      m("Proof techniques", "Direct proof, contradiction, contrapositive and mathematical induction.", [], ["induction", "contradiction"]),
-      m("Combinatorics", "Counting principles, permutations, combinations and the pigeonhole principle.", [], ["permutations", "combinations"]),
-      m("Graph theory", "Graphs, paths, connectivity, trees and their use in modelling networks.", [], ["graphs", "trees"]),
+      m("Sets, relations and functions", "Set operations, Cartesian products, relations and the properties of functions.", ["dm-sets"], ["sets", "relations", "functions"]),
+      m("Proof techniques", "Direct proof, contradiction, contrapositive and mathematical induction.", ["dm-proofs"], ["induction", "contradiction"]),
+      m("Combinatorics", "Counting principles, permutations, combinations and the pigeonhole principle.", ["dm-counting"], ["permutations", "combinations"]),
+      m("Graph theory", "Graphs, paths, connectivity, trees and their use in modelling networks.", ["dm-graphs"], ["graphs", "trees"]),
     ],
   },
   {
@@ -37,10 +37,10 @@ export const SUBJECTS: Subject[] = [
     estimatedHours: 50, labs: ["data-structures"],
     modules: [
       m("Stacks and queues", "Two disciplined ways of storing items — last-in-first-out and first-in-first-out — and where each appears.", ["ds-stacks-queues"]),
-      m("Linked lists", "Nodes and pointers, insertion and deletion without shifting, and the trade-offs versus arrays.", [], ["singly linked", "doubly linked"]),
+      m("Linked lists", "Nodes and pointers, insertion and deletion without shifting, and the trade-offs versus arrays.", ["ds-linked-lists"], ["singly linked", "doubly linked"]),
       m("Trees and binary search trees", "Hierarchical data, the binary search tree invariant, traversals and the cost of imbalance.", ["ds-bst"]),
-      m("Heaps and priority queues", "The heap property, sift-up/sift-down and O(log n) access to the minimum.", [], ["binary heap"]),
-      m("Hash tables", "Hash functions, collisions, chaining versus open addressing, and load factor.", [], ["hashing"]),
+      m("Heaps and priority queues", "The heap property, sift-up/sift-down and O(log n) access to the minimum.", ["ds-heaps"], ["binary heap"]),
+      m("Hash tables", "Hash functions, collisions, chaining versus open addressing, and load factor.", ["ds-hash-tables"], ["hashing"]),
       m("Graphs", "Adjacency lists and matrices, and choosing a representation.", [], ["adjacency list"]),
     ],
   },
@@ -53,9 +53,9 @@ export const SUBJECTS: Subject[] = [
       m("Analysing algorithms", "Counting operations, growth rates and Big-O, Big-Ω and Big-Θ notation.", ["alg-big-o"]),
       m("Searching", "Linear search, binary search and the power of halving.", ["alg-binary-search"]),
       m("Sorting", "Insertion sort, merge sort and quicksort: correctness, cost and stability.", ["alg-sorting"]),
-      m("Graph algorithms", "Breadth-first and depth-first search, shortest paths and spanning trees.", [], ["BFS", "DFS", "Dijkstra"]),
-      m("Dynamic programming", "Overlapping subproblems, memoisation and tabulation.", [], ["memoisation"]),
-      m("Greedy algorithms", "When locally optimal choices give a global optimum, and how to prove it.", []),
+      m("Graph algorithms", "Breadth-first and depth-first search, shortest paths and spanning trees.", ["alg-graph-search"], ["BFS", "DFS", "Dijkstra"]),
+      m("Dynamic programming", "Overlapping subproblems, memoisation and tabulation.", ["alg-dp"], ["memoisation"]),
+      m("Greedy algorithms", "When locally optimal choices give a global optimum, and how to prove it.", ["alg-greedy"]),
     ],
   },
   {
@@ -100,8 +100,8 @@ export const SUBJECTS: Subject[] = [
     id: "operating-systems", title: "Operating Systems", level: 2, disciplines: ["cs", "ce", "cyber"], prerequisites: ["computer-architecture", "prog-fund"],
     description: "How an OS shares a machine between programs: processes, scheduling, memory, virtual memory, concurrency and file systems.",
     modules: [
-      m("Processes and threads", "Process state, context switches and threads."),
-      m("CPU scheduling", "FCFS, SJF, round robin and priority scheduling."),
+      m("Processes and threads", "Process state, context switches and threads.", ["os-processes"]),
+      m("CPU scheduling", "FCFS, SJF, round robin and priority scheduling.", ["os-scheduling"]),
       m("Memory management and virtual memory", "Allocation, paging, page tables and TLBs."),
       m("Concurrency and synchronisation", "Race conditions, locks, semaphores and deadlock."),
       m("File systems", "Files, directories, inodes and journaling."),
@@ -112,19 +112,19 @@ export const SUBJECTS: Subject[] = [
     prerequisiteNote: "Registers, ALUs and control units are built from the gates and flip-flops studied in Digital Logic.",
     description: "How a processor executes instructions: data representation, instruction sets, the datapath, pipelining and the memory hierarchy.",
     modules: [
-      m("Data representation", "Binary, two's complement, floating point and character encodings."),
+      m("Data representation", "Binary, two's complement, floating point and character encodings.", ["ca-data-representation"]),
       m("Instruction set architecture", "Instructions, addressing modes and assembly language."),
-      m("The datapath and fetch–decode–execute", "Registers, ALU, control unit and the instruction cycle."),
+      m("The datapath and fetch–decode–execute", "Registers, ALU, control unit and the instruction cycle.", ["ca-fetch-execute"]),
       m("Pipelining", "Pipeline stages, hazards and forwarding."),
-      m("Memory hierarchy and caches", "Locality, cache organisation and performance."),
+      m("Memory hierarchy and caches", "Locality, cache organisation and performance.", ["ca-caches"]),
     ],
   },
   {
     id: "database-systems", title: "Database Systems", level: 2, disciplines: ["cs", "se", "ds"], prerequisites: ["prog-fund"],
     description: "Storing and querying data reliably: the relational model, SQL, normalisation, transactions and indexing.",
     modules: [
-      m("The relational model", "Relations, keys and relational algebra."),
-      m("SQL", "Queries, joins, aggregation and subqueries."),
+      m("The relational model", "Relations, keys and relational algebra.", ["db-relational"]),
+      m("SQL", "Queries, joins, aggregation and subqueries.", ["db-sql"]),
       m("Database design and normalisation", "Entity–relationship modelling and normal forms."),
       m("Transactions and concurrency", "ACID properties and isolation levels."),
       m("Indexing and query processing", "B-trees, hash indexes and query plans."),
@@ -134,9 +134,9 @@ export const SUBJECTS: Subject[] = [
     id: "computer-networks", title: "Computer Networks", level: 2, disciplines: ["cs", "ce", "cyber"], prerequisites: ["prog-fund"],
     description: "How data moves between machines: layered models, addressing, transport protocols, DNS, HTTP and routing.",
     modules: [
-      m("Layered network models", "The OSI and TCP/IP models and encapsulation."),
-      m("IP addressing and subnetting", "IPv4/IPv6 addresses, CIDR and subnet masks."),
-      m("Transport: TCP and UDP", "Ports, connections, reliability and congestion control."),
+      m("Layered network models", "The OSI and TCP/IP models and encapsulation.", ["net-layers"]),
+      m("IP addressing and subnetting", "IPv4/IPv6 addresses, CIDR and subnet masks.", ["net-ip"]),
+      m("Transport: TCP and UDP", "Ports, connections, reliability and congestion control.", ["net-transport"]),
       m("Application protocols: DNS and HTTP", "Name resolution and the request–response cycle."),
       m("Routing", "Forwarding tables and routing algorithms."),
     ],
@@ -167,9 +167,9 @@ export const SUBJECTS: Subject[] = [
     estimatedHours: 45, labs: ["logic"],
     modules: [
       m("Boolean algebra and logic gates", "Logical operators, gates, truth tables and Boolean expressions.", ["dl-gates"]),
-      m("Combinational circuits", "Adders, multiplexers, decoders and simplification with Karnaugh maps.", [], ["adders", "multiplexers", "K-maps"]),
-      m("Sequential circuits", "Latches, flip-flops, registers and counters.", [], ["flip-flops", "registers"]),
-      m("Finite-state machines", "Designing controllers as Moore and Mealy machines."),
+      m("Combinational circuits", "Adders, multiplexers, decoders and simplification with Karnaugh maps.", ["dl-combinational"], ["adders", "multiplexers", "K-maps"]),
+      m("Sequential circuits", "Latches, flip-flops, registers and counters.", ["dl-sequential"], ["flip-flops", "registers"]),
+      m("Finite-state machines", "Designing controllers as Moore and Mealy machines.", ["dl-fsm"]),
     ],
   },
   {
@@ -223,7 +223,7 @@ export const SUBJECTS: Subject[] = [
     id: "oop", title: "Object-Oriented Programming", level: 2, disciplines: ["se", "cs"], prerequisites: ["prog-fund"],
     description: "Modelling programs as interacting objects: classes, encapsulation, inheritance, polymorphism and interfaces.",
     modules: [
-      m("Classes and objects", "State, behaviour and identity."),
+      m("Classes and objects", "State, behaviour and identity.", ["oop-classes"]),
       m("Encapsulation", "Hiding representation behind interfaces."),
       m("Inheritance and polymorphism", "Subtyping, overriding and dynamic dispatch."),
       m("Composition and interfaces", "Preferring composition and programming to interfaces."),
@@ -234,7 +234,7 @@ export const SUBJECTS: Subject[] = [
     description: "Programming with pure functions, immutability, higher-order functions and recursion.",
     modules: [
       m("Pure functions and immutability", "Referential transparency and avoiding side effects."),
-      m("Higher-order functions", "map, filter, reduce and function composition."),
+      m("Higher-order functions", "map, filter, reduce and function composition.", ["fp-higher-order"]),
       m("Algebraic data types and pattern matching", "Modelling data precisely."),
     ],
   },
@@ -242,8 +242,8 @@ export const SUBJECTS: Subject[] = [
     id: "version-control", title: "Version Control", level: 1, disciplines: ["se"], prerequisites: [],
     description: "Tracking and collaborating on code with Git: commits, branches, merging and pull requests.",
     modules: [
-      m("Git fundamentals", "Repositories, the staging area and commits."),
-      m("Branching and merging", "Branches, merges, rebases and conflicts."),
+      m("Git fundamentals", "Repositories, the staging area and commits.", ["vc-git"]),
+      m("Branching and merging", "Branches, merges, rebases and conflicts.", ["vc-branching"]),
       m("Collaboration workflows", "Remotes, pull requests and code review."),
     ],
   },
@@ -252,7 +252,7 @@ export const SUBJECTS: Subject[] = [
     description: "Evidence that software works: unit tests, edge cases, test design, debugging strategy and test automation.",
     modules: [
       m("Unit testing fundamentals", "What a test is, assertions, and choosing test cases including edge cases.", ["se-testing"]),
-      m("Test design techniques", "Equivalence partitioning, boundary values and coverage."),
+      m("Test design techniques", "Equivalence partitioning, boundary values and coverage.", ["se-test-design"]),
       m("Debugging systematically", "Reproduce, isolate, hypothesise, verify."),
       m("Test automation and CI", "Running tests on every change."),
     ],
@@ -308,8 +308,8 @@ export const SUBJECTS: Subject[] = [
     estimatedHours: 50,
     modules: [
       m("Probability fundamentals", "Sample spaces, events, conditional probability, independence and Bayes' theorem.", ["ps-probability"]),
-      m("Random variables and distributions", "Discrete and continuous distributions, expectation and variance."),
-      m("Descriptive statistics", "Summaries of data: centre, spread and shape."),
+      m("Random variables and distributions", "Discrete and continuous distributions, expectation and variance.", ["ps-distributions"]),
+      m("Descriptive statistics", "Summaries of data: centre, spread and shape.", ["ps-descriptive"]),
       m("Statistical inference", "Sampling, estimation, confidence intervals and hypothesis tests."),
     ],
   },
@@ -317,8 +317,8 @@ export const SUBJECTS: Subject[] = [
     id: "linear-algebra-ml", title: "Linear Algebra for Machine Learning", level: 1, disciplines: ["ai", "ds"], prerequisites: [],
     description: "Vectors, matrices and the operations machine learning is built on: dot products, matrix multiplication, projections and eigenvectors.",
     modules: [
-      m("Vectors and dot products", "Geometric and algebraic views of vectors."),
-      m("Matrices and linear transformations", "Matrix multiplication as composition of transformations."),
+      m("Vectors and dot products", "Geometric and algebraic views of vectors.", ["la-vectors"]),
+      m("Matrices and linear transformations", "Matrix multiplication as composition of transformations.", ["la-matrices"]),
       m("Eigenvectors and decompositions", "Eigendecomposition, SVD and PCA."),
     ],
   },
@@ -347,9 +347,9 @@ export const SUBJECTS: Subject[] = [
     estimatedHours: 60,
     modules: [
       m("Linear regression and gradient descent", "Fitting a line, the mean squared error loss, and training by gradient descent.", ["ml-linear-regression"]),
-      m("Classification", "Logistic regression, decision boundaries, k-nearest neighbours and decision trees."),
-      m("Unsupervised learning", "k-means clustering and dimensionality reduction."),
-      m("Model evaluation and validation", "Train/test splits, cross-validation, overfitting and metrics."),
+      m("Classification", "Logistic regression, decision boundaries, k-nearest neighbours and decision trees.", ["ml-classification"]),
+      m("Unsupervised learning", "k-means clustering and dimensionality reduction.", ["ml-unsupervised"]),
+      m("Model evaluation and validation", "Train/test splits, cross-validation, overfitting and metrics.", ["ml-evaluation"]),
     ],
   },
   {
@@ -385,7 +385,7 @@ export const SUBJECTS: Subject[] = [
     id: "python-data", title: "Python for Data Science", level: 1, disciplines: ["ds"], prerequisites: ["prog-fund"],
     description: "Using Python to load, transform and summarise data: comprehensions, files, and the ideas behind NumPy and pandas.",
     modules: [
-      m("Data in plain Python", "Lists of records, dictionaries, comprehensions and aggregation."),
+      m("Data in plain Python", "Lists of records, dictionaries, comprehensions and aggregation.", ["py-data"]),
       m("Arrays and vectorisation", "The ideas behind NumPy."),
       m("Tabular data", "DataFrames, indexing and grouping."),
     ],
@@ -426,8 +426,8 @@ export const SUBJECTS: Subject[] = [
     id: "cryptography", title: "Cryptography Fundamentals", level: 2, disciplines: ["cyber", "cs"], prerequisites: ["discrete-math", "security-principles"],
     description: "Symmetric and public-key encryption, hash functions, MACs, digital signatures and key exchange — what they guarantee and what they do not.",
     modules: [
-      m("Symmetric encryption", "Block ciphers, modes and keys."),
-      m("Hashes and MACs", "Integrity and authenticity."),
+      m("Symmetric encryption", "Block ciphers, modes and keys.", ["cr-symmetric"]),
+      m("Hashes and MACs", "Integrity and authenticity.", ["cr-hashes"]),
       m("Public-key cryptography", "RSA and Diffie–Hellman concepts, signatures."),
     ],
   },
@@ -435,8 +435,8 @@ export const SUBJECTS: Subject[] = [
     id: "auth", title: "Authentication and Authorisation", level: 2, disciplines: ["cyber", "se"], prerequisites: ["security-principles"],
     description: "Proving identity and controlling access: password storage, multi-factor authentication, sessions, tokens and access-control models.",
     modules: [
-      m("Authentication", "Passwords, salting, MFA and sessions."),
-      m("Access control", "DAC, MAC, RBAC and least privilege."),
+      m("Authentication", "Passwords, salting, MFA and sessions.", ["au-passwords"]),
+      m("Access control", "DAC, MAC, RBAC and least privilege.", ["au-access"]),
     ],
   },
   {
@@ -447,7 +447,7 @@ export const SUBJECTS: Subject[] = [
   {
     id: "web-security", title: "Web Security", level: 3, disciplines: ["cyber", "se"], prerequisites: ["secure-programming", "computer-networks"],
     description: "Common web vulnerability classes and their defences, studied in deliberately vulnerable, isolated training environments.",
-    modules: [m("Injection and XSS", "Causes and defences."), m("Session and access-control flaws", "Causes and defences.")],
+    modules: [m("Injection and XSS", "Causes and defences.", ["ws-injection"]), m("Session and access-control flaws", "Causes and defences.")],
   },
   {
     id: "vulnerability-analysis", title: "Vulnerability Analysis", level: 3, disciplines: ["cyber"], prerequisites: ["secure-programming", "operating-systems"],

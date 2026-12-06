@@ -14,9 +14,10 @@ import { THEMES, contrastRatio, getTheme, isHexColor } from "@/lib/theme";
 import { CatPreview } from "@/components/companion/Companion";
 import { CATS, catName } from "@/components/companion/cats";
 import { Button, Card, PageHeader, Toggle, cx } from "@/components/ui";
+import { InstallApp } from "@/components/shell/InstallApp";
 import { toast } from "@/lib/events";
 
-const SECTIONS = [["appearance", "Appearance"], ["companion", "Companion"], ["sound", "Sound"], ["learning", "Learning"], ["profile", "Profile"], ["data", "Your data"]] as const;
+const SECTIONS = [["appearance", "Appearance"], ["companion", "Companion"], ["sound", "Sound"], ["learning", "Learning"], ["profile", "Profile"], ["app", "App"], ["data", "Your data"]] as const;
 
 function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
@@ -58,6 +59,11 @@ export default function SettingsPage() {
           </div>
         </Card>
         <ProfileSection />
+        <Card>
+          <h2 id="app" className="h-section scroll-mt-20">Install as an app</h2>
+          <p className="mb-3 mt-1 text-sm text-muted">{BRAND.name} can be installed on your phone, tablet or computer. It opens in its own window, and lessons you’ve opened keep working without a connection.</p>
+          <InstallApp />
+        </Card>
         <DataSection />
       </div>
     </div>

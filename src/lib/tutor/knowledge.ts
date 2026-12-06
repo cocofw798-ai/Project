@@ -163,7 +163,16 @@ const WEAK = new Set(["and", "or", "not", "if", "else", "elif", "for", "given", 
   "merge", "merging", "exchange", "gate", "gates", "adder", "majority", "inverse", "chance", "outcome", "outcomes", "complement", "union", "intersection", "disjoint", "likelihood",
   "posterior", "recall", "feature", "features", "label", "labels", "target", "targets", "prediction", "predictions", "train", "training", "fit", "fitting", "learning", "slope",
   "intercept", "epoch", "converge", "diverge", "encode", "decode", "bytes", "fingerprint", "checksum", "login", "bug", "bugs", "fault", "defect", "debug", "tests", "spec",
-  "requirements", "refactor", "clean up", "collision", "digest", "partitioning", "learning", "none", "null", "trace", "hangs", "never stops", "timeout", "overfit", "converges", "diverges", "fault"]);
+  "requirements", "refactor", "clean up", "collision", "digest", "partitioning", "learning", "none", "null", "trace", "hangs", "never stops", "timeout", "overfit", "converges", "diverges", "fault",
+  // Everyday words used as terms by the later lessons.
+  "key", "keys", "set", "sets", "map", "filter", "filtering", "reduce", "fold", "state", "states", "path", "paths", "cycle", "cycles", "table", "tables", "row", "rows", "head",
+  "role", "roles", "mode", "shape", "record", "records", "hit", "miss", "port", "ports", "branch", "branches", "commit", "commits", "class", "classes", "object", "objects", "self",
+  "instance", "instances", "attribute", "attributes", "method", "methods", "degree", "graph", "graphs", "relation", "relations", "process", "processes", "thread", "threads",
+  "transition", "transitions", "clock", "register", "registers", "cache", "frame", "frames", "packet", "packets", "header", "headers", "protocol", "session", "sessions",
+  "permission", "permissions", "mean", "average", "median", "accuracy", "precision", "matrix", "vector", "vectors", "norm", "magnitude", "aggregate", "comprehension", "connected",
+  "carry", "decoder", "binary", "byte", "overflow", "bucket", "buckets", "closure", "composition", "lambda", "column", "columns", "scalar", "identity", "threshold", "skew",
+  "skewed", "variance", "outlier", "outliers", "scaling", "starve", "starving", "starvation", "handshake", "retransmit", "resend", "broadcast", "constructor", "init", "plain text",
+  "escaping", "staging", "diff", "dimensions", "length", "elbow", "centroid", "leakage", "grouping", "group by", "subset", "union of", "mask", "netmask", "dictionary", "visited"]);
 
 const UPPER_ONLY = new Set(["and", "or", "not", "nand", "nor", "xor"]);
 

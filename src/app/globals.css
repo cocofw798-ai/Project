@@ -260,6 +260,22 @@ body {
 @media (prefers-reduced-motion: reduce) { .pop-in { animation: none; } }
 :root[data-reduced-motion="on"] .pop-in { animation: none; }
 
+/* Full-screen questions: bigger type, roomier answers. */
+.ex-stage > section { border: 0; background: transparent; padding: 0; }
+.ex-stage [data-perch-text] :where(p, li) { font-size: 1.3rem; line-height: 1.5; }
+.ex-stage [data-perch-text] pre { font-size: 1rem; }
+.ex-stage .ex-option { font-size: 1.02rem; padding: .95rem 1.1rem; border-radius: 14px; border-width: 2px; }
+.ex-stage .ex-option:has(input:checked) { box-shadow: 0 3px 0 var(--accent); }
+
+/* The roaming cat and what it touches. */
+.roam-cat { background: none; border: 0; padding: 0; touch-action: manipulation; will-change: transform; }
+.roam-bubble { position: absolute; bottom: calc(100% + 4px); left: 50%; translate: -50% 0; white-space: nowrap; max-width: 70vw; overflow: hidden; text-overflow: ellipsis;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 12px; padding: 5px 10px; font-size: 13px; box-shadow: var(--shadow-card); }
+.cat-snuggle { border-color: var(--accent) !important; animation: cat-snuggle 900ms ease-in-out 3; box-shadow: 0 0 0 4px var(--accent-soft); }
+@keyframes cat-snuggle { 0%, 100% { transform: none; } 30% { transform: translateX(3px) rotate(.4deg); } 60% { transform: translateX(-2px); } }
+@media (prefers-reduced-motion: reduce) { .cat-snuggle { animation: none; } }
+:root[data-reduced-motion="on"] .cat-snuggle { animation: none; }
+
 /* Learning trail: the stop you're at breathes gently. */
 .trail-track { width: 124px; --sway: .55; }
 @media (min-width: 640px) { .trail-track { width: 180px; --sway: 1; } }

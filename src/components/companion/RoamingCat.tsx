@@ -1,0 +1,360 @@
+"use client";
+import { useCallback, useEffect, useRef, useState, useLayoutEffect } from "react";
+import { EXERCISE_INDEX } from "@/content";
+import { recordHint } from "@/lib/actions";
+import { companionBus } from "@/lib/events";
+import { playSound, unlockAudio } from "@/lib/sound";
+import type { CatId } from "@/lib/state-types";
+import { getState, useAppState } from "@/lib/store";
+import { CatSvg, DEFAULT_VIEW, type CatView } from "./CatSvg";
+import { CAT_BY_ID, catName } from "./cats";
+import { useAnimationAllowed } from "./Companion";
+
+/**
+ * A companion that roams the whole screen. It walks and leaps between perches
+ * in the page — words of the question (`[data-perch-text]`), answer cards and
+ * buttons (`[data-perch]`) — and sits on top of them.
+ *
+ * If you've been stuck on an exercise for a while it helps: in practice it
+ * snuggles up against a right answer (`[data-cat-answer]`, recorded as a
+ * hint); otherwise, and always in checkpoints, it paws the hint button
+ * (`[data-cat-hint]`), which shows the exercise's next written hint.
+ */
+
+const W = 104; // drawn width in px
+const H = W * 0.85;
+const FOOT = H * 0.055; // the drawing's feet sit slightly above its bottom edge
+const HINT_AFTER_MS = 30_000;
+const HINT_AFTER_WRONG_MS = 7_000;
+const CANCEL = Symbol("cancel");
+
+type Anchor =
+  | { kind: "el"; el: Element; fx: number }
+  | { kind: "beside"; el: Element }
+  | { kind: "range"; range: Range }
+  | { kind: "screen"; fx: number; fy: number };
+
+function anchorPoint(a: Anchor): { x: number; y: number } | null {
+  if (a.kind === "screen") return { x: window.innerWidth * a.fx, y: window.innerHeight * a.fy };
+  if (a.kind === "beside") {
+    // Sit on the floor just right of an element, leaning against it, so nothing above it is covered.
+    const r = a.el.isConnected ? a.el.getBoundingClientRect() : null;
+    if (!r || r.width === 0) return null;
+    return { x: Math.min(r.right + W * 0.42, window.innerWidth - W / 2 - 4), y: r.bottom - 2 };
+  }
+  const r = a.kind === "el" ? (a.el.isConnected ? a.el.getBoundingClientRect() : null) : a.range.getClientRects()[0] ?? null;
+  if (!r || (r.width === 0 && r.height === 0)) return null;
+  // On a word, sit a little above the line so the word underneath stays readable.
+  return { x: a.kind === "el" ? r.left + r.width * a.fx : r.left + r.width / 2, y: a.kind === "range" ? r.top - 6 : r.top };
+}
+
+const visible = (p: { x: number; y: number }) => p.y > H + 56 && p.y < window.innerHeight - 8 && p.x > W / 2 && p.x < window.innerWidth - W / 2;
+
+/** Every word of the perchable text, as ranges. */
+function wordRanges(root: ParentNode): Range[] {
+  const out: Range[] = [];
+  for (const host of root.querySelectorAll("[data-perch-text]")) {
+    // Only words on the first line: there the cat sits in the space above the text instead of on the line before.
+    const firstLine = host.getBoundingClientRect().top + 12;
+    const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = n.textContent ?? "";
+      for (const m of text.matchAll(/[A-Za-z][\w'’-]{2,}/g)) {
+        const r = document.createRange();
+        r.setStart(n, m.index!);
+        r.setEnd(n, m.index! + m[0].length);
+        const top = r.getClientRects()[0]?.top;
+        if (top !== undefined && top <= firstLine) out.push(r);
+      }
+    }
+  }
+  return out;
+}
+
+export function RoamingCat({ catId, displayName, exerciseId = null, checkpoint = false, say = null }: {
+  catId?: CatId;
+  /** Overrides the stored name (onboarding, before anything is saved). */
+  displayName?: string;
+  /** The exercise on screen, if any: enables hints. */
+  exerciseId?: string | null;
+  /** In checkpoints the cat never points at an answer. */
+  checkpoint?: boolean;
+  /** Something for the cat to say right now (e.g. its new name). */
+  say?: string | null;
+}) {
+  const s = useAppState();
+  const id = catId ?? s.companion.catId;
+  const cat = CAT_BY_ID[id];
+  const name = displayName || catName(id, s.companion.names);
+  const animate = useAnimationAllowed();
+  const [view, setView] = useState<CatView>({ ...DEFAULT_VIEW, pose: cat.homePose === "lie" ? "lie" : "sit", eyes: cat.restingEyes });
+  const [facing, setFacing] = useState<1 | -1>(1);
+  const [walking, setWalking] = useState(false);
+  const [bubble, setBubble] = useState<string | null>(null);
+  const [announce, setAnnounce] = useState("");
+
+  const box = useRef<HTMLButtonElement>(null);
+  const pos = useRef({ x: -W, y: 0 });
+  const anchor = useRef<Anchor | null>(null);
+  const moving = useRef(false);
+  const token = useRef(0);
+  const prefs = useRef(s.prefs);
+  const ex = useRef({ id: exerciseId, checkpoint, shownAt: 0, wrong: 0, helped: 0 });
+  const snuggled = useRef<Element | null>(null);
+  useEffect(() => { prefs.current = s.prefs; }, [s.prefs]);
+
+  const bubbleRef = useRef<HTMLSpanElement>(null);
+  /** Slide the speech bubble sideways so it never runs off the edge of the screen. */
+  const keepBubbleOnScreen = useCallback(() => {
+    const b = bubbleRef.current;
+    if (!b) return;
+    const bw = b.offsetWidth, x = pos.current.x, margin = 8;
+    const centre = Math.min(Math.max(x, bw / 2 + margin), window.innerWidth - bw / 2 - margin);
+    b.style.translate = `${centre - x - bw / 2}px 0`;
+  }, []);
+  useLayoutEffect(() => keepBubbleOnScreen(), [bubble, keepBubbleOnScreen]);
+  const place = useCallback((x: number, y: number) => {
+    pos.current = { x, y };
+    if (box.current) box.current.style.transform = `translate(${x - W / 2}px, ${y - H + FOOT}px)`;
+    keepBubbleOnScreen();
+  }, [keepBubbleOnScreen]);
+
+  const patch = useCallback((p: Partial<CatView>) => setView((v) => ({ ...v, ...p })), []);
+
+  // Scripted activities; starting a new one cancels the old.
+  const run = useCallback((fn: (step: { wait: (ms: number) => Promise<void>; ok: () => boolean }) => Promise<void>) => {
+    const t = ++token.current;
+    const ok = () => t === token.current;
+    const wait = (ms: number) => new Promise<void>((res, rej) => setTimeout(() => (ok() ? res() : rej(CANCEL)), ms));
+    fn({ wait, ok }).catch((e) => { if (e !== CANCEL) throw e; });
+    return t;
+  }, []);
+
+  /** Walk (same height) or leap (different height) to an anchor, then settle there. */
+  const travel = useCallback(async (to: Anchor, step: { wait: (ms: number) => Promise<void>; ok: () => boolean }) => {
+    const target = anchorPoint(to);
+    if (!target) return false;
+    const from = { ...pos.current };
+    const dx = target.x - from.x, dy = target.y - from.y;
+    const dist = Math.hypot(dx, dy);
+    anchor.current = null;
+    if (!animate || dist < 4) { place(target.x, target.y); anchor.current = to; return true; }
+    setFacing(dx < 0 ? -1 : 1);
+    const leap = Math.abs(dy) > 24;
+    const speed = id === "orange" ? 150 : id === "white" ? 260 : 220;
+    const ms = leap ? Math.min(900, 380 + dist * 0.6) : Math.max(300, (dist / speed) * 1000);
+    if (leap) { patch({ pose: "stretch", ears: "forward", eyes: "wide", tail: "up" }); await step.wait(260); }
+    patch({ pose: "walk", ears: "forward", eyes: "open", tail: "idle" });
+    setWalking(!leap);
+    moving.current = true;
+    const top = Math.min(from.y, target.y) - (leap ? Math.min(140, 50 + Math.abs(dx) * 0.15) : 0);
+    const t0 = performance.now();
+    await new Promise<void>((res, rej) => {
+      const frame = (now: number) => {
+        if (!step.ok()) { moving.current = false; return rej(CANCEL); }
+        const k = Math.min(1, (now - t0) / ms);
+        const live = anchorPoint(to) ?? target; // follow the target if the page scrolls mid-flight
+        const x = from.x + (live.x - from.x) * k;
+        let y = from.y + (live.y - from.y) * k;
+        if (leap) {
+          // A parabola through the start, the apex and the landing.
+          const a = from.y, c = live.y, h = top;
+          y = (1 - k) * (1 - k) * a + 2 * (1 - k) * k * (2 * h - (a + c) / 2) + k * k * c;
+        }
+        place(x, y);
+        if (k < 1) requestAnimationFrame(frame); else res();
+      };
+      requestAnimationFrame(frame);
+    });
+    moving.current = false;
+    setWalking(false);
+    anchor.current = to;
+    patch({ pose: "sit", hop: false });
+    if (leap) { patch({ hop: true }); await step.wait(320); patch({ hop: false }); }
+    return true;
+  }, [animate, id, patch, place]);
+
+  const say_ = useCallback((text: string, ms = 2600) => {
+    setBubble(text);
+    setAnnounce(text);
+    setTimeout(() => setBubble((b) => (b === text ? null : b)), ms);
+  }, []);
+
+  const unsnuggle = useCallback(() => {
+    snuggled.current?.classList.remove("cat-snuggle");
+    snuggled.current = null;
+  }, []);
+
+  /** Choose somewhere interesting to sit. */
+  const pickPerch = useCallback((): Anchor | null => {
+    const root = document;
+    const words = wordRanges(root).filter((r) => { const p = anchorPoint({ kind: "range", range: r }); return p && visible(p); });
+    const cards = [...root.querySelectorAll("[data-perch]")].filter((e) => { const p = anchorPoint({ kind: "el", el: e, fx: 0.5 }); return p && visible(p); });
+    const roll = Math.random();
+    if (words.length && (roll < 0.55 || !cards.length)) return { kind: "range", range: words[Math.floor(Math.random() * words.length)] };
+    if (cards.length) return { kind: "el", el: cards[Math.floor(Math.random() * cards.length)], fx: 0.55 + Math.random() * 0.4 };
+    return { kind: "screen", fx: 0.85, fy: 0.92 };
+  }, []);
+
+  const wander = useCallback(() => {
+    unsnuggle();
+    run(async (step) => {
+      for (;;) {
+        const perch = pickPerch();
+        if (perch) await travel(perch, step);
+        // Settle in: Marmalade lies down, the others sit and look about.
+        const lazy = id === "orange";
+        patch(lazy ? { pose: "lie", eyes: "half", ears: "droop" } : { pose: "sit", eyes: "open", ears: id === "white" ? "forward" : "neutral" });
+        const stay = (lazy ? 14 : id === "white" ? 7 : 10) * 1000 * (0.7 + Math.random() * 0.6);
+        const t0 = Date.now();
+        while (Date.now() - t0 < stay) {
+          await step.wait(1800 + Math.random() * 1800);
+          const r = Math.random();
+          if (r < 0.3) { patch({ eyes: "blink" }); await step.wait(160); patch({ eyes: lazy ? "half" : "open" }); }
+          else if (r < 0.5) patch({ look: (Math.floor(Math.random() * 3) - 1) as -1 | 0 | 1 });
+          else if (r < 0.6 && !lazy) { patch({ mouth: "lick", pawUp: true }); await step.wait(900); patch({ mouth: "normal", pawUp: false }); }
+          else if (r < 0.7) { patch({ tail: "flick" }); await step.wait(700); patch({ tail: "idle" }); }
+        }
+        if (!animate) return;
+      }
+    });
+  }, [animate, id, patch, pickPerch, run, travel, unsnuggle]);
+
+  /** Help with the exercise on screen. */
+  const help = useCallback(() => {
+    const e = ex.current;
+    if (!e.id) return;
+    const exercise = EXERCISE_INDEX[e.id]?.exercise;
+    run(async (step) => {
+      const answers = !e.checkpoint && exercise && (exercise.kind === "mcq" || exercise.kind === "multi")
+        ? [...document.querySelectorAll("[data-cat-answer]")].filter((el) => !(el.querySelector("input") as HTMLInputElement | null)?.checked)
+        : [];
+      if (answers.length) {
+        const el = answers[0];
+        await travel({ kind: "beside", el }, step);
+        unsnuggle();
+        el.classList.add("cat-snuggle");
+        snuggled.current = el;
+        // Counted as one more hint used, so the record stays honest.
+        recordHint(e.id!, Math.min(exercise!.hints.length, (getState().exercises[e.id!]?.hintsUsed ?? 0) + 1));
+        say_(`${name} snuggles up to an answer…`, 3400);
+        playSound("purr", prefs.current, { pitch: cat.voice });
+        for (let i = 0; i < 4; i++) {
+          patch({ tilt: 9, purr: true, eyes: "happy", effect: i === 1 ? "hearts" : null });
+          await step.wait(420);
+          patch({ tilt: -3 });
+          await step.wait(420);
+        }
+        patch({ tilt: 0, purr: false, effect: null, eyes: "open" });
+        return;
+      }
+      const hint = document.querySelector("[data-cat-hint]") as HTMLButtonElement | null;
+      if (hint) {
+        await travel({ kind: "el", el: hint, fx: 0.5 }, step);
+        say_(e.checkpoint ? "No answers in a checkpoint — but here's a hint." : "Stuck? Here's a hint.");
+        patch({ pawTap: true, ears: "forward" });
+        await step.wait(500);
+        hint.click();
+        playSound("paw", prefs.current);
+        patch({ pawTap: false });
+        return;
+      }
+      patch({ effect: "question" });
+      await step.wait(1500);
+      patch({ effect: null });
+    });
+  }, [cat.voice, name, patch, run, say_, travel, unsnuggle]);
+
+  // Enter, then roam.
+  useEffect(() => {
+    place(-W, window.innerHeight * 0.85);
+    const t = setTimeout(wander, 400);
+    const tk = token;
+    return () => { clearTimeout(t); tk.current++; };
+  }, [wander, place]);
+
+  // Keep the cat on its perch when the page scrolls, resizes or reflows.
+  useEffect(() => {
+    const sync = () => {
+      if (moving.current || !anchor.current) return;
+      const p = anchorPoint(anchor.current);
+      if (p) place(p.x, p.y);
+    };
+    window.addEventListener("scroll", sync, true);
+    window.addEventListener("resize", sync);
+    const iv = setInterval(sync, 300);
+    return () => { window.removeEventListener("scroll", sync, true); window.removeEventListener("resize", sync); clearInterval(iv); };
+  }, [place]);
+
+  // A new exercise: hop onto its words; start the hint clock.
+  useEffect(() => {
+    ex.current = { id: exerciseId, checkpoint, shownAt: Date.now(), wrong: 0, helped: 0 };
+    unsnuggle();
+    if (exerciseId) wander();
+    if (!exerciseId) return;
+    const iv = setInterval(() => {
+      const e = ex.current;
+      if (!e.id) return; // solved
+      const stuck = Date.now() - e.shownAt;
+      const due = e.wrong >= 2 ? HINT_AFTER_WRONG_MS : HINT_AFTER_MS;
+      if (stuck > due * (e.helped + 1)) { e.helped++; help(); }
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [exerciseId, checkpoint, help, unsnuggle, wander]);
+
+  // React to answers.
+  useEffect(() => companionBus.on((ev) => {
+    if (ev === "correct") {
+      ex.current.id = null; // solved: no more hints
+      unsnuggle();
+      run(async (step) => {
+        patch({ hop: true, eyes: "happy", effect: "sparkle", tail: "up", ears: "forward" });
+        playSound("chime", prefs.current);
+        await step.wait(900);
+        patch({ hop: false, effect: null, eyes: "open", tail: "idle" });
+      });
+    } else if (ev === "wrong") {
+      ex.current.wrong++;
+      ex.current.shownAt = Date.now();
+      run(async (step) => {
+        patch({ ears: "back", tilt: -8, effect: "question" });
+        await step.wait(1200);
+        patch({ ears: "neutral", tilt: 0, effect: null });
+        await step.wait(800);
+        wander();
+      });
+    }
+  }), [patch, run, unsnuggle, wander]);
+
+  // The cat repeats its new name back to you.
+  // Debounced, so typing a name doesn't make the cat chatter on every key.
+  useEffect(() => { if (say) { const t = setTimeout(() => say_(say), 700); return () => clearTimeout(t); } }, [say, say_]);
+
+  useEffect(() => () => unsnuggle(), [unsnuggle]);
+
+  const pet = () => {
+    unlockAudio();
+    run(async (step) => {
+      patch({ purr: true, eyes: "happy", effect: "hearts", tilt: 6 });
+      playSound(Math.random() < 0.5 ? "meow" : "purr", prefs.current, { pitch: cat.voice });
+      await step.wait(1500);
+      patch({ purr: false, effect: null, tilt: 0, eyes: "open" });
+      await step.wait(1200);
+      wander();
+    });
+  };
+
+  if (!s.prefs.companion.visible) return null;
+  return (
+    <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden" aria-hidden={false}>
+      <p className="sr-only" aria-live="polite">{announce}</p>
+      <button ref={box} type="button" onClick={pet} aria-label={`${name}, your companion. Tap to pet.`}
+        className="roam-cat pointer-events-auto absolute left-0 top-0 rounded-full" style={{ width: W, height: H }}>
+        {bubble && <span ref={bubbleRef} className="roam-bubble pop-in">{bubble}</span>}
+        <span className="block" style={{ transform: facing < 0 ? "scaleX(-1)" : undefined }}>
+          <CatSvg cat={cat} view={view} walking={walking} size={W} label={name} />
+        </span>
+      </button>
+    </div>
+  );
+}

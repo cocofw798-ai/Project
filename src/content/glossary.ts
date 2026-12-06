@@ -16,6 +16,7 @@ export type GlossaryEntry = {
 };
 
 import { MORE_GLOSSARY } from "./glossary-more";
+import { LESSON_GLOSSARY_2 } from "./glossary-lessons-2";
 
 const py = (code: string) => "```python\n" + code.trim() + "\n```";
 
@@ -152,6 +153,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   { term: "boundary value", aliases: ["edge case", "edge cases", "boundary values", "boundary"], lessonId: "se-testing", plain: "Inputs at or right next to the edges of what is allowed — 0, 1, the maximum, an empty list. Bugs cluster at boundaries (off-by-one errors).", analogy: "Checking a door at fully open and fully closed, not just halfway.", example: "For \"valid ages are 0–120\": test −1, 0, 1, 119, 120, 121.", related: ["test case"] },
   { term: "regression", aliases: ["regression test", "regressions"], lessonId: "se-testing", plain: "A bug where something that used to work breaks after a change. A regression test is kept in the suite so the same bug can't silently return.", analogy: "Fixing a leak in one pipe and causing a new one elsewhere — regression tests check the old pipes too.", related: ["unit test"] },
   ...MORE_GLOSSARY,
+  ...LESSON_GLOSSARY_2,
 ];
 
 const norm = (s: string) => s.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ").trim();

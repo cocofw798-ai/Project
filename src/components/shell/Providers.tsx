@@ -34,6 +34,11 @@ function ThemeController() {
 export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
     hydrateStore();
+    // Offline support for the installed app. Skipped in development, where a
+    // cached page would hide your edits.
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => undefined);
+    }
     // Audio may only start after a user gesture.
     const unlock = () => unlockAudio();
     window.addEventListener("pointerdown", unlock, { once: true });

@@ -82,6 +82,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 
   if (bare) return <>{children}<Toaster /></>;
+  // Trail stops are full screen: just the question, the cat and the tutor.
+  const stage = /^\/path\/[^/]+/.test(path);
+  if (stage && hydrated && s.profile.onboarded) return <>{children}<TutorPanel /><Toaster /></>;
 
   // Learner data lives in the browser, so pages render only once it has loaded
   // (and visitors who haven't onboarded are sent to onboarding first).

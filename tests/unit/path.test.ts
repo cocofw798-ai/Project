@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LESSON_BY_ID, lessonExercises } from "@/content";
+import { LESSON_BY_ID, SUBJECT_BY_ID, lessonExercises, subjectLessons } from "@/content";
 import { defaultState } from "@/lib/defaults";
 import { dueReviews, exerciseFreshness, parseStopId, planTrail, stopExercises, stopId } from "@/lib/path";
 import type { AppState } from "@/lib/state-types";
@@ -63,7 +63,7 @@ describe("learning trail planner", () => {
 
   it("offers a fork after finishing a unit, and closes it once you choose", () => {
     const s = learner("cs");
-    for (const id of ["pf-variables", "pf-control", "pf-functions"]) master(s, id);
+    for (const l of subjectLessons(SUBJECT_BY_ID["prog-fund"])) master(s, l.id);
     const plan = planTrail(s, T0);
     expect(plan.fork.length).toBeGreaterThanOrEqual(2);
     const pick = plan.fork[1].subject.id;

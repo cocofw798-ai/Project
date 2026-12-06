@@ -1,3 +1,9 @@
+import { foundationWalkthroughs2 } from "./lessons/foundations-2";
+import { dsaWalkthroughs2 } from "./lessons/dsa-2";
+import { systemsWalkthroughs } from "./lessons/systems";
+import { securitySeWalkthroughs } from "./lessons/security-se";
+import { dataAiWalkthroughs } from "./lessons/data-ai";
+
 /**
  * Hand-written walkthroughs for every exercise, used by the built-in tutor when a
  * learner asks "what is this asking?" or "how do I start?".
@@ -302,4 +308,9 @@ export const WALKTHROUGHS: Record<string, Walkthrough> = {
   "se-t-cp-regression": {
     approach: ["Ask: what stops this exact bug coming back next month after someone changes the code?"],
   },
+  ...foundationWalkthroughs2,
+  ...dsaWalkthroughs2,
+  ...systemsWalkthroughs,
+  ...securitySeWalkthroughs,
+  ...dataAiWalkthroughs,
 };

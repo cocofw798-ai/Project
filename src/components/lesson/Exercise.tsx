@@ -55,7 +55,7 @@ export function Exercise({ exercise: ex, index, mastery = false, onSolved }: { e
           </span>
         )}
       </header>
-      <Markdown md={ex.prompt} />
+      <div data-perch-text><Markdown md={ex.prompt} /></div>
 
       <div className="mt-4" key={practice}>
         <Body ex={ex} onSubmit={submit} result={result} />
@@ -89,7 +89,7 @@ export function Exercise({ exercise: ex, index, mastery = false, onSolved }: { e
 
       <footer className="mt-4 flex flex-wrap items-center gap-2 text-sm">
         {hints < ex.hints.length && !result?.correct && (
-          <Button variant="ghost" onClick={showHint} className="h-8 px-2.5 text-xs"><Icon name="lightbulb" className="h-3.5 w-3.5" />{hints === 0 ? "Hint" : "Another hint"} <span className="text-subtle">({hints}/{ex.hints.length})</span></Button>
+          <Button variant="ghost" onClick={showHint} data-cat-hint className="h-8 px-2.5 text-xs"><Icon name="lightbulb" className="h-3.5 w-3.5" />{hints === 0 ? "Hint" : "Another hint"} <span className="text-subtle">({hints}/{ex.hints.length})</span></Button>
         )}
         {!result?.correct && !revealed && (attempted || hints >= ex.hints.length) && (
           <Button variant="ghost" onClick={reveal} className="h-8 px-2.5 text-xs" title="Seeing the solution still lets you complete the lesson, but not earn mastery for this exercise">Show solution</Button>
@@ -118,7 +118,7 @@ function SolutionView({ ex }: { ex: ExerciseT }) {
 }
 
 function CheckButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
-  return <Button variant="primary" onClick={onClick} disabled={disabled} className="mt-3 h-9 px-4 text-sm">Check answer</Button>;
+  return <Button variant="primary" onClick={onClick} disabled={disabled} data-perch className="mt-3 h-9 px-4 text-sm">Check answer</Button>;
 }
 
 function Body({ ex, onSubmit, result }: { ex: ExerciseT; onSubmit: (r: CheckResult) => void; result: CheckResult | null }) {
@@ -143,7 +143,7 @@ function Mcq({ ex, onSubmit, result }: P<"mcq">) {
       <legend className="sr-only">Choose one answer</legend>
       <div className="space-y-2">
         {ex.options.map((o, i) => (
-          <label key={i} className={cx("flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors",
+          <label key={i} data-perch data-cat-answer={i === ex.answer ? "" : undefined} className={cx("ex-option flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors",
             chosen === i ? "border-accent bg-accent-softer" : "border-border hover:border-border-strong",
             result && chosen === i && (result.correct ? "border-success" : "border-warning"))}>
             <input type="radio" name={ex.id} checked={chosen === i} onChange={() => setChosen(i)} className="mt-0.5 accent-[var(--accent)]" />
@@ -164,7 +164,7 @@ function Multi({ ex, onSubmit, result }: P<"multi">) {
       <legend className="sr-only">Select all correct answers</legend>
       <div className="space-y-2">
         {ex.options.map((o, i) => (
-          <label key={i} className={cx("flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 text-sm",
+          <label key={i} data-perch data-cat-answer={ex.answers.includes(i) ? "" : undefined} className={cx("ex-option flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 text-sm",
             chosen.includes(i) ? "border-accent bg-accent-softer" : "border-border hover:border-border-strong",
             result?.parts && !result.parts[i] && "border-warning")}>
             <input type="checkbox" checked={chosen.includes(i)} onChange={() => toggle(i)} className="mt-0.5 accent-[var(--accent)]" />
@@ -207,7 +207,7 @@ function Order({ ex, onSubmit, result }: P<"order">) {
     <div>
       <ol className="space-y-2">
         {items.map((it, i) => (
-          <li key={it} className={cx("flex items-center gap-2 rounded-lg border bg-surface-2 px-3 py-2 text-sm", result?.parts ? (result.parts[i] ? "border-success" : "border-warning") : "border-border")}>
+          <li key={it} data-perch className={cx("flex items-center gap-2 rounded-lg border bg-surface-2 px-3 py-2 text-sm", result?.parts ? (result.parts[i] ? "border-success" : "border-warning") : "border-border")}>
             <span className="w-5 text-xs text-subtle">{i + 1}.</span>
             <span className="flex-1"><Inline text={it} /></span>
             <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-surface-3 disabled:opacity-30" aria-label={`Move “${it}” up`}>↑</button>
@@ -227,7 +227,7 @@ function Match({ ex, onSubmit, result }: P<"match">) {
     <div>
       <ul className="space-y-2">
         {ex.pairs.map(([left], i) => (
-          <li key={i} className={cx("grid items-center gap-2 rounded-lg border bg-surface-2 px-3 py-2 text-sm sm:grid-cols-[1fr_14rem]", result?.parts ? (result.parts[i] ? "border-success" : "border-warning") : "border-border")}>
+          <li key={i} data-perch className={cx("grid items-center gap-2 rounded-lg border bg-surface-2 px-3 py-2 text-sm sm:grid-cols-[1fr_14rem]", result?.parts ? (result.parts[i] ? "border-success" : "border-warning") : "border-border")}>
             <span><Inline text={left} /></span>
             <select aria-label={`Match for: ${left}`} value={chosen[i] ?? ""} onChange={(e) => setChosen((c) => c.map((x, j) => (j === i ? e.target.value || null : x)))}
               className="h-9 rounded-lg border border-border bg-surface px-2 text-sm">
