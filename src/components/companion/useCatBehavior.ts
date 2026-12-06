@@ -6,6 +6,7 @@ import type { Prefs } from "@/lib/state-types";
 import { DEFAULT_VIEW, type CatView, type Pose } from "./CatSvg";
 import type { CatDef } from "./cats";
 import { PERSONALITIES, pick, type Actor } from "./personalities";
+import { pointInDrawing, touchZone, type TouchZone } from "./touch";
 
 const SESSION_START = typeof window !== "undefined" ? Date.now() : 0;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -35,7 +36,18 @@ export type BehaviorState = {
   walking: boolean;
   walkMs: number;
   sleeping: boolean;
-  interact: () => void;
+  interact: (zone?: TouchZone) => void;
+  /** Pointer and keyboard handlers for the element wrapping the cat: tap the head, body or tail, or press and hold to stroke. */
+  touch: {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
+    onPointerUp: (e: React.PointerEvent<HTMLElement>) => void;
+    onPointerLeave: () => void;
+    onPointerCancel: () => void;
+    onClick: (e: React.MouseEvent<HTMLElement>) => void;
+    onContextMenu: (e: React.MouseEvent) => void;
+  };
+  /** True while the cat is being stroked. */
+  stroking: boolean;
 };
 
 export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: boolean; stageWidth: number; prefs: Prefs; react?: boolean; initial?: Pose; focus?: boolean }): BehaviorState {
@@ -62,6 +74,9 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
   const alive = useRef(true);
   const pokes = useRef<number[]>([]);
   const twitchN = useRef(0);
+  const holding = useRef(false);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [stroking, setStroking] = useState(false);
 
   const later = useCallback((fn: () => void, ms: number) => {
     const id = setTimeout(() => { timers.current.delete(id); fn(); }, ms);
@@ -139,6 +154,7 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
       rand,
       chance: (p) => Math.random() < p,
       pokes: () => pokes.current.length,
+      held: () => holding.current,
     };
 
     fn(a)
@@ -235,16 +251,58 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
   }, [react, animate, focus, persona, runSeq]);
 
   /* ---------------- Direct interaction ---------------- */
-  const interact = useCallback(() => {
+  const interact = useCallback((zone: TouchZone = "body") => {
     unlockAudio();
     const now = Date.now();
     pokes.current = [...pokes.current.filter((t) => now - t < 8000), now];
-    if (!animate) { playSound("meow", prefsRef.current, { pitch: cat.voice }); return; }
-    runSeq(async (a) => { await persona.poke(a)(a); });
+    if (!animate) { playSound(zone === "head" ? "purr" : "meow", prefsRef.current, { pitch: cat.voice }); return; }
+    runSeq(async (a) => {
+      const script = zone === "head" ? persona.pet(a) : zone === "tail" ? persona.tail(a) : persona.poke(a);
+      await script(a);
+    });
   }, [animate, cat.voice, persona, runSeq]);
+
+  // Press and hold = stroking; a short press = a tap on whichever part was touched.
+  const down = useRef<{ zone: TouchZone } | null>(null);
+  const endHold = useCallback(() => {
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    holdTimer.current = null;
+    holding.current = false;
+    setStroking(false);
+  }, []);
+  const touch: BehaviorState["touch"] = {
+    onPointerDown: (e) => {
+      if (e.button !== 0) return;
+      const svg = e.currentTarget.querySelector("svg");
+      const p = svg ? pointInDrawing(svg, e.clientX, e.clientY) : null;
+      const zone = p ? touchZone(cat, viewRef.current.pose, p.x, p.y) : "body";
+      down.current = { zone };
+      if (holdTimer.current) clearTimeout(holdTimer.current);
+      holdTimer.current = setTimeout(() => {
+        holdTimer.current = null;
+        down.current = null;
+        holding.current = true;
+        setStroking(true);
+        unlockAudio();
+        if (!animate) { playSound("purr", prefsRef.current, { pitch: cat.voice }); return; }
+        runSeq(persona.stroke);
+      }, 450);
+    },
+    onPointerUp: () => {
+      const d = down.current;
+      down.current = null;
+      if (d && holdTimer.current) interact(d.zone);
+      endHold();
+    },
+    onPointerLeave: () => { down.current = null; endHold(); },
+    onPointerCancel: () => { down.current = null; endHold(); },
+    // Pointer taps are handled above; this is the keyboard (Enter / Space) path.
+    onClick: (e) => { if (e.detail === 0) interact("body"); },
+    onContextMenu: (e) => e.preventDefault(),
+  };
 
   // With animation off the cat holds its resting posture; no state change needed.
   const shown = animate ? view : restingView(cat, initial);
   const sleeping = shown.eyes === "closed" && (shown.pose === "curl" || shown.pose === "sprawl");
-  return { view: shown, x, facing, walking: animate && walking, walkMs, sleeping, interact };
+  return { view: shown, x, facing, walking: animate && walking, walkMs, sleeping, interact, touch, stroking };
 }

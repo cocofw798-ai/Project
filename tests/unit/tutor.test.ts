@@ -193,3 +193,50 @@ describe("tutor replies", () => {
     expect(r.md).toContain("Division by zero");
   });
 });
+
+describe("glossary and walkthroughs", () => {
+  it("has no surface form shared by two entries (apart from the logic symbols)", async () => {
+    const seen = new Map<string, string>();
+    const clashes: string[] = [];
+    const allowed = new Set(["not", "¬", "and", "∧", "or", "∨", "conditional", "parameters"]);
+    for (const g of GLOSSARY) for (const f of [g.term, ...(g.aliases ?? [])]) {
+      const n = f.toLowerCase();
+      if (seen.has(n) && seen.get(n) !== g.term && !allowed.has(n)) clashes.push(`${n}: ${seen.get(n)} / ${g.term}`);
+      seen.set(n, g.term);
+    }
+    expect(clashes).toEqual([]);
+    expect(GLOSSARY.length).toBeGreaterThan(190);
+  });
+
+  it("has a walkthrough for every exercise, none of which quotes the solution", async () => {
+    const { WALKTHROUGHS } = await import("@/content/walkthroughs");
+    const all = LESSONS.flatMap((l) => l.blocks.flatMap((b) => (b.type === "exercise" ? [b.exercise] : b.type === "checkpoint" ? b.exercises : [])));
+    expect(all.filter((e) => !WALKTHROUGHS[e.id]).map((e) => e.id)).toEqual([]);
+    expect(Object.keys(WALKTHROUGHS).filter((id) => !all.some((e) => e.id === id))).toEqual([]);
+    for (const e of all) {
+      if (e.kind !== "code") continue;
+      const text = JSON.stringify(WALKTHROUGHS[e.id]);
+      // No line of real logic from the reference solution may appear in the walkthrough.
+      const lines = (e.solution ?? "").split("\n").map((l) => l.trim()).filter((l) => l.length > 14 && !/^(def |function |import |class |return result|# )/.test(l));
+      for (const l of lines) expect(text, `${e.id} quotes "${l}"`).not.toContain(l);
+    }
+  });
+
+  it("walks through an exercise when asked how to start, and adds the deeper point once solved", () => {
+    const ex = { exerciseId: "alg-bs-code", lessonId: "alg-binary-search" };
+    const r = ask("how do I start?", ex);
+    expect(r.md).toContain("**How to approach it:**");
+    expect(r.md).toContain("**Watch out for:**");
+    expect(r.md).not.toContain("Now that you’ve solved it");
+    expect(ask("how do I start?", { ...ex, solved: true }).md).toContain("Now that you’ve solved it");
+  });
+
+  it("lists common mistakes once the hints run out", () => {
+    const r = ask("", { exerciseId: "pf-ctl-cp-fizz", lessonId: "pf-control", hintsUsed: 9 }, "hint");
+    expect(r.md).toContain("Mistakes people often make here");
+  });
+
+  it("compares everyday terms when asked directly", () => {
+    expect(ask("difference between a list and a tuple").md).toContain("**list** vs **tuple**");
+  });
+});

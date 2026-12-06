@@ -13,7 +13,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "e2e": "node tests/e2e/run.mjs",
-    "e2e:export": "JITI_ALIAS={\\\"@/\\\":\\\"./src/\\\"} jiti scripts/export-exercises.ts"
+    "e2e:export": "JITI_ALIAS={\\\"@/\\\":\\\"./src/\\\"} jiti scripts/export-exercises.ts",
+    "preview:build": "node preview/build.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -37,6 +38,7 @@
     "@types/node": "^22.20.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "tailwindcss": "4.3.3",

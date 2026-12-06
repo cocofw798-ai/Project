@@ -79,9 +79,9 @@ function Stage() {
         <div className="pointer-events-none absolute inset-x-0 bottom-[26%] h-px bg-border" aria-hidden />
         <button
           type="button"
-          onClick={b.interact}
-          aria-label={`${name}, your companion. ${b.sleeping ? "Sleeping. Click to wake." : "Click to interact."}`}
-          className="cat-stage-walker absolute bottom-0 cursor-pointer rounded-lg"
+          {...b.touch}
+          aria-label={`${name}, your companion. ${b.sleeping ? "Sleeping. Press to wake." : "Press to interact."}`}
+          className={`cat-stage-walker cat-touch absolute bottom-0 rounded-lg${b.stroking ? " is-stroking" : ""}`}
           style={{ left, width: CAT_W, transitionDuration: `${b.walking ? b.walkMs : 0}ms`, transform: b.facing === -1 ? "scaleX(-1)" : undefined }}
         >
           <CatSvg cat={cat} view={b.view} walking={b.walking} size={CAT_W} label={name} />
@@ -89,7 +89,7 @@ function Stage() {
       </div>
       <div className="mt-2 flex items-center justify-between text-xs text-subtle">
         <span>
-          <span className="font-medium text-muted">{name}</span> · {b.sleeping ? "asleep — click to wake" : "click to say hello"}
+          <span className="font-medium text-muted">{name}</span> · {b.stroking ? "purring…" : b.sleeping ? "asleep — tap to wake, or hold to stroke" : "tap the head, body or tail · hold to stroke"}
         </span>
         <Link href="/settings#companion" className="hover:text-fg hover:underline">Change companion</Link>
       </div>
@@ -111,7 +111,7 @@ function Mini({ size }: { size: number }) {
   const animate = useAnimationAllowed();
   const b = useCatBehavior({ cat, animate, wander: false, stageWidth: 0, prefs: s.prefs, focus: s.prefs.focusMode });
   return (
-    <button type="button" onClick={b.interact} className="block cursor-pointer rounded-lg" aria-label={`${name}, your companion. Click to interact.`}>
+    <button type="button" {...b.touch} className={`cat-touch block rounded-lg${b.stroking ? " is-stroking" : ""}`} aria-label={`${name}, your companion. Tap the head, body or tail, or hold to stroke.`} title="Tap the head, body or tail · hold to stroke">
       <CatSvg cat={cat} view={b.view} size={size} label={name} />
     </button>
   );

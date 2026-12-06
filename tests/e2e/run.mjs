@@ -244,6 +244,21 @@ await step("each cat behaves differently on the dashboard", async () => {
   assert(tails.black === "cat-tail-wrap" && tails.white === "cat-tail-up", `unexpected tails ${JSON.stringify(tails)}`);
 });
 
+await step("cats can be tapped and stroked", async () => {
+  // Quill (the last cat chosen above) is on the dashboard. Pressing and holding strokes it.
+  const cat = page.getByRole("button", { name: /your companion/ });
+  const box = await cat.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.7);
+  await page.mouse.down();
+  await page.getByText("purring…").waitFor({ timeout: 3000 });
+  await page.mouse.up();
+  await page.getByText("tap the head, body or tail · hold to stroke").waitFor({ timeout: 3000 });
+  // A quick tap on the head is a pet, not a stroke.
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.35);
+  await page.waitForTimeout(300);
+  assert(!(await page.getByText("purring…").isVisible()), "a tap should not start stroking");
+});
+
 await step("theme, light mode and companion switching persist", async () => {
   await page.goto(BASE + "/settings");
   await page.getByRole("radio", { name: /Ocean/ }).click();

@@ -32,6 +32,8 @@ export type Actor = {
   chance(p: number): boolean;
   /** Times the cat has been poked recently (for "five more minutes"). */
   pokes(): number;
+  /** True while the learner is holding a finger or the mouse button on the cat. */
+  held(): boolean;
 };
 
 type Script = (a: Actor) => Promise<void>;
@@ -41,7 +43,14 @@ export type Personality = {
   /** Weighted idle behaviours for the current pose. */
   idle(a: Actor): Weighted;
   react(e: CompanionEvent, a: Actor): Script | null;
+  /** A tap on the body (or a click with the keyboard). */
   poke(a: Actor): Script;
+  /** A tap on the head: a little scratch behind the ears. */
+  pet(a: Actor): Script;
+  /** A tap on the tail. Cats have opinions about this. */
+  tail(a: Actor): Script;
+  /** Press and hold: stroking. Runs while `a.held()`, then finishes in character. */
+  stroke: Script;
   /** What to do in focus mode — a long, quiet loop. */
   focus: Script;
 };
@@ -175,6 +184,40 @@ const INK: Personality = {
     ];
     return opts[Math.floor(Math.random() * opts.length)];
   },
+  pet(a) {
+    if (a.view().pose === "curl") return wakeUp;
+    return async (b) => {
+      // Leans into it, keeps hold of the book if it was reading.
+      const book = b.before.prop === "book";
+      b.set({ prop: book ? "book" : null, lookY: 0, tilt: 10, eyes: "half", ears: "neutral", purr: true });
+      b.sound("purr");
+      await b.wait(1400);
+      b.set({ tilt: 0, purr: false, eyes: "open", nod: b.view().nod + 1 });
+      await b.wait(500);
+      if (book) { b.set({ lookY: 1 }); await b.wait(1500); b.set({ prop: null, lookY: 0 }); }
+    };
+  },
+  tail() {
+    // Particular about its tail: a flick, a look, a pointed adjustment of the glasses.
+    return async (b) => {
+      b.set({ ears: "back", look: 1, tail: "flick", eyes: "open" });
+      await b.wait(700);
+      b.set({ look: 0, effect: "dots" });
+      await b.wait(900);
+      b.set({ effect: null, glassesUp: true }); await b.wait(500);
+      b.set({ glassesUp: false, ears: "neutral", tail: "idle" });
+    };
+  },
+  async stroke(a) {
+    const asleep = a.view().pose === "curl";
+    a.set({ purr: true, tilt: asleep ? 0 : 8, eyes: asleep ? "closed" : "half", ears: "neutral" });
+    a.sound("purr");
+    let t = 0;
+    while (a.held()) { await a.wait(250); if ((t += 250) % 3000 === 0) a.sound("purr"); if (t === 2500 && !asleep) a.set({ eyes: "closed" }); }
+    a.set({ purr: false, tilt: 0 });
+    if (asleep) return;
+    await ink.slowBlink(a); // the cat way of saying "I trust you"
+  },
   async focus(a) {
     // Ink reads quietly beside you for as long as you focus.
     for (;;) { await ink.read(a, 3); await a.wait(r(1500, 3000)); }
@@ -294,6 +337,44 @@ const MARMALADE: Personality = {
       async (b) => { b.set({ mouth: "open", eyes: "open" }); b.sound("meow"); await b.wait(600); b.set({ mouth: "normal", eyes: "half" }); },
     ];
     return opts[Math.floor(Math.random() * opts.length)];
+  },
+  pet(a) {
+    const v = a.view();
+    const asleep = v.eyes === "closed";
+    return async (b) => {
+      // Purrs without getting up; asleep it purrs in its sleep.
+      b.set({ purr: true, mouth: "smile", eyes: "closed" });
+      b.sound("purr");
+      await b.wait(1800);
+      if (!asleep && v.pose !== "curl" && v.pose !== "sprawl" && b.chance(0.4)) { b.snap("sprawl"); b.set({ eyes: "closed", mouth: "smile" }); await b.wait(1600); }
+      b.set({ purr: false, mouth: "normal", eyes: asleep ? "closed" : "half" });
+    };
+  },
+  tail(a) {
+    const asleep = a.view().eyes === "closed";
+    return async (b) => {
+      // Two thumps of mild protest; doesn't bother opening more than one eye.
+      b.set({ tail: "thump", ears: "back", eyes: "half" });
+      await b.wait(1300);
+      b.set({ tail: "idle", ears: "droop", eyes: asleep ? "closed" : "half" });
+      await b.wait(400);
+    };
+  },
+  async stroke(a) {
+    // Melts: lies down, then flops onto its side and dozes off.
+    const p = a.view().pose;
+    if (p === "sit" || p === "walk" || p === "stretch") await a.goTo("lie");
+    a.set({ purr: true, eyes: "closed", mouth: "smile", ears: "droop" });
+    a.sound("purr");
+    let t = 0;
+    while (a.held()) {
+      await a.wait(250);
+      t += 250;
+      if (t === 1500 && a.view().pose === "lie") { a.snap("sprawl"); a.set({ eyes: "closed", mouth: "smile", purr: true }); }
+      if (t % 3000 === 0) a.sound("purr");
+    }
+    a.set({ purr: false, mouth: "normal", eyes: "closed" });
+    await a.wait(r(4000, 7000));
   },
   async focus(a) {
     await a.goTo("curl");
@@ -420,6 +501,47 @@ const QUILL: Personality = {
       async (b) => { b.set({ purr: true, eyes: "happy" }); b.sound("purr"); await b.wait(1300); b.set({ purr: false, eyes: "open" }); },
     ];
     return opts[Math.floor(Math.random() * opts.length)];
+  },
+  pet(a) {
+    if (a.view().pose === "curl") return wakeUp;
+    return async (b) => {
+      await b.goTo("sit");
+      b.set({ eyes: "happy", ears: "forward", tilt: -8, purr: true, hop: true });
+      b.sound("purr");
+      await b.wait(450);
+      b.set({ hop: false }); await b.wait(900);
+      b.set({ purr: false, tilt: 0, eyes: "open" });
+      // ...and makes a note of it.
+      if (b.chance(0.5)) await quill.notes(b, 1600);
+    };
+  },
+  tail() {
+    return async (b) => {
+      // Whips round to see what touched it, then finds it very interesting.
+      await b.goTo("sit");
+      b.set({ eyes: "wide", look: -1, tail: "up", effect: "exclaim", hop: true });
+      b.sound("meow");
+      await b.wait(350);
+      b.set({ hop: false, look: 1 }); await b.wait(400);
+      b.set({ look: 0, effect: "question", tilt: 12, eyes: "open" }); await b.wait(1100);
+      b.set({ effect: null, tilt: 0, tail: "idle" });
+    };
+  },
+  async stroke(a) {
+    if (a.view().pose !== "curl") await a.goTo("sit");
+    a.set({ eyes: a.view().pose === "curl" ? "closed" : "happy", ears: "forward", purr: true });
+    a.sound("purr");
+    let t = 0;
+    while (a.held()) {
+      await a.wait(300);
+      t += 300;
+      if (a.view().pose !== "curl") a.set({ tilt: (t / 300) % 2 ? 7 : -7 }); // sways with each stroke
+      if (t % 3000 === 0) a.sound("purr");
+    }
+    a.set({ purr: false, tilt: 0 });
+    if (a.view().pose === "curl") return;
+    a.set({ effect: "sparkle", eyes: "open" }); await a.wait(800);
+    a.set({ effect: null });
   },
   async focus(a) {
     // Quill takes quiet notes while you work.

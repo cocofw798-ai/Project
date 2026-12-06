@@ -1,5 +1,6 @@
 import { EXERCISE_INDEX, LESSON_BY_ID, LESSONS, SUBJECT_BY_ID } from "@/content";
 import { GLOSSARY, type GlossaryEntry } from "@/content/glossary";
+import { WALKTHROUGHS } from "@/content/walkthroughs";
 import type { CodeLanguage, Exercise } from "@/content/types";
 import type { RunResult } from "@/lib/execution/types";
 import { analyseTests, explainError, isStarter, parseError, staticChecks, type Finding } from "./code";
@@ -175,6 +176,8 @@ function hintReply(input: TutorInput): TutorReply {
     parts.push(`**Hint ${level} of ${ex.hints.length}.** ${ex.hints[level - 1]}`);
   } else {
     parts.push(`That was the last hint I have for this exercise (${ex.hints.length} of ${ex.hints.length}).`);
+    const traps = WALKTHROUGHS[ex.id]?.traps;
+    if (traps?.length) parts.push(`**Mistakes people often make here:**\n${traps.map((t) => `- ${t}`).join("\n")}`);
   }
   // For code, add one concrete observation about *their* code, if there is a clear one.
   if (ex.kind === "code" && ctx.code && !isStarter(ctx.code, ex.starter)) {
@@ -216,7 +219,14 @@ function explainExercise(input: TutorInput): TutorReply {
   }
   if (ex.kind === "predict") parts.push("Trace it line by line: keep a small table of each variable’s value and update it as each line runs.");
   if (ex.kind === "circuit") parts.push(`Inputs: ${ex.inputs.join(", ")}. Look at which rows of the target column are 1 — that tells you which gate (or combination) you need.`);
-  const concepts = findConcepts(`${ex.prompt} ${ex.hints[0] ?? ""}`).slice(0, 2);
+  const walk = WALKTHROUGHS[ex.id];
+  if (walk) {
+    parts.push(`**How to approach it:**\n${walk.approach.map((s, i) => `${i + 1}. ${s}`).join("\n")}`);
+    if (walk.traps?.length) parts.push(`**Watch out for:**\n${walk.traps.map((t) => `- ${t}`).join("\n")}`);
+    if (ctx.solved && walk.afterwards) parts.push(`**Now that you’ve solved it:** ${walk.afterwards}`);
+  }
+  // Only ideas this lesson teaches: "a non-negative integer" in a recursion exercise isn't about integers.
+  const concepts = findConcepts(`${ex.prompt} ${ex.hints[0] ?? ""}`).filter((c) => c.entry.lessonId === entry.lessonId).slice(0, 2);
   if (concepts.length) parts.push(`**Ideas involved:** ${concepts.map((c) => `**${c.entry.term}** — ${c.entry.plain}`).join("\n\n")}`);
   return { md: parts.join("\n\n"), sources: lessonSource(entry.lessonId), followUps: [FU.hint, ...(ex.kind === "code" ? [FU.debug] : [])], memory: { ...mem, topic: concepts[0]?.entry.term ?? mem.topic }, basis: "lesson" };
 }
@@ -438,6 +448,7 @@ const RE = {
   compare: /\b(difference between|differ(ence)?|vs\.?|versus|compared? (to|with)|or)\b/i,
   define: /^(?:so\s+)?(?:what(?:'s| is| are| does)|define|explain|meaning of|tell me about|describe)\s+(?:an?\s+|the\s+)?(.+?)(?:\s+(?:mean|means|do|is|work|works))?\s*\??$/i,
   exerciseAsk: /\b(this (exercise|question|task|problem)|what (am i|is it|does it want|do i need)|what('s| is) (being )?asked)\b/i,
+  approach: /\b(how (do|should|would|can) i (start|begin|approach|tackle|think about)|where (do|should) i (start|begin)|walk me through|approach)\b/i,
 };
 
 function intro(mem: TutorMemory): TutorReply {
@@ -524,6 +535,7 @@ export function respond(input: TutorInput): TutorReply {
     if (!ctx.attempts) return { ...hintReply(m), md: `I won’t hand over the answer before you’ve had a go — you learn much more from trying. Here’s a start:\n\n${hintReply(m).md}` };
     return { md: `You can reveal the worked solution with **Show solution** under the exercise. You’ll still complete the lesson, but that exercise won’t count towards mastery.\n\nWant to try one more nudge first?`, sources: lessonSource(entry.lessonId), followUps: [FU.hint, ...(entry.exercise.kind === "code" ? [FU.debug] : [])], memory: mem, basis: "none" };
   }
+  if (hasExercise && RE.approach.test(msg)) return explainExercise(m);
   if (RE.hint.test(msg) && hasExercise) return hintReply(m);
   if (RE.debug.test(msg) && hasExercise && exerciseOf(ctx.exerciseId)!.exercise.kind === "code") return debugReply(m);
   if (RE.simpler.test(msg)) { const g = currentTopic(m); if (g) return conceptReply(g, mem, { simple: true }); }
@@ -531,7 +543,9 @@ export function respond(input: TutorInput): TutorReply {
   if (hasExercise && RE.exerciseAsk.test(msg)) return explainExercise(m);
 
   const mentions = findConcepts(msg);
-  if (mentions.length >= 2 && RE.compare.test(msg)) return compareReply(mentions[0].entry, mentions[1].entry, mem);
+  // "difference between a list and a tuple": an explicit comparison counts everyday words like "list" too.
+  const pair = /\b(difference between|differ|vs\.?|versus|compared? (to|with))\b/i.test(msg) ? findConcepts(msg, { allowWeak: true }) : mentions;
+  if (pair.length >= 2 && RE.compare.test(msg)) return compareReply(pair[0].entry, pair[1].entry, mem);
   const def = RE.define.exec(msg);
   if (def) {
     const g = lookupConcept(def[1], ctx.lessonId);

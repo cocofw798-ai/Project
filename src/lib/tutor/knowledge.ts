@@ -155,7 +155,15 @@ const WEAK = new Set(["and", "or", "not", "if", "else", "elif", "for", "given", 
   "model", "models", "control", "controls", "range", "bit", "bits", "sort", "root", "node", "nodes", "height", "depth", "stable", "boundary", "risk", "prior", "bias", "weight", "weights",
   "assert", "salt", "hash", "threat", "threats", "leaf", "leaves", "tree", "trees", "loss", "function", "functions", "def", "parameter", "parameters", "argument", "arguments",
   "equivalent", "universal", "balanced", "unbalanced", "precondition", "invariant", "conditional", "condition", "boolean", "implies", "in place", "in-place", "omega", "theta", "=", "%", "//",
-  "push", "pop", "stacks", "queues", "hashing", "weakness", "alpha", "step size", "objective", "assign", "regression", "regressions"]);
+  "push", "pop", "stacks", "queues", "hashing", "weakness", "alpha", "step size", "objective", "assign", "regression", "regressions",
+  // Everyday words that are also glossary terms: only matched when asked about directly.
+  "string", "strings", "text", "str", "int", "float", "list", "lists", "array", "index", "slice", "call", "calls", "calling", "invoke", "error", "errors", "crash", "comment", "comments",
+  "#", "==", "+=", "comparison", "counter", "counting", "membership", "break", "continue", "top", "front", "peek", "pointer", "reference", "child", "children", "parent", "parents",
+  "edge", "edges", "level", "levels", "chain", "traversal", "trace", "algorithm", "algorithms", "constant", "linear", "quadratic", "exponential", "mid", "lo", "hi", "interval", "swap",
+  "merge", "merging", "exchange", "gate", "gates", "adder", "majority", "inverse", "chance", "outcome", "outcomes", "complement", "union", "intersection", "disjoint", "likelihood",
+  "posterior", "recall", "feature", "features", "label", "labels", "target", "targets", "prediction", "predictions", "train", "training", "fit", "fitting", "learning", "slope",
+  "intercept", "epoch", "converge", "diverge", "encode", "decode", "bytes", "fingerprint", "checksum", "login", "bug", "bugs", "fault", "defect", "debug", "tests", "spec",
+  "requirements", "refactor", "clean up", "collision", "digest", "partitioning", "learning", "none", "null", "trace", "hangs", "never stops", "timeout", "overfit", "converges", "diverges", "fault"]);
 
 const UPPER_ONLY = new Set(["and", "or", "not", "nand", "nor", "xor"]);
 
