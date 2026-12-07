@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import type { CatDef, CatPalette } from "./cats";
 
 /**
@@ -47,11 +47,13 @@ export type CatView = {
   tail: TailMood;
   /** Each increment plays one small head dip (a greeting, a head bonk). */
   nod: number;
+  /** Each increment nudges the glasses back up the nose (Ink only). */
+  glasses: number;
 };
 
 export const DEFAULT_VIEW: CatView = {
   pose: "sit", eyes: "open", pupils: "slit", look: 0, lookY: 0, mouth: "normal", tilt: 0, pawUp: false, pawTap: false, groom: false, knead: false, wiggle: false,
-  effect: null, hop: false, purr: false, ears: "neutral", earTwitch: null, tail: "idle", nod: 0,
+  effect: null, hop: false, purr: false, ears: "neutral", earTwitch: null, tail: "idle", nod: 0, glasses: 0,
 };
 
 export type Build = "slim" | "chunky";
@@ -127,6 +129,73 @@ function Whiskers({ p, side, x0, y0, reach }: { p: CatPalette; side: 1 | -1; x0:
   );
 }
 
+/* ---------------- What they wear ---------------- */
+
+const WIRE = "#d6b46a";
+
+/** Ink's round wire glasses, seen from the front. */
+function FrontGlasses({ v, wide }: { v: CatView; wide: number }) {
+  const x = 7.4 * wide;
+  return (
+    <g key={v.glasses} className={`cat-glasses${v.glasses ? " is-nudged" : ""}`} fill="none" stroke={WIRE} strokeWidth={0.85} strokeLinecap="round">
+      <circle cx={-x} cy={-1.3} r={5.5} fill="#ffffff" fillOpacity={0.07} />
+      <circle cx={x} cy={-1.3} r={5.5} fill="#ffffff" fillOpacity={0.07} />
+      <path d={`M ${-x + 5.3} -2.2 Q 0 -4.4 ${x - 5.3} -2.2`} />
+      <path d={`M ${-x - 5.4} -2 L ${-x - 9.6} -3.6 M ${x + 5.4} -2 L ${x + 9.6} -3.6`} />
+      <path d={`M ${-x - 3.4} -4.4 Q ${-x - 1.6} -5.8 ${-x + 0.4} -5.6 M ${x - 0.4} -5.6 Q ${x + 1.6} -5.8 ${x + 3.4} -4.4`} stroke="#ffffff" strokeOpacity={0.45} strokeWidth={0.6} />
+    </g>
+  );
+}
+
+/** The same glasses side-on: one lens, the arm running back to the ear. */
+function ProfileGlasses({ v }: { v: CatView }) {
+  return (
+    <g key={v.glasses} className={`cat-glasses${v.glasses ? " is-nudged" : ""}`} fill="none" stroke={WIRE} strokeWidth={0.85} strokeLinecap="round">
+      <ellipse cx={10} cy={-3.2} rx={3.6} ry={4.4} fill="#ffffff" fillOpacity={0.07} />
+      <path d="M 6.4 -3.8 L -5 -5.4 M 13.6 -3.6 L 15.4 -3.2" />
+    </g>
+  );
+}
+
+const COAT = { fill: "#fdfeff", shade: "#e6ecf4", edge: "#8696ad", pen: ["#3557d6", "#e0662b"] };
+
+/**
+ * Quill's lab coat, laid over a body shape: everything inside `region` that is
+ * also inside the body becomes coat, with a hem, an edge, and anything extra
+ * (a pocket of pens, lapels, buttons) drawn on top.
+ */
+function Coat({ d, region: [x0, y0, x1, y1], hem, children }: { d: string; region: [number, number, number, number]; hem: "bottom" | "left"; children?: ReactNode }) {
+  const id = "coat" + useId().replace(/[^a-zA-Z0-9]/g, "");
+  return (
+    <g>
+      <clipPath id={id}><path d={d} /></clipPath>
+      <clipPath id={id + "r"}><rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} /></clipPath>
+      <g clipPath={`url(#${id})`}>
+        <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} fill={COAT.fill} />
+        {hem === "bottom"
+          ? <path d={`M ${x0} ${y1 - 3} L ${x1} ${y1 - 3}`} stroke={COAT.shade} strokeWidth={5} />
+          : <path d={`M ${x0 + 3} ${y0} L ${x0 + 3} ${y1}`} stroke={COAT.shade} strokeWidth={5} />}
+        {hem === "bottom"
+          ? <path d={`M ${x0} ${y1} L ${x1} ${y1}`} stroke={COAT.edge} strokeWidth={EDGE_W * 1.2} />
+          : <path d={`M ${x0} ${y0} L ${x0} ${y1}`} stroke={COAT.edge} strokeWidth={EDGE_W * 1.2} />}
+        {children}
+      </g>
+      <path d={d} fill="none" stroke={COAT.edge} strokeWidth={EDGE_W} clipPath={`url(#${id}r)`} />
+    </g>
+  );
+}
+
+/** A breast pocket with two pens in it. */
+function Pocket({ x, y, rot = 0 }: { x: number; y: number; rot?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${rot})`}>
+      <path d="M -1.6 0 L -1.6 -6 M 1.4 0 L 1.4 -5" stroke={COAT.pen[0]} strokeWidth={1.6} strokeLinecap="round" />
+      <path d="M 1.4 0 L 1.4 -5" stroke={COAT.pen[1]} strokeWidth={1.6} strokeLinecap="round" />
+      <rect x={-5} y={-1.4} width={10} height={8} rx={1} fill={COAT.shade} stroke={COAT.edge} strokeWidth={0.7} />
+    </g>
+  );
+}
+
 function FrontMouth({ v, p }: { v: CatView; p: CatPalette }) {
   if (v.mouth === "yawn") {
     return (
@@ -151,7 +220,7 @@ function FrontMouth({ v, p }: { v: CatView; p: CatPalette }) {
 /** A face turned toward you. */
 function FrontHead({ cat, v, still }: { cat: CatDef; v: CatView; still?: boolean }) {
   const p = cat.palette;
-  const wide = cat.build === "chunky" ? 1.12 : 1;
+  const wide = cat.build === "chunky" ? 1.2 : 1;
   const tw = v.earTwitch;
   const look = still ? 0 : v.look;
   const ear = (side: "l" | "r") => {
@@ -188,6 +257,7 @@ function FrontHead({ cat, v, still }: { cat: CatDef; v: CatView; still?: boolean
         <g fill={p.whiskerDot} opacity={0.55}><circle cx={-3.6} cy={7.6} r={0.35} /><circle cx={-4.8} cy={8.4} r={0.35} /><circle cx={-3.4} cy={9.2} r={0.35} /><circle cx={3.6} cy={7.6} r={0.35} /><circle cx={4.8} cy={8.4} r={0.35} /><circle cx={3.4} cy={9.2} r={0.35} /></g>
         <Eye cx={-7.4 * wide} cy={-1.4} w={4.6} h={3.2} slant={2.2} color={p.eyeL ?? p.eye} v={vv} cat={cat} />
         <Eye cx={7.4 * wide} cy={-1.4} w={4.6} h={3.2} slant={2.2} color={p.eye} v={vv} cat={cat} />
+        {cat.wear.glasses && <FrontGlasses v={v} wide={wide} />}
         {/* nose bridge and nose leather */}
         <path d="M -1.3 1.2 C -1.1 3 -1.6 3.8 -2.4 4.3 L 2.4 4.3 C 1.6 3.8 1.1 3 1.3 1.2" fill={p.bridge ?? p.fur} opacity={0.6} />
         <path className={v.effect || v.lookY ? "cat-sniff" : undefined} d="M -2.5 4.1 C -1 3.7 1 3.7 2.5 4.1 C 2.8 4.3 2.7 4.8 2.3 5.2 L 0.5 7 C 0.2 7.3 -0.2 7.3 -0.5 7 L -2.3 5.2 C -2.7 4.8 -2.8 4.3 -2.5 4.1 Z" fill={p.nose} />
@@ -217,6 +287,7 @@ function ProfileHead({ cat, v }: { cat: CatDef; v: CatView }) {
         {p.stripes && <g stroke={p.stripes} strokeWidth={1.4} strokeLinecap="round" fill="none"><path d="M -2 -13.6 Q -1 -10 1 -7.8" /><path d="M 3 -13.4 Q 3.6 -10.4 5 -8.4" /><path d="M -9.6 0 Q -6.6 0.6 -4.6 2.4" /></g>}
         {p.muzzle && <path d="M 11.4 3.4 C 13.6 2.4 16.8 2.8 18.6 3.6 C 18.4 5.4 16.6 6.4 14.6 7 C 13 8.8 10 10.6 7.4 10.8 C 7.6 8 9 5 11.4 3.4 Z" fill={p.muzzle} />}
         <Eye cx={9.4} cy={-3.2} w={3} h={2.4} slant={1.4} color={p.eye} v={{ ...v, look: 0 }} cat={cat} />
+        {cat.wear.glasses && <ProfileGlasses v={v} />}
         <path d="M 17.2 0.6 C 18.4 0.4 19.4 1 19.4 2 C 19.4 3 18.4 3.4 17.6 3 Z" fill={p.nose} />
         {open
           ? <path className={v.mouth === "chatter" ? "cat-chatter" : undefined} d={v.mouth === "yawn" ? "M 18 5.2 L 10.4 7.4 L 15.6 12.4 C 17.4 11 18.4 8.4 18 5.2 Z" : "M 17.6 5.6 L 11.6 7.6 L 15.4 9.8 C 16.6 9 17.4 7.6 17.6 5.6 Z"} fill="#4a1f28" />
@@ -356,8 +427,10 @@ function Limb({ x, y, segs, w, p, far, cls, paw = 4.4 }: { x: number; y: number;
 /* ================================================================ */
 
 function bulk(cat: CatDef, cx: number) {
-  return cat.build === "chunky" ? `translate(${cx} 160) scale(1.14 1.04) translate(${-cx} -160)` : undefined;
+  return cat.build === "chunky" ? `translate(${cx} 160) scale(1.3 1.1) translate(${-cx} -160)` : undefined;
 }
+
+const SIT_BODY = "M 114 68 C 123 73 128.4 88 127.4 103 C 126.6 116 127 140 127 158 L 127 160 L 86 160 C 70 160 61 151 63 136 C 65 118 78 101 91 86 C 98 77 104 69 114 68 Z";
 
 function Sit({ cat, v }: { cat: CatDef; v: CatView }) {
   const p = cat.palette;
@@ -381,7 +454,24 @@ function Sit({ cat, v }: { cat: CatDef; v: CatView }) {
           <path d="M 65.4 147 C 61.6 128 73 110 90.6 109.6 C 106.6 109.4 113.6 125 109.6 142.6 C 107.6 152 101.6 158.4 93 160 L 80 160 C 72.4 158.6 67.2 153.8 65.4 147 Z" fill={p.fur} stroke={p.edge} strokeWidth={EDGE_W} opacity={1} />
           <path d="M 69 150 C 72 156 78 159 84 159.6" fill="none" stroke={p.shade} strokeWidth={2.4} strokeLinecap="round" opacity={0.7} />
           {p.stripes && <g stroke={p.stripes} strokeWidth={2.4} strokeLinecap="round" fill="none"><path d="M 74 120 C 79 124 82 128 84 133" /><path d="M 71 132 C 76 135 79 139 80 144" /></g>}
+          {cat.wear.coat && (
+            <Coat d={SIT_BODY} region={[50, 60, 140, 136]} hem="bottom">
+              {/* lapels open over the chest, and a row of buttons */}
+              <path d="M 111 69 L 116.6 92 L 124.6 74" fill={p.fur} stroke={COAT.edge} strokeWidth={0.8} strokeLinejoin="round" />
+              <path d="M 111 69 L 113.6 82 L 109 84 Z M 124.6 74 L 119 86 L 125.6 88 Z" fill={COAT.shade} stroke={COAT.edge} strokeWidth={0.6} strokeLinejoin="round" />
+              <circle cx={119.6} cy={103} r={1} fill={COAT.edge} /><circle cx={119.8} cy={116} r={1} fill={COAT.edge} /><circle cx={120} cy={129} r={1} fill={COAT.edge} />
+              <path d="M 70 128 C 80 124 92 124 102 128" fill="none" stroke={COAT.shade} strokeWidth={1.4} />
+              <Pocket x={97} y={100} />
+            </Coat>
+          )}
         </g>
+        {/* a big round belly settling onto the floor between the legs */}
+        {cat.build === "chunky" && (
+          <g className="cat-breathe">
+            <path d="M 104 112 C 124 112 137 128 137 145 C 137 154 133 159.6 125 160 L 100 160 C 98 140 98 124 104 112 Z" fill={p.fur} {...edge(p)} />
+            <path d="M 112 118 C 126 120 134 132 134 146 C 134 154 130 159 124 159.6 L 110 159.6 C 107 144 107 130 112 118 Z" fill={p.light ?? p.fur} />
+          </g>
+        )}
         {/* hind paw resting forward on the ground */}
         <path d="M 94 160 C 94.4 154.8 101.6 152.8 109.2 154 C 113.4 154.8 114.6 158.6 112 160 Z" fill={p.paw ?? p.fur} {...edge(p)} />
         {/* near front leg, or a paw raised to wash the face */}
@@ -397,6 +487,8 @@ function Sit({ cat, v }: { cat: CatDef; v: CatView }) {
             <path d="M 114.6 92 C 116.6 104 117.6 130 117.6 154.6 C 117.6 158.4 119.6 159.6 122.4 159.6 L 128.4 159.6 C 130.6 159.6 130.6 156.8 128.6 155.8 C 127.6 130 127 106 127.4 92" fill="none" {...edge(p)} />
             {p.paw && <path d="M 117.4 150 L 117.6 154.6 C 117.6 158.4 119.6 159.6 122.4 159.6 L 128.4 159.6 C 130.6 159.6 130.6 156.8 128.6 155.8 L 128.4 150 Z" fill={p.paw} />}
             <path d="M 124.4 156.6 L 124.6 159.4 M 127 156.4 L 127.2 159.2" stroke={p.edge} strokeWidth={0.5} opacity={0.6} />
+            {cat.wear.coat && <path d="M 114.6 92 C 116.4 102 117.2 112 117.4 124 L 128 124.6 C 127.6 112 127.2 102 127.4 92" fill={COAT.fill} stroke={COAT.edge} strokeWidth={EDGE_W} strokeLinejoin="round" />}
+            {cat.wear.coat && <path d="M 117.2 120.6 L 128 121.2" stroke={COAT.shade} strokeWidth={1.6} />}
           </g>
         )}
       </g>
@@ -414,6 +506,7 @@ function Lie({ cat, v }: { cat: CatDef; v: CatView }) {
       <g transform={bulk(cat, 100)}>
         <g className="cat-breathe-slow">
           <path d="M 64 160 C 56.6 160 54.6 150 58.4 138 C 64.6 120 84 111.6 104 111.6 C 124 111.6 139.4 119.6 143.4 135.6 C 146.4 147.6 143 160 135 160 Z" fill={p.fur} {...edge(p)} />
+          {cat.wear.coat && <Coat d="M 64 160 C 56.6 160 54.6 150 58.4 138 C 64.6 120 84 111.6 104 111.6 C 124 111.6 139.4 119.6 143.4 135.6 C 146.4 147.6 143 160 135 160 Z" region={[74, 100, 150, 162]} hem="left"><Pocket x={100} y={130} /></Coat>}
           {p.stripes && <g stroke={p.stripes} strokeWidth={2.4} strokeLinecap="round" fill="none"><path d="M 88 115 C 87 120 86.6 124 87 128" /><path d="M 101 112.6 C 100.6 117 100.6 121 101.4 125" /><path d="M 74 121 C 74 126 74.6 130 75.6 134" /></g>}
           {p.light && <path d="M 122 120 C 132 124 138 134 138 146 C 132 146 124 138 122 120 Z" fill={p.light} />}
           <path d="M 62 152 C 70 158 90 159.6 108 159.6" fill="none" stroke={p.shade} strokeWidth={2.6} strokeLinecap="round" opacity={0.6} />
@@ -435,6 +528,7 @@ function Curl({ cat, v }: { cat: CatDef; v: CatView }) {
       <g transform={bulk(cat, 100)}>
         <g className="cat-breathe-sleep">
           <path d="M 58 160 C 50 140 64 118 98 117.6 C 132 117.2 150 136 146 160 Z" fill={p.fur} {...edge(p)} />
+          {cat.wear.coat && <Coat d="M 58 160 C 50 140 64 118 98 117.6 C 132 117.2 150 136 146 160 Z" region={[80, 110, 150, 162]} hem="left"></Coat>}
           {p.stripes && <g stroke={p.stripes} strokeWidth={2.4} strokeLinecap="round" fill="none"><path d="M 84 120 C 84 125 84.6 129 86 133" /><path d="M 98 118 C 98 123 98.6 127 100 131" /><path d="M 70 127 C 71 132 72.4 136 74.6 139" /></g>}
           <path d="M 66 140 C 78 128 104 126 124 132" fill="none" stroke={p.shade} strokeWidth={2.4} strokeLinecap="round" opacity={0.45} />
         </g>
@@ -456,6 +550,7 @@ function Sprawl({ cat, v }: { cat: CatDef; v: CatView }) {
         <Limb x={66} y={146} segs={[[18, 196], [16, 10]]} w={7} p={p} far paw={3.8} />
         <g className="cat-breathe-belly">
           <path d="M 52 146 C 52 128 74 120 100 120 C 128 120 150 126 156 140 C 160 152 150 160 124 160 L 74 160 C 60 160 52 156 52 146 Z" fill={p.fur} {...edge(p)} />
+          {cat.wear.coat && <Coat d="M 52 146 C 52 128 74 120 100 120 C 128 120 150 126 156 140 C 160 152 150 160 124 160 L 74 160 C 60 160 52 156 52 146 Z" region={[82, 110, 160, 147]} hem="left"><Pocket x={112} y={132} /></Coat>}
           <path d="M 70 156 C 80 148 112 146 140 152 C 132 159.4 84 160 70 156 Z" fill={p.light ?? p.shade} opacity={p.light ? 1 : 0.5} />
           {p.stripes && <g stroke={p.stripes} strokeWidth={2.4} strokeLinecap="round" fill="none"><path d="M 90 121 C 91 126 92 130 92 134" /><path d="M 106 120 C 107 125 107.6 129 107.6 133" /><path d="M 122 122 C 122 127 121.6 131 121 135" /></g>}
         </g>
@@ -479,6 +574,7 @@ function Stretch({ cat, v }: { cat: CatDef; v: CatView }) {
         <Limb x={70} y={102} segs={[[22, 92], [20, 6], [12, -10]]} w={7.6} p={p} far />
         <Limb x={140} y={140} segs={[[22, -10], [20, 4]]} w={6.6} p={p} far paw={4} />
         <path d="M 58 96 C 56 84 68 78 82 84 C 102 94 126 112 144 124 C 156 132 154 150 140 150 C 116 148 84 132 64 120 C 58 114 58 104 58 96 Z" fill={p.fur} {...edge(p)} />
+          {cat.wear.coat && <Coat d="M 58 96 C 56 84 68 78 82 84 C 102 94 126 112 144 124 C 156 132 154 150 140 150 C 116 148 84 132 64 120 C 58 114 58 104 58 96 Z" region={[84, 70, 160, 155]} hem="left"><Pocket x={112} y={118} rot={30} /></Coat>}
         {p.stripes && <g stroke={p.stripes} strokeWidth={2.4} strokeLinecap="round" fill="none"><path d="M 80 84 C 78 89 77 93 77 97" /><path d="M 96 93 C 94 98 93 102 93 106" /><path d="M 112 103 C 110 108 109 112 109 116" /></g>}
         {p.light && <path d="M 130 136 C 138 140 144 146 140 150 C 132 150 124 146 118 142 Z" fill={p.light} />}
         <Limb x={66} y={104} segs={[[22, 86], [20, 8], [12, -8]]} w={8} p={p} />
@@ -499,11 +595,15 @@ function Walk({ cat, v, walking }: { cat: CatDef; v: CatView; walking: boolean }
       <g transform={bulk(cat, 100)}>
         <Limb x={128} y={110} segs={[[18, 100], [28, -12]]} w={6.4} p={p} far cls={[on("leg-fu ff"), on("leg-fl ff")]} />
         <Limb x={72} y={106} segs={[[18, 70], [20, 60], [14, -50]]} w={7.6} p={p} far cls={[on("leg-hu fh"), on("leg-hl fh"), ""]} />
+        {/* the belly, swinging underneath */}
+        {cat.build === "chunky" && <path className={walking ? "cat-belly-swing" : undefined} d="M 70 110 L 70 116 C 74 130 90 136 108 135 C 122 134 132 128 136 116 L 136 110 Z" fill={p.light ?? p.fur} {...edge(p)} />}
         <path d="M 54 104 C 54 92 68 87.6 94 87.6 C 116 87.6 132 88 142 94 C 150 99 150 112 142 118 C 130 125.6 108 126 92 126 C 70 126 54 118 54 104 Z" fill={p.fur} {...edge(p)} />
+          {cat.wear.coat && <Coat d="M 54 104 C 54 92 68 87.6 94 87.6 C 116 87.6 132 88 142 94 C 150 99 150 112 142 118 C 130 125.6 108 126 92 126 C 70 126 54 118 54 104 Z" region={[74, 80, 152, 130]} hem="left"><Pocket x={112} y={104} /></Coat>}
         {p.light && <path d="M 130 116 C 138 114 144 110 146 104 C 148 112 144 120 134 122 Z" fill={p.light} />}
         {p.stripes && <g stroke={p.stripes} strokeWidth={2.4} strokeLinecap="round" fill="none"><path d="M 82 89 C 81 94 81 98 82 102" /><path d="M 96 88 C 95.4 93 95.4 97 96.4 101" /><path d="M 110 88.4 C 109.6 93 109.6 97 110.6 101" /><path d="M 68 92 C 66.6 96 66.4 100 67 104" /></g>}
         {/* neck rising to the head */}
-        <path d="M 128 98 C 134 88 140 80 146 74 L 160 84 C 156 96 150 106 144 114 Z" fill={p.fur} />
+        <path d="M 128 98 C 134 88 140 80 146 74 L 160 84 C 156 96 150 106 144 114 Z" fill={cat.wear.coat ? COAT.fill : p.fur} />
+        {cat.wear.coat && <path d="M 140 80 L 146 92 L 156 88" fill="none" stroke={COAT.edge} strokeWidth={0.8} strokeLinejoin="round" />}
         <path d="M 64 110 C 56 118 60 130 72 130 C 82 130 86 120 84 112" fill={p.fur} {...edge(p)} />
         <Limb x={132} y={112} segs={[[18, 100], [28, -12]]} w={7.2} p={p} cls={[on("leg-fu nf"), on("leg-fl nf")]} />
         <Limb x={74} y={110} segs={[[18, 70], [20, 60], [14, -50]]} w={8.4} p={p} cls={[on("leg-hu nh"), on("leg-hl nh"), ""]} />
@@ -527,6 +627,7 @@ function Crouch({ cat, v }: { cat: CatDef; v: CatView }) {
       <g transform={bulk(cat, 100)}>
         <Limb x={134} y={142} segs={[[12, 150], [16, -138]]} w={6.2} p={p} far paw={4} />
         <path d="M 60 138 C 60 128 76 122 98 122 C 122 122 140 126 146 134 C 152 142 148 152 136 154 L 84 154 C 68 154 60 148 60 138 Z" fill={p.fur} {...edge(p)} />
+          {cat.wear.coat && <Coat d="M 60 138 C 60 128 76 122 98 122 C 122 122 140 126 146 134 C 152 142 148 152 136 154 L 84 154 C 68 154 60 148 60 138 Z" region={[80, 115, 152, 156]} hem="left"><Pocket x={112} y={138} /></Coat>}
         {p.stripes && <g stroke={p.stripes} strokeWidth={2.4} strokeLinecap="round" fill="none"><path d="M 88 123 C 87.4 128 87.6 132 88.4 136" /><path d="M 104 122.4 C 103.6 127 103.6 131 104.4 135" /><path d="M 118 123.4 C 118 128 118.2 132 119 135.6" /></g>}
         {p.light && <path d="M 132 148 C 140 146 146 142 147 136 C 150 144 146 152 136 154 Z" fill={p.light} />}
         <path d="M 66 154 C 70 158.6 80 160 92 159.6 C 96 159.4 98 157 96 155 Z" fill={p.paw ?? p.fur} {...edge(p)} />

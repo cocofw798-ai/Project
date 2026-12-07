@@ -36,8 +36,10 @@ export type CatDef = {
   blurb: string;
   traits: string[];
   palette: CatPalette;
-  /** Ink and the white cat are slim; Marmalade is a big, solid cat. */
+  /** Ink and the white cat are slim; Marmalade is a big, round cat. */
   build: Build;
+  /** What the cat wears: Ink's wire glasses, Quill's lab coat. */
+  wear: { glasses?: boolean; coat?: boolean };
   /** Base meow pitch in Hz: each cat sounds different. */
   voice: number;
 
@@ -67,40 +69,40 @@ export type CatDef = {
 export const CATS: CatDef[] = [
   {
     id: "black", label: "The black cat", defaultName: "Ink",
-    blurb: "Watchful and composed. Sits with its tail wrapped over its paws, follows everything with its eyes, and gives you a slow blink when you get something right.",
+    blurb: "Watchful and composed, in round wire glasses. Sits with its tail wrapped over its paws, follows everything over the top of its lenses, and gives you a slow blink when you get something right.",
     traits: ["Watchful", "Composed", "Particular"],
     palette: {
       fur: "#2a2730", shade: "#1a1820", edge: "#554e60", light: null, stripes: null,
       eye: "#bccb4c", pupil: "#0e0c11", lid: "#0e0c11", innerEar: "#5c4852", tuft: "#8c8496",
       nose: "#3e3239", bridge: null, muzzle: "#302c36", whisker: "#c4bfcc", whiskerDot: "#8c8496", paw: null, tailTip: null, mask: null,
     },
-    build: "slim", voice: 560,
+    build: "slim", voice: 560, wear: { glasses: true },
     sitTail: "wrap", homePose: "sit", focusPose: "lie", restingEyes: "open", restingEars: "neutral",
     walkSpeed: 44, blink: { every: [3800, 7500], ms: 200, double: 0 }, idleGap: [3500, 7500], earTwitch: [9000, 18000],
   },
   {
     id: "orange", label: "The orange tabby", defaultName: "Marmalade",
-    blurb: "A big, soft orange tabby. Loafs, flops onto its side, kneads when it's happy and naps through most things, but will get up for something worth celebrating.",
+    blurb: "A very large, very round orange tabby with a belly that swings when it walks. Loafs, flops belly-up, kneads when it's happy and naps through most things, but will heave itself up for something worth celebrating.",
     traits: ["Relaxed", "Affectionate", "Mostly horizontal"],
     palette: {
       fur: "#e0913f", shade: "#b56c26", edge: "#9a5519", light: "#f8dcb4", stripes: "#bd6820",
       eye: "#d9a42a", pupil: "#1a1208", lid: "#3d2310", innerEar: "#eaa898", tuft: "#fbe6cc",
       nose: "#d98575", bridge: "#efb37a", muzzle: "#f8dcb4", whisker: "#fffaf0", whiskerDot: "#a0581c", paw: "#f8dcb4", tailTip: null, mask: null,
     },
-    build: "chunky", voice: 470,
+    build: "chunky", voice: 470, wear: {},
     sitTail: "floor", homePose: "lie", focusPose: "curl", restingEyes: "half", restingEars: "droop",
     walkSpeed: 26, blink: { every: [5000, 9500], ms: 320, double: 0 }, idleGap: [5000, 11000], earTwitch: [16000, 32000],
   },
   {
     id: "white", label: "The white cat", defaultName: "Quill",
-    blurb: "Young, odd-eyed and endlessly curious. Stalks moths, wiggles before it pounces, chatters at things it can't reach, and carries its tail high.",
+    blurb: "Young, odd-eyed and endlessly curious, in a lab coat with pens in the pocket. Stalks moths, wiggles before it pounces, chatters at things it can't reach, and carries its tail high.",
     traits: ["Curious", "Playful", "Quick"],
     palette: {
       fur: "#f6f2ea", shade: "#dbd2c4", edge: "#b0a493", light: null, stripes: null,
       eye: "#dfa63a", eyeL: "#7db4dc", pupil: "#15121a", lid: "#4c4450", innerEar: "#efacb3", tuft: "#ffffff",
       nose: "#ec9fa8", bridge: null, muzzle: "#fbf8f3", whisker: "#bfb4a6", whiskerDot: "#c9bfb2", paw: null, tailTip: null, mask: null,
     },
-    build: "slim", voice: 660,
+    build: "slim", voice: 660, wear: { coat: true },
     sitTail: "up", homePose: "sit", focusPose: "sit", restingEyes: "open", restingEars: "forward",
     walkSpeed: 64, blink: { every: [1800, 4200], ms: 110, double: 0.35 }, idleGap: [2200, 5000], earTwitch: [2500, 7000],
   },

@@ -139,6 +139,16 @@ async function watch(a: Actor, ms = r(3000, 5000)) {
   a.set({ look: 0, pupils: "slit" });
 }
 
+/** Where the patch of sun falls on the dashboard floor (as a walking position). */
+const SUNBEAM = 0.6;
+
+/** Ink's habit: a paw comes up and pushes the glasses back up its nose. */
+async function pushGlasses(a: Actor) {
+  if (a.view().pose === "sit") { a.set({ pawUp: true }); await a.wait(260); }
+  a.set({ glasses: a.view().glasses + 1 }); await a.wait(420);
+  a.set({ pawUp: false }); await a.wait(200);
+}
+
 /* ================================================================== */
 /*  Ink — the black cat. Watchful, composed, a little particular.     */
 /* ================================================================== */
@@ -156,6 +166,8 @@ const INK: Personality = {
       [3, (b) => groom(b)],
       [2, async (b) => { await b.goTo("lie"); b.set({ eyes: "half" }); await b.wait(r(5000, 9000)); await slowBlink(b); }],
       [2, async (b) => { b.set({ tail: "flick" }); await b.wait(r(1500, 2500)); }],
+      [3, async (b) => { b.set({ lookY: 1 }); await b.wait(r(900, 1500)); await pushGlasses(b); b.set({ lookY: 0 }); }],
+      [a.canWalk ? 1 : 0, async (b) => { if (await b.walk(SUNBEAM)) { await b.goTo("lie"); b.set({ eyes: "half" }); await b.wait(r(5000, 9000)); await slowBlink(b); } }],
       [1, yawn],
       [1, stretchOut],
       [a.canWalk ? 2 : 0, async (b) => { if (await b.walk()) { await b.wait(300); if (b.chance(0.5)) await groom(b, 3); } }],
@@ -180,6 +192,7 @@ const INK: Personality = {
           await b.goTo("sit");
           b.set({ look: 1, ears: "neutral" }); b.twitch("r"); await b.wait(700);
           b.set({ look: 0 });
+          await pushGlasses(b);
           await groom(b, 2);
         };
       case "greet":
@@ -206,6 +219,8 @@ const INK: Personality = {
       async (b) => { b.twitch("l"); b.set({ pupils: "round", look: 0, ears: "forward" }); await b.wait(1400); b.set({ pupils: "slit", ears: "neutral" }); await slowBlink(b); },
       async (b) => { b.set({ mouth: "open" }); b.sound("meow"); await b.wait(500); b.set({ mouth: "normal" }); await b.wait(400); },
       async (b) => { b.twitch("r"); await b.wait(300); await groom(b, 2); },
+      // Peers at you over the top of its glasses, then pushes them back up.
+      async (b) => { b.set({ lookY: 1, pupils: "round" }); await b.wait(900); b.set({ lookY: 0 }); await pushGlasses(b); b.set({ pupils: "slit" }); },
     ]);
   },
   pet(a) {
@@ -220,6 +235,7 @@ const INK: Personality = {
       await b.wait(1500);
       b.set({ look: 0 }); await b.wait(500);
       b.set({ tail: "flick", ears: "neutral", pupils: "slit" });
+      await pushGlasses(b);
       await groom(b, 2);
     };
   },
@@ -294,7 +310,14 @@ const mar = {
     a.set({ ears: "droop", eyes: "half" });
   },
   async wander(a: Actor) {
-    // Sets off somewhere… and often gives up halfway.
+    // Half the time it's going to the patch of sun, to flop in it and purr.
+    if (a.chance(0.5)) {
+      if (!(await a.walk(SUNBEAM))) return;
+      await mar.flop(a);
+      a.set({ purr: true, eyes: "closed" }); a.sound("purr"); await a.wait(2400); a.set({ purr: false });
+      return;
+    }
+    // Otherwise it sets off somewhere… and often gives up halfway.
     const giveUp = a.chance(0.45);
     const moved = await a.walk(undefined, giveUp ? { stopAt: 0.5 } : undefined);
     if (!moved) return;
@@ -310,7 +333,7 @@ const MARMALADE: Personality = {
     if (pose === "curl") return [[3, async (b) => { await b.wait(r(9000, 16000)); }], [1, mar.stir]];
     if (pose === "sprawl") return [[3 * sleepy, mar.snooze], [2, mar.swat], [2, mar.thump], [1, async (b) => { await b.goTo("lie"); await b.wait(r(3000, 6000)); }]];
     if (pose === "lie") return [[4 * sleepy, mar.snooze], [3, mar.flop], [3, (b) => mar.knead(b)], [2, mar.thump], [2, yawn], [1, async (b) => { await b.goTo("sit"); await b.wait(r(2000, 4000)); }]];
-    return [[4, mar.flop], [3, async (b) => { await b.goTo("lie"); b.set({ eyes: "half" }); await b.wait(r(4000, 8000)); }], [2, (b) => mar.knead(b)], [2, yawn], [1, (b) => groom(b, 3)], [a.canWalk ? 1 : 0, mar.wander], [1, stretchOut]];
+    return [[4, mar.flop], [3, async (b) => { await b.goTo("lie"); b.set({ eyes: "half" }); await b.wait(r(4000, 8000)); }], [2, (b) => mar.knead(b)], [2, yawn], [1, (b) => groom(b, 3)], [a.canWalk ? 2 : 0, mar.wander], [1, stretchOut]];
   },
   react(e, a) {
     const pose = a.before.pose;

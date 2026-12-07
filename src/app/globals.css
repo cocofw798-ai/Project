@@ -332,3 +332,11 @@ body {
 @media (prefers-reduced-motion: reduce) { .feedback-in, .xp-gain { animation: none; } .check-draw { animation: none; stroke-dashoffset: 0; } }
 :root[data-reduced-motion="on"] .feedback-in, :root[data-reduced-motion="on"] .xp-gain { animation: none; }
 :root[data-reduced-motion="on"] .check-draw { animation: none; stroke-dashoffset: 0; }
+
+/* Ink pushes its glasses back up its nose. */
+.cat-glasses { transform-origin: 50% 50%; }
+.cat-glasses.is-nudged { animation: cat-glasses-nudge .5s ease-in-out; }
+@keyframes cat-glasses-nudge { 0%,100% { transform: translateY(0); } 30% { transform: translateY(1.6px); } 60% { transform: translateY(-1px); } }
+/* Marmalade's belly swings as it walks. */
+.cat-belly-swing { transform-origin: 50% 0%; animation: cat-belly-swing calc(var(--gait) / 2) ease-in-out infinite; }
+@keyframes cat-belly-swing { 0%,100% { transform: rotate(-2deg) translateY(0); } 50% { transform: rotate(2deg) translateY(1.2px); } }
