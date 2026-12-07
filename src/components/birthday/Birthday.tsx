@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CatSvg, DEFAULT_VIEW, type CatView } from "@/components/companion/CatSvg";
 import { CAT_BY_ID, catName } from "@/components/companion/cats";
 import { useAnimationAllowed } from "@/components/companion/Companion";
@@ -63,9 +63,13 @@ export function BirthdayHost() {
     return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
   }, [view, close]);
 
+  // Each screen starts at its top: the button to the next one sits at the end of a long page.
+  const scroller = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { scroller.current?.scrollTo(0, 0); }, [view]);
+
   if (view === "closed" || !letter) return null;
   return (
-    <div className="birthday-backdrop fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true" aria-label={LABELS[view]}>
+    <div ref={scroller} className="birthday-backdrop fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true" aria-label={LABELS[view]}>
       <button type="button" onClick={close} className="fixed right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-surface-2" aria-label={view === "invite" ? "Later" : "Close"}>
         <Icon name="x" />
       </button>
