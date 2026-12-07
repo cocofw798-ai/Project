@@ -339,7 +339,7 @@ export const SUBJECTS: Subject[] = [
     id: "optimization", title: "Calculus and Optimisation for ML", level: 2, disciplines: ["ai"], prerequisites: ["linear-algebra-ml"],
     description: "Derivatives, gradients and the optimisation algorithms used to train models.",
     modules: [
-      m("Derivatives and gradients", "Rates of change, partial derivatives and the chain rule."),
+      m("Derivatives and gradients", "Rates of change, partial derivatives and the chain rule.", ["opt-gradients"]),
       m("Gradient descent", "Minimising loss functions step by step."),
       m("Convexity and constraints", "When optimisation is easy and when it is not."),
     ],
@@ -348,7 +348,7 @@ export const SUBJECTS: Subject[] = [
     id: "search-ai", title: "Search and Knowledge Representation", level: 2, disciplines: ["ai"], prerequisites: ["algorithms"],
     description: "Classical AI: state-space search, heuristics, adversarial search, logic-based knowledge representation and planning.",
     modules: [
-      m("Uninformed and informed search", "BFS, DFS, uniform-cost and A* search."),
+      m("Uninformed and informed search", "BFS, DFS, uniform-cost and A* search.", ["sai-astar"]),
       m("Adversarial search", "Minimax and alpha–beta pruning."),
       m("Knowledge representation and reasoning", "Propositional and first-order logic for AI."),
     ],
@@ -369,7 +369,7 @@ export const SUBJECTS: Subject[] = [
     id: "deep-learning", title: "Neural Networks and Deep Learning", level: 3, disciplines: ["ai"], prerequisites: ["machine-learning", "optimization"],
     description: "Neural networks from the perceptron to deep architectures: backpropagation, convolutional and recurrent networks, transformers.",
     modules: [
-      m("Neural network fundamentals", "Neurons, activations and forward propagation."),
+      m("Neural network fundamentals", "Neurons, activations and forward propagation.", ["nn-forward"]),
       m("Backpropagation", "Computing gradients with the chain rule."),
       m("Architectures", "CNNs, RNNs and attention."),
     ],
@@ -377,22 +377,22 @@ export const SUBJECTS: Subject[] = [
   {
     id: "nlp", title: "Natural Language Processing", level: 4, disciplines: ["ai"], prerequisites: ["deep-learning"],
     description: "Representing and modelling text: tokenisation, embeddings, sequence models and language models.",
-    modules: [m("Text representation", "Tokens, n-grams and embeddings."), m("Language models", "From n-grams to transformers.")],
+    modules: [m("Text representation", "Tokens, n-grams and embeddings.", ["nlp-text"]), m("Language models", "From n-grams to transformers.")],
   },
   {
     id: "computer-vision", title: "Computer Vision", level: 4, disciplines: ["ai"], prerequisites: ["deep-learning"],
     description: "Understanding images: filtering, features, convolutional networks, detection and segmentation.",
-    modules: [m("Image fundamentals", "Pixels, filters and convolution."), m("Recognition", "CNN-based classification and detection.")],
+    modules: [m("Image fundamentals", "Pixels, filters and convolution.", ["cv-convolution"]), m("Recognition", "CNN-based classification and detection.")],
   },
   {
     id: "reinforcement-learning", title: "Reinforcement Learning", level: 4, disciplines: ["ai"], prerequisites: ["machine-learning", "probability-statistics"],
     description: "Learning by interaction: Markov decision processes, value functions, Q-learning and policy gradients.",
-    modules: [m("Markov decision processes", "States, actions, rewards and policies."), m("Value-based methods", "Dynamic programming and Q-learning.")],
+    modules: [m("Markov decision processes", "States, actions, rewards and policies.", ["rl-mdp"]), m("Value-based methods", "Dynamic programming and Q-learning.")],
   },
   {
     id: "responsible-ai", title: "Responsible AI", level: 3, disciplines: ["ai", "ds"], prerequisites: ["machine-learning"],
     description: "Fairness, transparency, privacy and accountability in the design and deployment of AI systems.",
-    modules: [m("Bias and fairness", "Sources of bias and fairness criteria."), m("Transparency and accountability", "Explainability and governance.")],
+    modules: [m("Bias and fairness", "Sources of bias and fairness criteria.", ["rai-fairness"]), m("Transparency and accountability", "Explainability and governance.")],
   },
   {
     id: "python-data", title: "Python for Data Science", level: 1, disciplines: ["ds"], prerequisites: ["prog-fund"],
