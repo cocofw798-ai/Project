@@ -344,6 +344,15 @@ body {
 :root[data-mode="dark"] .cat-stage { --sun: #f4b266; --sun-beam: 0.14; }
 :root[data-mode="dark"] .cat-sunpatch { opacity: 0.3; }
 
+/* The play room. */
+.play-window-frame { fill: var(--surface); stroke: var(--border-strong); stroke-width: 2; }
+.play-sky { fill: #cfe6fb; }
+.play-cloud { fill: #ffffff; opacity: .9; }
+.play-window-bar { stroke: var(--border-strong); stroke-width: 3; fill: none; }
+.play-rug { background: color-mix(in oklab, var(--accent) 16%, transparent); }
+:root[data-mode="dark"] .play-sky { fill: #22305a; }
+:root[data-mode="dark"] .play-cloud { fill: #e9ecff; opacity: .25; }
+
 /* ---------- Motion that answers what you did ---------- */
 /* Feedback slides in under the answer; a right answer's check draws itself. */
 .feedback-in { animation: feedback-in 260ms cubic-bezier(.2,.8,.3,1); }

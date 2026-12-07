@@ -2,6 +2,8 @@
 export const en = {
   "nav.dashboard": "Dashboard",
   "nav.trail": "Trail",
+  "nav.play": "Play",
+  "nav.focus": "Focus timer",
   "nav.curriculum": "My Curriculum",
   "nav.explore": "Explore",
   "nav.coding": "Coding Lab",

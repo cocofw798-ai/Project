@@ -13,7 +13,7 @@ function bus<T>() {
 
 export const companionBus = bus<CompanionEvent>();
 
-export type Toast = { id: number; title: string; body?: string; tone?: "success" | "info" | "warn" };
+export type Toast = { id: number; title: string; body?: string; tone?: "success" | "info" | "warn" | "play"; action?: { label: string; href: string } };
 export const toastBus = bus<Toast>();
 let toastId = 0;
 export function toast(t: Omit<Toast, "id">) { toastBus.emit({ ...t, id: ++toastId }); }

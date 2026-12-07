@@ -21,6 +21,8 @@ function mockActor(start: Partial<CatView>, opts: { canWalk?: boolean; minutes?:
     view: () => view,
     walk: async (_to, o) => { if (!opts.canWalk) return false; poses.push("walk"); view = { ...view, pose: o?.stopAt !== undefined ? "walk" : "sit" }; return true; },
     x: () => 0.5,
+    facing: () => 1,
+    face: () => {},
     canWalk: !!opts.canWalk,
     minutes: () => opts.minutes ?? 1,
     twitch: () => {},

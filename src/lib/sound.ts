@@ -19,6 +19,8 @@ import type { Prefs } from "./state-types";
 export type SoundKind =
   | "meow" | "trill" | "chirp" | "chatter" | "purr" | "snore" | "paw" | "sneeze" | "shake"
   | "correct" | "wrong" | "complete" | "tap"
+  /** Play: a treat being eaten, something tossed, a toy unlocked. */
+  | "crunch" | "whoosh" | "unlock"
   /** Older names, kept so saved settings and callers keep working. */
   | "chime" | "success";
 
@@ -261,6 +263,25 @@ export function playSound(kind: SoundKind, prefs: Prefs, opts: { pitch?: number 
     case "shake": shake(e); return;
     case "paw": burst(e, 0, { len: 0.09, freq: 520, gain: 2.4 }); return;
     case "tap": burst(e, 0, { len: 0.025, freq: 2400, type: "bandpass", gain: 0.25 }); return;
+    case "crunch":
+      // Small dry crunches, a little uneven, like a cat working through a treat.
+      for (let i = 0; i < 5; i++) burst(e, i * 0.13 + Math.random() * 0.04, { len: 0.035 + Math.random() * 0.03, freq: 1800 + Math.random() * 1600, type: "bandpass", gain: 0.9 });
+      return;
+    case "whoosh": {
+      const { c, out } = e;
+      const src = c.createBufferSource(); src.buffer = noiseBuffer(c);
+      const f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 0.9;
+      f.frequency.setValueAtTime(500, e.t); f.frequency.exponentialRampToValueAtTime(2200, e.t + 0.22);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, e.t); g.gain.exponentialRampToValueAtTime(0.5, e.t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, e.t + 0.3);
+      src.connect(f).connect(g).connect(out);
+      src.start(e.t, Math.random()); src.stop(e.t + 0.32);
+      return;
+    }
+    case "unlock":
+      [N.G4, N.C5, N.E5, N.G5, N.C6].forEach((f, i) => note(e, f, i * 0.07, { len: i === 4 ? 1.4 : 0.5, gain: 0.32 }));
+      note(e, N.E5 * 2, 0.4, { len: 1.2, gain: 0.12 });
+      return;
     case "correct":
     case "chime":
       note(e, N.E5, 0, { len: 0.5, gain: 0.45 });

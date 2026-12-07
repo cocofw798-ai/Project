@@ -22,6 +22,8 @@ export function defaultState(): AppState {
     notes: {}, projects: {}, labUsage: {},
     codeRuns: { python: 0, javascript: 0, okPython: 0, okJavascript: 0 },
     path: { prefer: [], reviews: [] },
+    play: { treatsEaten: 0, announced: [], plays: {}, lastTreats: [] },
+    timer: { phase: "idle", endsAt: null, pausedLeft: null, focusMin: 25, breakMin: 5, done: 0, minutes: 0, days: {} },
   };
 }
 
@@ -48,5 +50,7 @@ export function migrate(raw: unknown): AppState {
     curriculum: { ...base.curriculum, ...(r.curriculum ?? {}) },
     codeRuns: { ...base.codeRuns, ...(r.codeRuns ?? {}) },
     path: { ...base.path, ...(r.path ?? {}) },
+    play: { ...base.play, ...(r.play ?? {}) },
+    timer: { ...base.timer, ...(r.timer ?? {}) },
   };
 }

@@ -52,6 +52,23 @@ export function selectCat(catId: CatId) { update((d) => { d.companion.catId = ca
 export function renameCat(catId: CatId, name: string) { update((d) => { d.companion.names[catId] = name.trim().slice(0, 30); }); }
 export function markCompanionSeen() { update((d) => { d.companion.lastSeenAt = now(); }); }
 
+/* ---------------- Play ---------------- */
+
+/** A treat was eaten (only ever called when one is left). */
+export function eatTreat() {
+  update((d) => {
+    d.play.treatsEaten += 1;
+    d.play.lastTreats = [...d.play.lastTreats, now()].slice(-6);
+  });
+}
+/** Toys whose unlock has been announced, so each is only announced once. */
+export function markToysAnnounced(ids: string[]) {
+  update((d) => { d.play.announced = [...new Set([...d.play.announced, ...ids])]; });
+}
+export function recordPlay(toy: string) {
+  update((d) => { d.play.plays[toy] = (d.play.plays[toy] ?? 0) + 1; });
+}
+
 /* ---------------- Learning ---------------- */
 
 /** At a fork on the trail: this subject goes next (it moves ahead of others that are equally ready). */
@@ -61,7 +78,7 @@ export function chooseTrail(subjectId: string) {
 
 /** A review session was finished (the exercises themselves are recorded as attempts). */
 export function finishReview() {
-  update((d) => { d.path.reviews = [...d.path.reviews, now()].slice(-200); studied(d); });
+  update((d) => { d.path.reviewsTotal = Math.max(d.path.reviewsTotal ?? 0, d.path.reviews.length) + 1; d.path.reviews = [...d.path.reviews, now()].slice(-200); studied(d); });
 }
 
 export function visitLesson(lessonId: string) {

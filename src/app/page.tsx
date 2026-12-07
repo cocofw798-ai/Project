@@ -2,7 +2,10 @@
 import Link from "next/link";
 import { CompanionStage } from "@/components/companion/Companion";
 import { NextStopCard } from "@/components/path/Trail";
-import { ButtonLink, Card, ProgressBar, StatusBadge, Tag } from "@/components/ui";
+import { ButtonLink, Card, ProgressBar, StatusBadge, Tag, cx } from "@/components/ui";
+import { ToyIcon } from "@/components/play/ToyArt";
+import { catName } from "@/components/companion/cats";
+import { TOYS, nextToy, stopsFinished, treatsLeft, unlockedToys } from "@/lib/toys";
 import { DISCIPLINE_BY_ID, LESSONS, PROJECTS, SUBJECT_BY_ID } from "@/content";
 import { boardSubjects, levelInfo, projectProgress, recommendations, streak, subjectStats, totalXp } from "@/lib/progress";
 import { useAppState } from "@/lib/store";
@@ -18,6 +21,43 @@ function timeAgo(iso: string) {
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
   return `${Math.floor(s / 86400)} d ago`;
+}
+
+/** What the companion has to play with, and what finishing more stops will bring. */
+function ToyBoxCard() {
+  const s = useAppState();
+  const done = stopsFinished(s);
+  const owned = unlockedToys(s, done);
+  const next = nextToy(s, done);
+  const treats = treatsLeft(s, done);
+  const name = catName(s.companion.catId, s.companion.names);
+  return (
+    <Card>
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="h-sub">Toy box</h2>
+        <span className="flex items-center gap-1.5 text-xs text-muted"><ToyIcon id="treats" size={16} /> {treats} {treats === 1 ? "treat" : "treats"}</span>
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Toys you have">
+        {TOYS.map((t) => {
+          const have = owned.includes(t.id);
+          return (
+            <li key={t.id} title={have ? t.name : `${t.name}: unlocks at ${t.unlockAt} stops`}
+              className={cx("grid h-10 w-10 place-items-center rounded-lg bg-surface-2", !have && "opacity-35 grayscale")}>
+              <ToyIcon id={t.id} size={30} />
+              <span className="sr-only">{have ? t.name : `${t.name}, locked`}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {next ? (
+        <div className="mt-3">
+          <p className="text-xs text-muted">{next.remaining} more {next.remaining === 1 ? "stop" : "stops"} on your trail for the {next.toy.name.toLowerCase()}.</p>
+          <ProgressBar value={done / next.toy.unlockAt} className="mt-1.5" label={`${done} of ${next.toy.unlockAt} stops to the ${next.toy.name.toLowerCase()}`} />
+        </div>
+      ) : <p className="mt-3 text-xs text-muted">Every toy is unlocked. Treats keep coming with each stop.</p>}
+      <ButtonLink href="/play" className="mt-4 w-full">Play with {name}</ButtonLink>
+    </Card>
+  );
 }
 
 export default function Dashboard() {
@@ -81,6 +121,8 @@ export default function Dashboard() {
       </div>
 
       <div className="space-y-5">
+        <ToyBoxCard />
+
         {/* Curriculum summary */}
         <Card>
           <h2 className="h-sub">My curriculum</h2>

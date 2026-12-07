@@ -51,10 +51,17 @@ export type BehaviorState = {
   };
   /** True while the cat is being stroked. */
   stroking: boolean;
+  /** How fast the legs are going (1 = an ordinary walk). */
+  gait: number;
+  /** Start a behaviour now, cancelling whatever the cat was doing. */
+  run: (fn: (a: Actor) => Promise<void>) => void;
 };
 
-export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: boolean; stageWidth: number; prefs: Prefs; react?: boolean; initial?: Pose; focus?: boolean }): BehaviorState {
-  const { cat, animate, wander, stageWidth, prefs, react = true, focus = false } = opts;
+/** While a toy is out, the cat keeps coming back to it instead of its usual idle life. */
+export type PlayDriver = { script(): ((a: Actor) => Promise<void>) | null };
+
+export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: boolean; stageWidth: number; prefs: Prefs; react?: boolean; initial?: Pose; focus?: boolean; play?: PlayDriver; /** Narrowest stage (px of travel) the cat will walk on. */ walkMin?: number }): BehaviorState {
+  const { cat, animate, wander, stageWidth, prefs, react = true, focus = false, walkMin = 260 } = opts;
   const initial = opts.initial ?? (focus ? cat.focusPose : cat.homePose);
   const persona = PERSONALITIES[cat.id];
   const [view, setView] = useState<CatView>(() => restingView(cat, initial));
@@ -62,14 +69,18 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
   const [facing, setFacing] = useState<1 | -1>(1);
   const [walking, setWalking] = useState(false);
   const [walkMs, setWalkMs] = useState(0);
+  const [gait, setGait] = useState(1);
+  const playRef = useRef<PlayDriver | undefined>(opts.play);
+  const playOpt = opts.play;
+  useEffect(() => { playRef.current = playOpt; }, [playOpt]);
 
   const viewRef = useRef(view);
   const xRef = useRef(x);
   const prefsRef = useRef(prefs);
-  const envRef = useRef({ wander, stageWidth });
+  const envRef = useRef({ wander, stageWidth, walkMin });
   useEffect(() => { viewRef.current = view; }, [view]);
   useEffect(() => { xRef.current = x; }, [x]);
-  useEffect(() => { prefsRef.current = prefs; envRef.current = { wander, stageWidth }; }, [prefs, wander, stageWidth]);
+  useEffect(() => { prefsRef.current = prefs; envRef.current = { wander, stageWidth, walkMin }; }, [prefs, wander, stageWidth, walkMin]);
 
   const runId = useRef(0);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
@@ -133,19 +144,23 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
       sound: (k) => { if (ok()) playSound(k, prefsRef.current, { pitch: cat.voice }); },
       view: () => viewRef.current,
       x: () => xRef.current,
-      canWalk: envRef.current.wander && envRef.current.stageWidth >= 260,
+      facing: () => facingRef.current,
+      face: (dir) => { guard(); facingRef.current = dir; setFacing(dir); },
+      canWalk: envRef.current.wander && envRef.current.stageWidth >= envRef.current.walkMin,
       walk: async (to, o) => {
         const env = envRef.current;
-        if (!env.wander || env.stageWidth < 260) return false;
-        await a.goTo("sit");
-        await a.goTo("walk");
+        if (!env.wander || env.stageWidth < env.walkMin) return false;
+        const speed = Math.max(0.5, o?.speed ?? 1);
+        if (speed > 1) { if (viewRef.current.pose !== "walk") a.snap("walk"); }
+        else { await a.goTo("sit"); await a.goTo("walk"); }
         const from = xRef.current;
         let target = to ?? rand(0.08, 0.92);
         if (to === undefined && Math.abs(target - from) < 0.25) target = from > 0.5 ? rand(0.08, 0.35) : rand(0.65, 0.92);
         const dest = o?.stopAt !== undefined ? from + (target - from) * o.stopAt : target;
-        const ms = Math.max(600, (Math.abs(dest - from) * env.stageWidth / cat.walkSpeed) * 1000);
+        const ms = Math.max(speed > 1 ? 220 : 600, (Math.abs(dest - from) * env.stageWidth / (cat.walkSpeed * speed)) * 1000);
         const started = Date.now();
-        setFacing(dest > from ? 1 : -1);
+        if (Math.abs(dest - from) > 0.002) setFacing(dest > from ? 1 : -1);
+        setGait(speed);
         setWalkMs(ms);
         setWalking(true);
         setX(dest); xRef.current = dest;
@@ -159,6 +174,7 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
           throw e;
         } finally {
           setWalking(false);
+          setGait(1);
         }
         if (o?.stopAt === undefined) await a.goTo("sit");
         return true;
@@ -188,14 +204,18 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
   const scheduleIdle = useCallback(() => {
     if (!alive.current || !animate) return;
     if (idleTimer.current) clearTimeout(idleTimer.current);
+    const playing = playRef.current?.script();
     idleTimer.current = setTimeout(() => {
       runSeq(async (a) => {
+        // A toy that's out wins over the usual idle life.
+        const toy = playRef.current?.script();
+        if (toy) { await toy(a); return; }
         const script = pick(persona.idle(a));
         if (script) await script(a);
         else await a.wait(2000);
       });
-    }, rand(cat.idleGap[0], cat.idleGap[1]));
-  }, [animate, cat.idleGap, persona, runSeq]);
+    }, playing ? 250 : rand(cat.idleGap[0], cat.idleGap[1]));
+  }, [animate, cat.idleGap, persona, runSeq, playRef]);
   useEffect(() => { scheduleRef.current = scheduleIdle; }, [scheduleIdle]);
 
   /* ---------------- Ambient: blinking and ear twitches, independent of behaviours ---------------- */
@@ -338,5 +358,5 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
   // With animation off the cat holds its resting posture; no state change needed.
   const shown = animate ? view : restingView(cat, initial);
   const sleeping = shown.eyes === "closed" && (shown.pose === "curl" || shown.pose === "sprawl");
-  return { view: shown, x, facing, walking: animate && walking, walkMs, sleeping, interact, touch, stroking };
+  return { view: shown, x, facing, walking: animate && walking, walkMs, sleeping, interact, touch, stroking, gait, run: runSeq };
 }

@@ -364,20 +364,59 @@ await step("search finds lessons", async () => {
   await page.getByRole("link", { name: /Binary search/ }).first().waitFor();
 });
 
+await step("play room: treats get eaten, locked toys show how far away they are", async () => {
+  await page.goto(BASE + "/play");
+  await page.getByRole("heading", { name: /Play with/ }).waitFor();
+  const laser = page.locator('[data-toy="laser"]');
+  const stops = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("pawprint.state")); return s.path.reviews.length; });
+  if (stops < 10) {
+    assert(await laser.isDisabled(), "the laser should be locked this early");
+    await page.getByText("Unlocks at 10 stops").waitFor();
+  }
+  await page.locator('[data-toy="treats"]').click();
+  await page.getByRole("button", { name: "Drop a treat" }).click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("pawprint.state")).play.treatsEaten > 0, null, { timeout: 15000 });
+  await page.screenshot({ path: `${SHOTS}/11-play-treats.png` });
+  await page.getByRole("button", { name: "Put it away" }).click();
+});
+
+await step("focus timer: the block ends, the break starts, a treat is earned", async () => {
+  await page.goto(BASE + "/focus");
+  await page.getByRole("button", { name: "Start focus" }).click();
+  await page.getByRole("link", { name: /^Focus: .* left/ }).waitFor();
+  assert(/Focus/.test(await page.title()), "the tab title should show the time");
+  await page.screenshot({ path: `${SHOTS}/12-focus-running.png` });
+  // Bring the end of the block forward instead of waiting 25 minutes (after the app's own debounced save).
+  await page.waitForTimeout(500);
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem("pawprint.state"));
+    s.timer.endsAt = new Date(Date.now() + 1000).toISOString();
+    localStorage.setItem("pawprint.state", JSON.stringify(s));
+  });
+  await page.reload();
+  await page.getByText(/Focus done: 25 minutes/).waitFor({ timeout: 8000 });
+  await page.getByRole("link", { name: /^Break: .* left/ }).waitFor();
+  const t = await page.evaluate(() => JSON.parse(localStorage.getItem("pawprint.state")).timer);
+  assert(t.done === 1 && t.phase === "break", `timer after the block: ${JSON.stringify(t)}`);
+  await page.getByRole("button", { name: "Skip the break" }).waitFor();
+  await page.screenshot({ path: `${SHOTS}/13-focus-break.png` });
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("pawprint.state")); s.timer.phase = "idle"; s.timer.endsAt = null; localStorage.setItem("pawprint.state", JSON.stringify(s)); });
+});
+
 await step("mobile layout: bottom navigation and lesson", async () => {
   const m = await browser.newContext({ ...devices["iPhone 13"] });
   await m.addInitScript((state) => localStorage.setItem("pawprint.state", state), await page.evaluate(() => localStorage.getItem("pawprint.state")));
   const mp = await m.newPage();
   mp.on("pageerror", (e) => consoleErrors.push(String(e)));
   await mp.goto(BASE + "/");
-  await mp.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Curriculum" }).waitFor();
+  await mp.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Play" }).waitFor();
   await mp.screenshot({ path: `${SHOTS}/09-mobile-dashboard.png` });
   await mp.goto(BASE + "/lessons/ds-stacks-queues");
   await mp.getByRole("button", { name: "push" }).click();
   const overflow = await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   assert(!overflow, "page overflows horizontally on mobile");
   await mp.screenshot({ path: `${SHOTS}/10-mobile-lesson.png` });
-  for (const route of ["/path", "/curriculum", "/explore", "/coding", "/labs/architecture", "/labs/operating-systems", "/labs/networking", "/progress", "/projects", "/settings"]) {
+  for (const route of ["/path", "/curriculum", "/explore", "/coding", "/labs/architecture", "/labs/operating-systems", "/labs/networking", "/progress", "/projects", "/settings", "/play", "/focus"]) {
     await mp.goto(BASE + route);
     await mp.waitForTimeout(400);
     const width = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

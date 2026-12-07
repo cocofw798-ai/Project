@@ -89,7 +89,7 @@ export function dueReviews(s: AppState, now = Date.now(), limit = 6): string[] {
 
 /* ---------------- Stops ---------------- */
 
-function lessonStops(s: AppState, lesson: Lesson): Stop[] {
+export function lessonStops(s: AppState, lesson: Lesson): Stop[] {
   const rec = s.lessons[lesson.id];
   const ex = lessonExercises(lesson);
   const practice = ex.filter((e) => !e.mastery).map((e) => e.exercise.id);

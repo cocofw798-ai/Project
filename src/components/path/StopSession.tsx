@@ -12,6 +12,9 @@ import { finishLesson, finishReview, visitLesson } from "@/lib/actions";
 import { companionBus } from "@/lib/events";
 import { parseStopId, planTrail, stopExercises } from "@/lib/path";
 import { totalXp } from "@/lib/progress";
+import { nextToy, stopsFinished } from "@/lib/toys";
+import { ToyIcon } from "@/components/play/ToyArt";
+import { catName } from "@/components/companion/cats";
 import { getState, useAppState, useHydrated } from "@/lib/store";
 
 const TITLE = { practice: "Practice", checkpoint: "Checkpoint", review: "Review", learn: "Learn" } as const;
@@ -30,6 +33,7 @@ function Session({ id }: { id: string }) {
   // The queue is fixed when the session starts, so solving an exercise doesn't reshuffle it.
   const [queue, setQueue] = useState(() => stopExercises(getState(), id));
   const [startXp] = useState(() => totalXp(getState()));
+  const [startStops] = useState(() => stopsFinished(getState()));
   const [sessionStart] = useState(() => new Date().toISOString());
   const [pos, setPos] = useState(0);
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -68,6 +72,10 @@ function Session({ id }: { id: string }) {
   if (finished) {
     const plan = planTrail(s);
     const gained = totalXp(s) - startXp;
+    const stopsNow = stopsFinished(s);
+    const treats = stopsNow - startStops;
+    const toy = nextToy(s, stopsNow);
+    const pet = catName(s.companion.catId, s.companion.names);
     const nextStop = plan.review && stop.kind !== "review" ? plan.review : plan.current;
     const rec = stop.lessonId ? s.lessons[stop.lessonId] : null;
     const verdict = stop.kind === "checkpoint" ? (rec?.masteredAt ? "Checkpoint passed — lesson mastered." : "Not mastered yet: every checkpoint question needs solving without the worked solution.")
@@ -83,6 +91,12 @@ function Session({ id }: { id: string }) {
           <div className="rounded-xl border border-border bg-surface p-3"><dt className="text-xs text-subtle">XP earned</dt><dd className="font-display text-2xl text-secondary-text"><CountUp value={gained} from={0} prefix="+" ms={900} /></dd></div>
         </dl>
         <p className="mt-3 text-sm text-subtle">Today: {plan.today.done} of {plan.today.goal} stops</p>
+        {treats > 0 && (
+          <p className="pop-in mx-auto mt-3 flex max-w-sm items-center justify-center gap-2 rounded-full bg-surface-2 px-4 py-2 text-sm">
+            <ToyIcon id="treats" size={20} />
+            <span>+{treats} {treats === 1 ? "treat" : "treats"} for {pet}{toy ? `. ${toy.remaining} more ${toy.remaining === 1 ? "stop" : "stops"} to the ${toy.toy.name.toLowerCase()}.` : "."}</span>
+          </p>
+        )}
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <ButtonLink href="/path">Back to the trail</ButtonLink>
           {nextStop && nextStop.id !== id && <ButtonLink href={nextStop.href} variant="primary">Next: {nextStop.title} <Icon name="arrowRight" className="h-4 w-4" /></ButtonLink>}

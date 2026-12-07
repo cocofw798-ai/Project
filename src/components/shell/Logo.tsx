@@ -1,8 +1,13 @@
+"use client";
 import { BRAND } from "@/config/brand";
+import { useTrueColour } from "@/components/common/TrueColour";
 
-export function LogoMark({ className = "h-7 w-7" }: { className?: string }) {
+export function LogoMark({ size = 28 }: { size?: number }) {
+  // Painted in true colours where a phone browser would grey out the paw.
+  const { svgRef, canvas } = useTrueColour(size, size);
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden>
+    <span className="relative inline-block shrink-0 align-middle" style={{ width: size, height: size }}>
+    <svg ref={svgRef} viewBox="0 0 32 32" width={size} height={size} className="block" aria-hidden>
       <rect x="1" y="1" width="30" height="30" rx="9" fill="var(--accent)" />
       <g fill="var(--accent-contrast)">
         <ellipse cx="16" cy="20.5" rx="6.2" ry="5" />
@@ -12,6 +17,8 @@ export function LogoMark({ className = "h-7 w-7" }: { className?: string }) {
         <ellipse cx="23.4" cy="14" rx="2.3" ry="3" transform="rotate(18 23.4 14)" />
       </g>
     </svg>
+    {canvas}
+    </span>
   );
 }
 

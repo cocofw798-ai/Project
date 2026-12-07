@@ -21,8 +21,16 @@ export type Actor = {
   view(): CatView;
   /** The view just before this sequence started (to carry on what the cat was doing). */
   before: CatView;
-  /** Walk to x in 0..1 (random when omitted). Resolves false if wandering is off. */
-  walk(to?: number, opts?: { stopAt?: number }): Promise<boolean>;
+  /**
+   * Walk to x in 0..1 (random when omitted). Resolves false if wandering is off.
+   * `speed` above 1 trots or runs (straight into the stride, legs quicker);
+   * `stopAt` ends partway, still in the walking pose.
+   */
+  walk(to?: number, opts?: { stopAt?: number; speed?: number }): Promise<boolean>;
+  /** Which way the cat faces on screen (1 = right). */
+  facing(): 1 | -1;
+  /** Turn to face a direction without moving. */
+  face(dir: 1 | -1): void;
   x(): number;
   canWalk: boolean;
   /** Minutes since the page was opened: cats get sleepier over a long session. */

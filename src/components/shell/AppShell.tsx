@@ -12,11 +12,14 @@ import { CountUp } from "@/components/ui/CountUp";
 import { Logo, LogoMark } from "./Logo";
 import { Toaster } from "./Toaster";
 import { TutorPanel } from "@/components/tutor/TutorPanel";
+import { formatClock, timeLeft } from "@/lib/timer";
 
 const NAV: { href: string; key: MessageKey; icon: IconName; mobile?: boolean }[] = [
   { href: "/", key: "nav.dashboard", icon: "home", mobile: true },
   { href: "/path", key: "nav.trail", icon: "paw", mobile: true },
-  { href: "/curriculum", key: "nav.curriculum", icon: "board", mobile: true },
+  { href: "/play", key: "nav.play", icon: "yarn", mobile: true },
+  { href: "/focus", key: "nav.focus", icon: "clock" },
+  { href: "/curriculum", key: "nav.curriculum", icon: "board" },
   { href: "/explore", key: "nav.explore", icon: "compass" },
   { href: "/coding", key: "nav.coding", icon: "code" },
   { href: "/labs", key: "nav.labs", icon: "flask" },
@@ -25,6 +28,33 @@ const NAV: { href: string; key: MessageKey; icon: IconName; mobile?: boolean }[]
   { href: "/saved", key: "nav.saved", icon: "bookmark" },
   { href: "/settings", key: "nav.settings", icon: "gear" },
 ];
+
+/** The study timer in the top bar: a way in when idle, the time left when running. */
+function TimerPill() {
+  const s = useAppState();
+  const t = s.timer;
+  const path = usePathname();
+  const running = t.phase !== "idle" && t.pausedLeft == null;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [running]);
+  if (t.phase === "idle") {
+    if (path === "/focus") return null;
+    return <Link href="/focus" className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-surface-2" aria-label="Focus timer" title="Focus timer"><Icon name="clock" /></Link>;
+  }
+  const label = t.phase === "focus" ? "Focus" : "Break";
+  return (
+    <Link href="/focus" aria-label={`${label}: ${formatClock(timeLeft(t, now))} left${t.pausedLeft != null ? ", paused" : ""}. Open the timer.`}
+      className={cx("flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium tabular-nums",
+        t.phase === "focus" ? "border-accent/50 bg-accent-soft text-accent-text" : "border-secondary/50 bg-secondary-soft text-secondary-text")}>
+      <Icon name={t.pausedLeft != null ? "pause" : "clock"} className="h-3.5 w-3.5" />
+      {label} {formatClock(timeLeft(t, now))}
+    </Link>
+  );
+}
 
 function isActive(path: string, href: string) {
   return href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
@@ -135,6 +165,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="hidden flex-1 sm:block sm:max-w-md"><SearchBox /></div>
             <div className="flex-1 sm:hidden" />
             <Link href="/search" className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-surface-2 sm:hidden" aria-label="Search"><Icon name="search" /></Link>
+            <TimerPill />
             {focus && (
               <button onClick={() => updatePrefs({ focusMode: false })} className="rounded-full border border-accent/50 bg-accent-soft px-3 py-1 text-xs font-medium text-accent-text">Exit focus mode</button>
             )}

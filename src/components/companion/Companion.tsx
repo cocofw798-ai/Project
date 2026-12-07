@@ -48,7 +48,7 @@ function Stage() {
     return () => ro.disconnect();
   }, [s.prefs.companion.visible]);
 
-  const b = useCatBehavior({ cat, animate, wander: s.prefs.companion.wander, stageWidth: width - CAT_W, prefs: s.prefs });
+  const b = useCatBehavior({ cat, animate, wander: s.prefs.companion.wander, stageWidth: width - CAT_W, prefs: s.prefs, focus: s.timer.phase === "focus" });
 
   // Greet after a break (12h+), once per visit.
   const greeted = useRef(false);
@@ -109,7 +109,7 @@ function Mini({ size }: { size: number }) {
   const cat = CAT_BY_ID[s.companion.catId];
   const name = catName(cat.id, s.companion.names);
   const animate = useAnimationAllowed();
-  const b = useCatBehavior({ cat, animate, wander: false, stageWidth: 0, prefs: s.prefs, focus: s.prefs.focusMode });
+  const b = useCatBehavior({ cat, animate, wander: false, stageWidth: 0, prefs: s.prefs, focus: s.prefs.focusMode || s.timer.phase === "focus" });
   return (
     <button type="button" {...b.touch} className={`cat-touch block rounded-lg${b.stroking ? " is-stroking" : ""}`} aria-label={`${name}, your companion. Tap the head, body or tail, or hold to stroke.`} title="Tap the head, body or tail · hold to stroke">
       <CatSvg cat={cat} view={b.view} size={size} label={name} />

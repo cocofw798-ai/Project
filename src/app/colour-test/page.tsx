@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CatSvg, DEFAULT_VIEW } from "@/components/companion/CatSvg";
 import { CAT_BY_ID } from "@/components/companion/cats";
-import { browserRecoloursSvg } from "@/components/companion/catPaint";
+import { browserRecoloursSvg } from "@/lib/svgPaint";
 
 /* A diagnostic page: draws the same colours in many different ways so a
    screenshot from a phone shows which ways its browser leaves alone. */

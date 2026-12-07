@@ -91,5 +91,24 @@ export type AppState = {
   labUsage: Record<string, number>;
   codeRuns: { python: number; javascript: number; okPython: number; okJavascript: number };
   /** The learning trail: subjects chosen at forks (front = most recent) and finished review sessions. */
-  path: { prefer: string[]; reviews: string[] };
+  path: { prefer: string[]; reviews: string[]; /** Every review session ever finished (reviews keeps only the last 200). */ reviewsTotal?: number };
+  /** Playing with the companion: treats eaten, toys already announced, play counts. */
+  play: { treatsEaten: number; announced: string[]; plays: Record<string, number>; lastTreats: string[] };
+  /** The study timer: a focus block, then a break. Times are wall-clock, so it keeps going across pages. */
+  timer: FocusTimer;
+};
+
+export type FocusTimer = {
+  phase: "idle" | "focus" | "break";
+  /** When the current phase ends (ISO), or null while paused or idle. */
+  endsAt: string | null;
+  /** Milliseconds left when paused. */
+  pausedLeft: number | null;
+  focusMin: number;
+  breakMin: number;
+  /** Focus blocks finished, ever, and minutes spent in them. */
+  done: number;
+  minutes: number;
+  /** Focus blocks finished per day (YYYY-MM-DD). */
+  days: Record<string, number>;
 };

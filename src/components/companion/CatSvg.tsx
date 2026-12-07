@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useId, type ReactNode } from "react";
 import type { CatDef, CatPalette } from "./cats";
-import { browserRecoloursSvg, createPainter } from "./catPaint";
+import { useTrueColour } from "@/components/common/TrueColour";
 
 /**
  * The cats, drawn as cats: bodies in profile facing right, small heads, big
@@ -713,67 +713,18 @@ function EffectLayer({ effect }: { effect: Effect }) {
   return null;
 }
 
-/** How far the canvas reaches past the drawing's box, as a share of its size (tails and hops overflow). */
-const CANVAS_PAD = 0.3;
+/** Seconds per stride at an ordinary walk (matches --gait in globals.css). */
+const GAIT_S: Record<string, number> = { black: 0.92, orange: 1.3, white: 0.62 };
 
-/**
- * In browsers that recolour drawings (see catPaint.ts), keeps a canvas painted
- * with the SVG's current look, every frame, and hides the SVG once the first
- * frame is up. Everywhere else it does nothing. If painting ever fails, the
- * SVG simply stays visible.
- */
-function useCanvasMirror(svgRef: RefObject<SVGSVGElement | null>, canvasRef: RefObject<HTMLCanvasElement | null>, w: number, h: number, padX: number, padY: number) {
-  const [needed, setNeeded] = useState(false);
-  useEffect(() => {
-    let live = true;
-    browserRecoloursSvg().then((v) => { if (live) setNeeded(v); });
-    return () => { live = false; };
-  }, []);
-  useEffect(() => {
-    const svg = svgRef.current, canvas = canvasRef.current;
-    if (!needed || !svg || !canvas) return;
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
-    // Whole device pixels, so the canvas grid lines up with the drawing's.
-    canvas.width = Math.ceil((w + 2 * padX) * dpr);
-    canvas.height = Math.ceil((h + 2 * padY) * dpr);
-    canvas.style.width = `${canvas.width / dpr}px`;
-    canvas.style.height = `${canvas.height / dpr}px`;
-    const painter = createPainter(svg, canvas, padX, padY, dpr);
-    if (!painter) return;
-    let raf = 0, last = -1e9, onScreen = true, shown = false, cost = 0;
-    const frame = (t: number) => {
-      raf = requestAnimationFrame(frame);
-      // Up to 60 paints a second; 30 on a phone where painting is slow; none off screen.
-      if (!onScreen || t - last < (cost > 5 ? 30 : 15)) return;
-      last = t;
-      try {
-        const start = performance.now();
-        painter.paint();
-        cost = cost * 0.9 + (performance.now() - start) * 0.1;
-        if (!shown) { shown = true; svg.style.opacity = "0"; }
-      } catch {
-        cancelAnimationFrame(raf);
-        svg.style.opacity = "";
-        canvas.style.display = "none";
-      }
-    };
-    const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; }, { rootMargin: "120px" });
-    io.observe(canvas);
-    raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); io.disconnect(); painter.dispose(); svg.style.opacity = ""; };
-  }, [needed, svgRef, canvasRef, w, h, padX, padY]);
-  return needed;
-}
-
-export function CatSvg({ cat, view, walking = false, size = 200, label }: { cat: CatDef; view: CatView; walking?: boolean; size?: number; label?: string }) {
+export function CatSvg({ cat, view, walking = false, size = 200, label, gait = 1 }: { cat: CatDef; view: CatView; walking?: boolean; size?: number; label?: string; /** Leg speed: above 1 trots or runs. */ gait?: number }) {
   const poses: Pose[] = ["sit", "lie", "curl", "stretch", "walk", "sprawl", "crouch"];
-  const svgRef = useRef<SVGSVGElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const h = size * 0.85, padX = Math.round(size * CANVAS_PAD), padY = Math.round(h * CANVAS_PAD);
-  const mirrored = useCanvasMirror(svgRef, canvasRef, size, h, padX, padY);
+  const h = size * 0.85;
+  // Tails and hops reach outside the drawing's box, so the true-colour canvas reaches further.
+  const { svgRef, canvas } = useTrueColour(size, h, 0.3, true);
   return (
     <span className="cat-art relative inline-block">
-    <svg ref={svgRef} viewBox="0 0 200 170" width={size} height={h} className={`cat-svg cat--${cat.id} block overflow-visible`} role="img" aria-label={label ?? cat.label}>
+    <svg ref={svgRef} viewBox="0 0 200 170" width={size} height={h} className={`cat-svg cat--${cat.id} block overflow-visible`} role="img" aria-label={label ?? cat.label}
+      style={gait !== 1 ? ({ "--gait": `${(GAIT_S[cat.id] ?? 1) / gait}s` } as React.CSSProperties) : undefined}>
       <ellipse cx={104} cy={160.5} rx={cat.build === "chunky" ? 62 : 50} ry={3.6} fill="var(--text)" opacity={0.1} />
       <g className={`${view.hop ? "cat-hop" : ""} ${view.purr ? "cat-purr" : ""}`}>
         {poses.map((pose) => (
@@ -790,7 +741,7 @@ export function CatSvg({ cat, view, walking = false, size = 200, label }: { cat:
       </g>
       <EffectLayer effect={view.effect} />
     </svg>
-    {mirrored && <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute" style={{ left: -padX, top: -padY }} />}
+    {canvas}
     </span>
   );
 }
