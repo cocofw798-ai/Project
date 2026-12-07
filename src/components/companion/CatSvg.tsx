@@ -1,43 +1,6 @@
 import { useId, type ReactNode } from "react";
 import type { CatDef, CatPalette } from "./cats";
 
-/*
- * Colour you can trust on any phone.
- *
- * Some phone browsers have a forced "dark mode for websites" that ignores the
- * page's own dark theme and lightens every dark colour in a drawing, which
- * turned Ink grey. So every colour in a cat is stored as a light pastel of
- * itself, c' = A + (1 − A)·c, which such browsers leave alone, and the whole
- * cat is drawn through one colour-matrix filter that maps it back exactly:
- * c = (c' − A) / (1 − A). The filter holds numbers, not colours, so nothing
- * recolours it. In an ordinary browser the result matches the original
- * palette to within a couple of steps out of 255.
- */
-const LIGHT = 0.76;
-const encoded = new Map<string, string>();
-/** A colour's light pastel stand-in (decoded again by the cat's filter). */
-export function E(hex: string): string {
-  let out = encoded.get(hex);
-  if (out) return out;
-  const h = hex.length === 4 ? "#" + [...hex.slice(1)].map((c) => c + c).join("") : hex;
-  const n = parseInt(h.slice(1), 16);
-  out = "#" + [n >> 16 & 255, n >> 8 & 255, n & 255].map((v) => Math.round(255 * (LIGHT + (1 - LIGHT) * v / 255)).toString(16).padStart(2, "0")).join("");
-  encoded.set(hex, out);
-  return out;
-}
-const K = 1 / (1 - LIGHT), B = -LIGHT / (1 - LIGHT);
-const DECODE = `${K} 0 0 0 ${B} 0 ${K} 0 0 ${B} 0 0 ${K} 0 ${B} 0 0 0 1 0`;
-
-const encodedCats = new Map<string, CatDef>();
-function encodeCat(cat: CatDef): CatDef {
-  let c = encodedCats.get(cat.id);
-  if (c && c.palette.fur === E(cat.palette.fur)) return c;
-  const palette = Object.fromEntries(Object.entries(cat.palette).map(([k, v]) => [k, typeof v === "string" ? E(v) : v])) as CatPalette;
-  c = { ...cat, palette };
-  encodedCats.set(cat.id, c);
-  return c;
-}
-
 /**
  * The cats, drawn as cats: bodies in profile facing right, small heads, big
  * wide-set ears, almond eyes with slit pupils, whisker pads, and a tail built
@@ -158,7 +121,7 @@ function Eye({ cx, cy, w, h, slant, color, v, cat }: { cx: number; cy: number; w
       <g className="cat-pupil" style={{ transform: `translate(${v.look * w * 0.32}px, ${v.lookY * h * 0.35}px)` }}>
         <ellipse cx={cx} cy={cy - h * 0.05} rx={1} ry={h * 0.98} fill={cat.palette.pupil} className="cat-pupil-shape" style={{ transform: `scaleX(${pupil})` }} />
       </g>
-      <path d={`M ${cx + side * w * 0.2} ${cy - h * 0.7} q ${side * 0.9} -0.25 1.5 0.4`} stroke={E("#fff")} strokeWidth={0.7} strokeLinecap="round" fill="none" opacity={0.75} />
+      <path d={`M ${cx + side * w * 0.2} ${cy - h * 0.7} q ${side * 0.9} -0.25 1.5 0.4`} stroke="#fff" strokeWidth={0.7} strokeLinecap="round" fill="none" opacity={0.75} />
       <path d={almond} fill="none" stroke={cat.palette.lid} strokeWidth={0.9} />
     </g>
   );
@@ -178,18 +141,18 @@ function Whiskers({ p, side, x0, y0, reach }: { p: CatPalette; side: 1 | -1; x0:
 
 /* ---------------- What they wear ---------------- */
 
-const WIRE = E("#d6b46a");
+const WIRE = "#d6b46a";
 
 /** Ink's round wire glasses, seen from the front. */
 function FrontGlasses({ v, wide }: { v: CatView; wide: number }) {
   const x = 7.4 * wide;
   return (
     <g key={v.glasses} className={`cat-glasses${v.glasses ? " is-nudged" : ""}`} fill="none" stroke={WIRE} strokeWidth={0.85} strokeLinecap="round">
-      <circle cx={-x} cy={-1.3} r={5.5} fill={E("#ffffff")} fillOpacity={0.07} />
-      <circle cx={x} cy={-1.3} r={5.5} fill={E("#ffffff")} fillOpacity={0.07} />
+      <circle cx={-x} cy={-1.3} r={5.5} fill="#ffffff" fillOpacity={0.07} />
+      <circle cx={x} cy={-1.3} r={5.5} fill="#ffffff" fillOpacity={0.07} />
       <path d={`M ${-x + 5.3} -2.2 Q 0 -4.4 ${x - 5.3} -2.2`} />
       <path d={`M ${-x - 5.4} -2 L ${-x - 9.6} -3.6 M ${x + 5.4} -2 L ${x + 9.6} -3.6`} />
-      <path d={`M ${-x - 3.4} -4.4 Q ${-x - 1.6} -5.8 ${-x + 0.4} -5.6 M ${x - 0.4} -5.6 Q ${x + 1.6} -5.8 ${x + 3.4} -4.4`} stroke={E("#ffffff")} strokeOpacity={0.45} strokeWidth={0.6} />
+      <path d={`M ${-x - 3.4} -4.4 Q ${-x - 1.6} -5.8 ${-x + 0.4} -5.6 M ${x - 0.4} -5.6 Q ${x + 1.6} -5.8 ${x + 3.4} -4.4`} stroke="#ffffff" strokeOpacity={0.45} strokeWidth={0.6} />
     </g>
   );
 }
@@ -198,13 +161,13 @@ function FrontGlasses({ v, wide }: { v: CatView; wide: number }) {
 function ProfileGlasses({ v }: { v: CatView }) {
   return (
     <g key={v.glasses} className={`cat-glasses${v.glasses ? " is-nudged" : ""}`} fill="none" stroke={WIRE} strokeWidth={0.85} strokeLinecap="round">
-      <ellipse cx={10} cy={-3.2} rx={3.6} ry={4.4} fill={E("#ffffff")} fillOpacity={0.07} />
+      <ellipse cx={10} cy={-3.2} rx={3.6} ry={4.4} fill="#ffffff" fillOpacity={0.07} />
       <path d="M 6.4 -3.8 L -5 -5.4 M 13.6 -3.6 L 15.4 -3.2" />
     </g>
   );
 }
 
-const COAT = { fill: E("#fdfeff"), shade: E("#e6ecf4"), edge: E("#8696ad"), pen: [E("#3557d6"), E("#e0662b")] };
+const COAT = { fill: "#fdfeff", shade: "#e6ecf4", edge: "#8696ad", pen: ["#3557d6", "#e0662b"] };
 
 /**
  * Quill's lab coat, laid over a body shape: everything inside `region` that is
@@ -247,20 +210,20 @@ function FrontMouth({ v, p }: { v: CatView; p: CatPalette }) {
   if (v.mouth === "yawn") {
     return (
       <g className="cat-yawn">
-        <path d="M -4.6 8.2 C -4.6 15.6 4.6 15.6 4.6 8.2 C 2.6 9.2 -2.6 9.2 -4.6 8.2 Z" fill={E("#4a1f28")} stroke={p.lid} strokeWidth={0.7} />
-        <path d="M -3 12.6 C -1.5 10.8 1.5 10.8 3 12.6 C 1.6 14.2 -1.6 14.2 -3 12.6 Z" fill={E("#e48a98")} />
-        <path d="M -3.6 8.6 L -3 10.6 L -2.4 8.7 Z M 3.6 8.6 L 3 10.6 L 2.4 8.7 Z" fill={E("#fbf8f2")} />
+        <path d="M -4.6 8.2 C -4.6 15.6 4.6 15.6 4.6 8.2 C 2.6 9.2 -2.6 9.2 -4.6 8.2 Z" fill="#4a1f28" stroke={p.lid} strokeWidth={0.7} />
+        <path d="M -3 12.6 C -1.5 10.8 1.5 10.8 3 12.6 C 1.6 14.2 -1.6 14.2 -3 12.6 Z" fill="#e48a98" />
+        <path d="M -3.6 8.6 L -3 10.6 L -2.4 8.7 Z M 3.6 8.6 L 3 10.6 L 2.4 8.7 Z" fill="#fbf8f2" />
       </g>
     );
   }
   if (v.mouth === "open" || v.mouth === "chatter") {
-    return <path className={v.mouth === "chatter" ? "cat-chatter" : undefined} d="M -2.8 8.4 C -2.4 11.6 2.4 11.6 2.8 8.4 C 1 9 -1 9 -2.8 8.4 Z" fill={E("#4a1f28")} stroke={p.lid} strokeWidth={0.6} />;
+    return <path className={v.mouth === "chatter" ? "cat-chatter" : undefined} d="M -2.8 8.4 C -2.4 11.6 2.4 11.6 2.8 8.4 C 1 9 -1 9 -2.8 8.4 Z" fill="#4a1f28" stroke={p.lid} strokeWidth={0.6} />;
   }
   return (
     <g>
       <path d="M 0 7.1 L 0 8.5 M 0 8.5 Q -1.4 10.2 -3.4 9.4 M 0 8.5 Q 1.4 10.2 3.4 9.4" fill="none" stroke={p.lid} strokeWidth={0.75} strokeLinecap="round" opacity={0.8} />
-      {v.mouth === "lick" && <path className="cat-tongue" d="M -1.3 9.4 C -1.3 12.6 1.3 12.6 1.3 9.4 Z" fill={E("#e48a98")} />}
-      {v.mouth === "blep" && <path d="M -1.2 9.2 C -1.4 11.4 -0.6 12.2 0 12.2 C 0.6 12.2 1.4 11.4 1.2 9.2 Z" fill={E("#e48a98")} stroke={E("#c46a7a")} strokeWidth={0.3} />}
+      {v.mouth === "lick" && <path className="cat-tongue" d="M -1.3 9.4 C -1.3 12.6 1.3 12.6 1.3 9.4 Z" fill="#e48a98" />}
+      {v.mouth === "blep" && <path d="M -1.2 9.2 C -1.4 11.4 -0.6 12.2 0 12.2 C 0.6 12.2 1.4 11.4 1.2 9.2 Z" fill="#e48a98" stroke="#c46a7a" strokeWidth={0.3} />}
     </g>
   );
 }
@@ -357,10 +320,10 @@ function ProfileHead({ cat, v }: { cat: CatDef; v: CatView }) {
         {cat.wear.glasses && <ProfileGlasses v={v} />}
         <path d="M 17.2 0.6 C 18.4 0.4 19.4 1 19.4 2 C 19.4 3 18.4 3.4 17.6 3 Z" fill={p.nose} />
         {open
-          ? <path className={v.mouth === "chatter" ? "cat-chatter" : undefined} d={v.mouth === "yawn" ? "M 18 5.2 L 10.4 7.4 L 15.6 12.4 C 17.4 11 18.4 8.4 18 5.2 Z" : "M 17.6 5.6 L 11.6 7.6 L 15.4 9.8 C 16.6 9 17.4 7.6 17.6 5.6 Z"} fill={E("#4a1f28")} />
+          ? <path className={v.mouth === "chatter" ? "cat-chatter" : undefined} d={v.mouth === "yawn" ? "M 18 5.2 L 10.4 7.4 L 15.6 12.4 C 17.4 11 18.4 8.4 18 5.2 Z" : "M 17.6 5.6 L 11.6 7.6 L 15.4 9.8 C 16.6 9 17.4 7.6 17.6 5.6 Z"} fill="#4a1f28" />
           : <path d="M 17.4 5.4 Q 15 7.6 11.8 7.6" fill="none" stroke={p.lid} strokeWidth={0.7} strokeLinecap="round" opacity={0.8} />}
-        {v.mouth === "lick" && <path className="cat-tongue" d="M 17 6 C 19.4 6.2 20 8.2 18.4 8.6 C 17.4 8.8 16.6 7.6 17 6 Z" fill={E("#e48a98")} />}
-        {v.mouth === "blep" && <path d="M 16.6 5.8 C 18.2 5.8 18.8 7.4 18 8 C 17.2 8.4 16.4 7.4 16.6 5.8 Z" fill={E("#e48a98")} />}
+        {v.mouth === "lick" && <path className="cat-tongue" d="M 17 6 C 19.4 6.2 20 8.2 18.4 8.6 C 17.4 8.8 16.6 7.6 17 6 Z" fill="#e48a98" />}
+        {v.mouth === "blep" && <path d="M 16.6 5.8 C 18.2 5.8 18.8 7.4 18 8 C 17.2 8.4 16.4 7.4 16.6 5.8 Z" fill="#e48a98" />}
         <g className="cat-whiskers cat-whiskers-r" stroke={p.whisker} strokeWidth={0.5} strokeLinecap="round" fill="none" opacity={0.85}>
           <path d="M 14 4.6 Q 22 1 32 1.4" /><path d="M 14 5.4 Q 23 4.6 33 6.4" /><path d="M 13.6 6.2 Q 21 8 30 11.6" />
         </g>
@@ -749,17 +712,11 @@ function EffectLayer({ effect }: { effect: Effect }) {
   return null;
 }
 
-export function CatSvg({ cat: plain, view, walking = false, size = 200, label }: { cat: CatDef; view: CatView; walking?: boolean; size?: number; label?: string }) {
+export function CatSvg({ cat, view, walking = false, size = 200, label }: { cat: CatDef; view: CatView; walking?: boolean; size?: number; label?: string }) {
   const poses: Pose[] = ["sit", "lie", "curl", "stretch", "walk", "sprawl", "crouch"];
-  const cat = encodeCat(plain);
-  const decode = "catcol" + useId().replace(/[^a-zA-Z0-9]/g, "");
   return (
-    <svg viewBox="0 0 200 170" width={size} height={size * 0.85} className={`cat-svg cat--${cat.id} overflow-visible`} role="img" aria-label={label ?? plain.label}>
-      <filter id={decode} filterUnits="userSpaceOnUse" x={-60} y={-80} width={320} height={300} colorInterpolationFilters="sRGB">
-        <feColorMatrix type="matrix" values={DECODE} />
-      </filter>
+    <svg viewBox="0 0 200 170" width={size} height={size * 0.85} className={`cat-svg cat--${cat.id} overflow-visible`} role="img" aria-label={label ?? cat.label}>
       <ellipse cx={104} cy={160.5} rx={cat.build === "chunky" ? 62 : 50} ry={3.6} fill="var(--text)" opacity={0.1} />
-      <g filter={`url(#${decode})`}>
       <g className={`${view.hop ? "cat-hop" : ""} ${view.purr ? "cat-purr" : ""}`}>
         {poses.map((pose) => (
           <g key={pose} className={`cat-pose cat-pose-${pose} ${view.pose === pose ? "" : "is-hidden"}`} aria-hidden={view.pose !== pose}>
@@ -772,7 +729,6 @@ export function CatSvg({ cat: plain, view, walking = false, size = 200, label }:
             {pose === "crouch" && <Crouch cat={cat} v={view} />}
           </g>
         ))}
-      </g>
       </g>
       <EffectLayer effect={view.effect} />
     </svg>
