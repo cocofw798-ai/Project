@@ -19,6 +19,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   width: "device-width", initialScale: 1, viewportFit: "cover",
+  // The app has its own light and dark themes. Saying so stops phone browsers
+  // with "dark mode for websites" from inverting the page (and turning Ink grey).
+  colorScheme: "light dark",
   themeColor: [{ media: "(prefers-color-scheme: light)", color: "#eef0f4" }, { media: "(prefers-color-scheme: dark)", color: "#12142a" }],
 };
 

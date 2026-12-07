@@ -24,7 +24,7 @@ const ROUTES: Record<Pose, Partial<Record<Pose, Pose[]>>> = {
 };
 
 /** Fields that belong to one activity and are cleared when the cat changes pose. */
-const TRANSIENT: Partial<CatView> = { pawUp: false, pawTap: false, groom: false, knead: false, wiggle: false, tilt: 0, look: 0, lookY: 0, tail: "idle" };
+const TRANSIENT: Partial<CatView> = { pawUp: false, pawTap: false, groom: false, knead: false, wiggle: false, tilt: 0, look: 0, lookY: 0, tail: "idle", turn: null, peer: false };
 
 export function restingView(cat: CatDef, pose: Pose = cat.homePose): CatView {
   return { ...DEFAULT_VIEW, pose, eyes: pose === "curl" ? "closed" : cat.restingEyes, ears: cat.restingEars };
@@ -46,6 +46,8 @@ export type BehaviorState = {
     onPointerCancel: () => void;
     onClick: (e: React.MouseEvent<HTMLElement>) => void;
     onContextMenu: (e: React.MouseEvent) => void;
+    /** Lets the cat know where it is on screen, so it can look toward your pointer. */
+    ref: (el: HTMLElement | null) => void;
   };
   /** True while the cat is being stroked. */
   stroking: boolean;
@@ -78,6 +80,17 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
   const holding = useRef(false);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [stroking, setStroking] = useState(false);
+  const el = useRef<HTMLElement | null>(null);
+  const facingRef = useRef<1 | -1>(1);
+  useEffect(() => { facingRef.current = facing; }, [facing]);
+  const lastPointer = useRef<{ x: number; y: number; at: number } | null>(null);
+  useEffect(() => {
+    if (!animate) return;
+    const move = (e: PointerEvent) => { lastPointer.current = { x: e.clientX, y: e.clientY, at: Date.now() }; };
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerdown", move, { passive: true });
+    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerdown", move); };
+  }, [animate]);
 
   const later = useCallback((fn: () => void, ms: number) => {
     const id = setTimeout(() => { timers.current.delete(id); fn(); }, ms);
@@ -98,7 +111,7 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
     const guard = () => { if (!ok()) throw CANCEL; };
     const before = viewRef.current;
     // A new activity starts clean: nothing left over from an interrupted one.
-    patch({ effect: null, hop: false, purr: false, pawTap: false, pawUp: false, groom: false, knead: false, wiggle: false, tail: "idle", lookY: 0, look: 0, tilt: 0, pupils: "slit" });
+    patch({ effect: null, hop: false, purr: false, pawTap: false, pawUp: false, groom: false, knead: false, wiggle: false, tail: "idle", lookY: 0, look: 0, tilt: 0, pupils: "slit", turn: null, peer: false });
     const pace = cat.id === "orange" ? 1.3 : cat.id === "white" ? 0.85 : 1;
 
     const a: Actor = {
@@ -156,6 +169,15 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
       chance: (p) => Math.random() < p,
       pokes: () => pokes.current.length,
       held: () => holding.current,
+      pointer: () => {
+        const p = lastPointer.current, box = el.current?.getBoundingClientRect();
+        if (!p || !box || !box.width || Date.now() - p.at > 4000) return null;
+        // The head is in the upper middle of the drawing.
+        const hx = box.left + box.width * 0.56, hy = box.top + box.height * 0.35;
+        const reach = Math.max(160, box.width * 1.4);
+        const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+        return { dx: clamp(((p.x - hx) / reach) * facingRef.current), dy: clamp((p.y - hy) / reach), near: Math.hypot(p.x - hx, p.y - hy) < box.width * 0.7 };
+      },
     };
 
     fn(a)
@@ -234,6 +256,18 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
     };
   }, [animate, focus, cat.homePose, cat.restingEyes, persona, runSeq, scheduleIdle]);
 
+  /* ---------------- Coming back to the tab: the cat notices you ---------------- */
+  useEffect(() => {
+    if (!animate || focus) return;
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (hiddenAt && Date.now() - hiddenAt > 15000) setTimeout(() => runSeq(persona.notice), 500);
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [animate, focus, persona, runSeq]);
+
   /* ---------------- Reactions to learning events ---------------- */
   useEffect(() => {
     if (!react) return;
@@ -298,6 +332,7 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
     // Pointer taps are handled above; this is the keyboard (Enter / Space) path.
     onClick: (e) => { if (e.detail === 0) interact("body"); },
     onContextMenu: (e) => e.preventDefault(),
+    ref: (node) => { el.current = node; },
   };
 
   // With animation off the cat holds its resting posture; no state change needed.

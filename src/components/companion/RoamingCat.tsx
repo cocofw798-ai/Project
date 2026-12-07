@@ -144,7 +144,7 @@ export function RoamingCat({ catId, displayName, exerciseId = null, checkpoint =
     const speed = id === "orange" ? 150 : id === "white" ? 260 : 220;
     const ms = leap ? Math.min(900, 380 + dist * 0.6) : Math.max(300, (dist / speed) * 1000);
     if (leap) { patch({ pose: "stretch", ears: "forward", eyes: "wide", tail: "up" }); await step.wait(260); }
-    patch({ pose: "walk", ears: "forward", eyes: "open", tail: "idle" });
+    patch({ pose: "walk", ears: "forward", eyes: "open", tail: "idle", turn: null, look: 0, mouth: "normal" });
     setWalking(!leap);
     moving.current = true;
     const top = Math.min(from.y, target.y) - (leap ? Math.min(140, 50 + Math.abs(dx) * 0.15) : 0);
@@ -210,10 +210,19 @@ export function RoamingCat({ catId, displayName, exerciseId = null, checkpoint =
         while (Date.now() - t0 < stay) {
           await step.wait(1800 + Math.random() * 1800);
           const r = Math.random();
-          if (r < 0.3) { patch({ eyes: "blink" }); await step.wait(160); patch({ eyes: lazy ? "half" : "open" }); }
-          else if (r < 0.5) patch({ look: (Math.floor(Math.random() * 3) - 1) as -1 | 0 | 1 });
+          const away = (Math.random() < 0.5 ? -1 : 1) as -1 | 1;
+          if (r < 0.2) { patch({ eyes: "blink" }); await step.wait(160); patch({ eyes: lazy ? "half" : "open" }); }
+          // Looks up at you working, holds it a moment, then looks politely away.
+          else if (r < 0.4) {
+            patch({ turn: 0, look: 0, ears: "forward", pupils: "round" }); await step.wait(1400 + Math.random() * 1000);
+            patch({ eyes: "half" }); await step.wait(500); patch({ eyes: lazy ? "half" : "open" });
+            patch({ turn: away * (Math.random() < 0.5 ? 1 : 0.5), look: away, pupils: "slit", ears: "neutral" }); await step.wait(1600);
+            patch({ turn: null, look: 0 });
+          }
+          else if (r < 0.52) { patch({ turn: away * 0.5, look: away }); await step.wait(900 + Math.random() * 900); patch({ turn: null, look: 0 }); }
           else if (r < 0.6 && !lazy) { patch({ mouth: "lick", pawUp: true }); await step.wait(900); patch({ mouth: "normal", pawUp: false }); }
-          else if (r < 0.7) { patch({ tail: "flick" }); await step.wait(700); patch({ tail: "idle" }); }
+          else if (r < 0.66 && lazy) { patch({ mouth: "blep" }); await step.wait(2500); patch({ mouth: "normal" }); }
+          else if (r < 0.74) { patch({ tail: "flick" }); await step.wait(700); patch({ tail: "idle" }); }
         }
         if (!animate) return;
       }
@@ -323,9 +332,9 @@ export function RoamingCat({ catId, displayName, exerciseId = null, checkpoint =
       ex.current.shownAt = Date.now();
       run(async (step) => {
         // An ear flicks back and the cat looks away, then washes as if nothing happened.
-        patch({ ears: "back", look: 1, tail: "flick" });
-        await step.wait(700);
-        patch({ look: 0, groom: true, ears: "neutral" });
+        patch({ ears: "back", look: 1, turn: 1, tail: "flick" });
+        await step.wait(800);
+        patch({ look: 0, turn: null, groom: true, ears: "neutral" });
         await step.wait(1300);
         patch({ groom: false, tail: "idle" });
         await step.wait(800);

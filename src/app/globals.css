@@ -186,6 +186,23 @@ body {
 .cat-pupil-shape { transform-origin: 50% 50%; transition: transform 600ms ease-in-out; }
 .cat--white .cat-pupil { transition-duration: 160ms; }
 
+/* Head turns: the face slides across the skull (nearer features further), and
+   front and side drawings cross-fade as it swings past three-quarters. */
+.cat-par { transition: transform 420ms cubic-bezier(.4,.1,.3,1); }
+.cat-par, .cat-eye-turn { transform-origin: 50% 50%; }
+.cat-eye-turn { transition: transform 420ms cubic-bezier(.4,.1,.3,1); }
+.cat-face-front, .cat-face-side { transform-origin: 50% 60%; transition: opacity 200ms ease, transform 320ms cubic-bezier(.4,.1,.3,1); }
+.cat-face-front.is-off { opacity: 0; transform: scaleX(.8); }
+.cat-face-side.is-off { opacity: 0; transform: scaleX(.75); }
+.cat--orange :is(.cat-par, .cat-eye-turn) { transition-duration: 640ms; }
+.cat--white :is(.cat-par, .cat-eye-turn) { transition-duration: 260ms; }
+/* Leaning in for a closer look. */
+.cat-peer { transform-origin: 50% 100%; transition: transform 520ms cubic-bezier(.4,.1,.3,1); }
+.cat-peer.is-peering { transform: translateY(1.5px) scale(1.16); }
+/* A quick shake of the head: ears flap, then still. */
+.cat-shake { transform-origin: 50% 70%; animation: cat-shake .5s ease-in-out; }
+@keyframes cat-shake { 15% { transform: rotate(-14deg); } 35% { transform: rotate(12deg); } 55% { transform: rotate(-9deg); } 75% { transform: rotate(5deg); } }
+
 /* Head */
 .cat-head { transform-origin: 50% 80%; transition: transform 480ms cubic-bezier(.4,.1,.3,1); }
 .cat--orange .cat-head { transition-duration: 760ms; }
@@ -311,6 +328,10 @@ body {
 .seq-arrow:hover .seq-hit { stroke: var(--accent-soft); }
 
 .font-display { font-variation-settings: "CASL" 1, "CRSV" 1, "MONO" 0; }
+
+/* Restated inside a media query too: some phone browsers only skip their
+   forced "dark mode for websites" when they see one. */
+@media (prefers-color-scheme: dark) { :root[data-mode="dark"] { color-scheme: dark; } }
 
 /* The dashboard floor and its patch of sun. */
 .cat-floor { fill: var(--surface-2); }

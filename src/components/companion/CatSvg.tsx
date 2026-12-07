@@ -13,7 +13,7 @@ export type Pose = "sit" | "lie" | "curl" | "stretch" | "walk" | "sprawl" | "cro
 export type Eyes = "open" | "blink" | "half" | "closed" | "wide";
 /** Pupil width: narrow in bright calm, round when interested, wide when about to pounce. */
 export type Pupils = "slit" | "round" | "wide";
-export type Mouth = "normal" | "yawn" | "lick" | "open" | "chatter";
+export type Mouth = "normal" | "yawn" | "lick" | "open" | "chatter" | "blep";
 /** Something in the air the cat is watching: a dust mote or a moth. */
 export type Effect = null | "mote" | "moth";
 export type Ears = "neutral" | "forward" | "back" | "droop";
@@ -24,8 +24,18 @@ export type CatView = {
   eyes: Eyes;
   pupils: Pupils;
   look: -1 | 0 | 1;
-  /** 1 = looking down (at a paw, the floor). */
-  lookY: 0 | 1;
+  /** 1 = looking down (at a paw, the floor); -1 = looking up (a bird, a sound). */
+  lookY: -1 | 0 | 1;
+  /**
+   * Which way the head points: 0 = straight at you, ±0.5 = a three-quarter
+   * turn, ±1 = full profile (positive is screen right). null = the pose's
+   * natural head: facing you when sitting or lying, side-on when walking.
+   */
+  turn: number | null;
+  /** Leans in toward you for a closer look. */
+  peer: boolean;
+  /** Each increment plays one quick head shake (ears flapping). */
+  shake: number;
   mouth: Mouth;
   tilt: number;
   /** A front paw raised: reaching, patting, testing something. */
@@ -53,7 +63,7 @@ export type CatView = {
 
 export const DEFAULT_VIEW: CatView = {
   pose: "sit", eyes: "open", pupils: "slit", look: 0, lookY: 0, mouth: "normal", tilt: 0, pawUp: false, pawTap: false, groom: false, knead: false, wiggle: false,
-  effect: null, hop: false, purr: false, ears: "neutral", earTwitch: null, tail: "idle", nod: 0, glasses: 0,
+  effect: null, hop: false, purr: false, ears: "neutral", earTwitch: null, tail: "idle", nod: 0, glasses: 0, turn: null, peer: false, shake: 0,
 };
 
 export type Build = "slim" | "chunky";
@@ -213,30 +223,42 @@ function FrontMouth({ v, p }: { v: CatView; p: CatPalette }) {
     <g>
       <path d="M 0 7.1 L 0 8.5 M 0 8.5 Q -1.4 10.2 -3.4 9.4 M 0 8.5 Q 1.4 10.2 3.4 9.4" fill="none" stroke={p.lid} strokeWidth={0.75} strokeLinecap="round" opacity={0.8} />
       {v.mouth === "lick" && <path className="cat-tongue" d="M -1.3 9.4 C -1.3 12.6 1.3 12.6 1.3 9.4 Z" fill="#e48a98" />}
+      {v.mouth === "blep" && <path d="M -1.2 9.2 C -1.4 11.4 -0.6 12.2 0 12.2 C 0.6 12.2 1.4 11.4 1.2 9.2 Z" fill="#e48a98" stroke="#c46a7a" strokeWidth={0.3} />}
     </g>
   );
 }
 
-/** A face turned toward you. */
-function FrontHead({ cat, v, still }: { cat: CatDef; v: CatView; still?: boolean }) {
+/** Shift one layer of the face sideways as the head turns (nearer features move further: parallax). */
+const par = (x: number, extra = "") => ({ transform: `translateX(${x.toFixed(2)}px)${extra}` });
+
+/**
+ * A face turned toward you. `yaw` (−0.5…0.5) turns it three-quarters to one
+ * side: the muzzle swings furthest, the eyes less, the ears least, and the eye
+ * on the far side narrows.
+ */
+function FrontHead({ cat, v, still, yaw = 0 }: { cat: CatDef; v: CatView; still?: boolean; yaw?: number }) {
   const p = cat.palette;
   const wide = cat.build === "chunky" ? 1.2 : 1;
   const tw = v.earTwitch;
   const look = still ? 0 : v.look;
+  const far = (side: -1 | 1) => (Math.sign(yaw) === side ? 1 - Math.abs(yaw) * 0.7 : 1);
   const ear = (side: "l" | "r") => {
     const f = side === "l" ? (d: string) => d : mirror;
     const twitch = tw?.side === side ? tw.n : undefined;
     return (
-      <g key={twitch} className={`cat-ear cat-ear-${side}${twitch !== undefined ? " is-twitching" : ""}`}>
-        <path d={f(FRONT.ear)} fill={p.fur} {...edge(p)} />
-        <path d={f(FRONT.innerEar)} fill={p.innerEar} />
-        <path d={f(FRONT.tufts)} stroke={p.tuft} strokeWidth={0.6} strokeLinecap="round" fill="none" opacity={0.8} />
+      <g className="cat-par" style={par(yaw * 2, ` scaleX(${far(side === "l" ? -1 : 1)})`)}>
+        <g key={twitch} className={`cat-ear cat-ear-${side}${twitch !== undefined ? " is-twitching" : ""}`}>
+          <path d={f(FRONT.ear)} fill={p.fur} {...edge(p)} />
+          <path d={f(FRONT.innerEar)} fill={p.innerEar} />
+          <path d={f(FRONT.tufts)} stroke={p.tuft} strokeWidth={0.6} strokeLinecap="round" fill="none" opacity={0.8} />
+        </g>
       </g>
     );
   };
   const vv = still ? { ...v, look: 0 as const, lookY: 0 as const } : v;
+  const ly = still ? 0 : v.lookY;
   return (
-    <g className={`cat-head ears-${v.ears}`} style={{ transform: `rotate(${still ? 0 : v.tilt}deg) translate(${look * 1.4}px, ${(still ? 0 : v.lookY) * 1.6}px)` }}>
+    <g className={`cat-head ears-${v.ears}`} style={{ transform: `rotate(${still ? 0 : v.tilt}deg) translate(${look * 1.4}px, ${ly * 1.6}px)` }}>
       <g key={v.nod} className={v.nod ? "cat-nod" : undefined}>
         {ear("l")}{ear("r")}
         <g transform={`scale(${wide} 1)`}>
@@ -244,26 +266,34 @@ function FrontHead({ cat, v, still }: { cat: CatDef; v: CatView; still?: boolean
           {p.mask && <path d="M 0 -13.4 C 4 -13.4 7 -12 8.4 -9.8 C 6 -7.6 3 -6 0 -4 C -3 -6 -6 -7.6 -8.4 -9.8 C -7 -12 -4 -13.4 0 -13.4 Z" fill={p.mask} opacity={0.55} />}
         </g>
         {p.stripes && (
-          <g stroke={p.stripes} strokeWidth={1.3} strokeLinecap="round" fill="none" opacity={0.9}>
+          <g className="cat-par" style={par(yaw * 4)} stroke={p.stripes} strokeWidth={1.3} strokeLinecap="round" fill="none" opacity={0.9}>
             <path d="M -4.4 -12.8 Q -3.6 -9.6 -2.2 -7.6" /><path d="M 0 -13.4 L 0 -8.2" /><path d="M 4.4 -12.8 Q 3.6 -9.6 2.2 -7.6" />
             <path d={`M ${-17.4 * wide} 1.4 Q ${-14.6 * wide} 1.8 ${-12.6 * wide} 3.4`} /><path d={`M ${17.4 * wide} 1.4 Q ${14.6 * wide} 1.8 ${12.6 * wide} 3.4`} />
             <path d={`M ${-12 * wide} -2.6 Q ${-10.4 * wide} -2.2 ${-9.4 * wide} -1.2`} /><path d={`M ${12 * wide} -2.6 Q ${10.4 * wide} -2.2 ${9.4 * wide} -1.2`} />
           </g>
         )}
-        {/* muzzle: two whisker pads and a small chin */}
-        <g fill={p.muzzle ?? p.fur}>
-          <ellipse cx={-2.9} cy={8.4} rx={3.3} ry={2.5} /><ellipse cx={2.9} cy={8.4} rx={3.3} ry={2.5} /><ellipse cx={0} cy={11.4} rx={2.4} ry={1.6} />
+        <g className="cat-par" style={par(yaw * 7)}>
+          <g className="cat-eye-turn" style={{ transform: `scaleX(${far(-1)})` }}>
+            <Eye cx={-7.4 * wide} cy={-1.4} w={4.6} h={3.2} slant={2.2} color={p.eyeL ?? p.eye} v={vv} cat={cat} />
+          </g>
+          <g className="cat-eye-turn" style={{ transform: `scaleX(${far(1)})` }}>
+            <Eye cx={7.4 * wide} cy={-1.4} w={4.6} h={3.2} slant={2.2} color={p.eye} v={vv} cat={cat} />
+          </g>
+          {cat.wear.glasses && <FrontGlasses v={v} wide={wide} />}
         </g>
-        <g fill={p.whiskerDot} opacity={0.55}><circle cx={-3.6} cy={7.6} r={0.35} /><circle cx={-4.8} cy={8.4} r={0.35} /><circle cx={-3.4} cy={9.2} r={0.35} /><circle cx={3.6} cy={7.6} r={0.35} /><circle cx={4.8} cy={8.4} r={0.35} /><circle cx={3.4} cy={9.2} r={0.35} /></g>
-        <Eye cx={-7.4 * wide} cy={-1.4} w={4.6} h={3.2} slant={2.2} color={p.eyeL ?? p.eye} v={vv} cat={cat} />
-        <Eye cx={7.4 * wide} cy={-1.4} w={4.6} h={3.2} slant={2.2} color={p.eye} v={vv} cat={cat} />
-        {cat.wear.glasses && <FrontGlasses v={v} wide={wide} />}
-        {/* nose bridge and nose leather */}
-        <path d="M -1.3 1.2 C -1.1 3 -1.6 3.8 -2.4 4.3 L 2.4 4.3 C 1.6 3.8 1.1 3 1.3 1.2" fill={p.bridge ?? p.fur} opacity={0.6} />
-        <path className={v.effect || v.lookY ? "cat-sniff" : undefined} d="M -2.5 4.1 C -1 3.7 1 3.7 2.5 4.1 C 2.8 4.3 2.7 4.8 2.3 5.2 L 0.5 7 C 0.2 7.3 -0.2 7.3 -0.5 7 L -2.3 5.2 C -2.7 4.8 -2.8 4.3 -2.5 4.1 Z" fill={p.nose} />
-        <FrontMouth v={v} p={p} />
-        <Whiskers p={p} side={-1} x0={-5.4} y0={8.4} reach={22 * wide} />
-        <Whiskers p={p} side={1} x0={5.4} y0={8.4} reach={22 * wide} />
+        <g className="cat-par" style={par(yaw * 10)}>
+          {/* muzzle: two whisker pads and a small chin */}
+          <g fill={p.muzzle ?? p.fur}>
+            <ellipse cx={-2.9} cy={8.4} rx={3.3} ry={2.5} /><ellipse cx={2.9} cy={8.4} rx={3.3} ry={2.5} /><ellipse cx={0} cy={11.4} rx={2.4} ry={1.6} />
+          </g>
+          <g fill={p.whiskerDot} opacity={0.55}><circle cx={-3.6} cy={7.6} r={0.35} /><circle cx={-4.8} cy={8.4} r={0.35} /><circle cx={-3.4} cy={9.2} r={0.35} /><circle cx={3.6} cy={7.6} r={0.35} /><circle cx={4.8} cy={8.4} r={0.35} /><circle cx={3.4} cy={9.2} r={0.35} /></g>
+          {/* nose bridge and nose leather */}
+          <path d="M -1.3 1.2 C -1.1 3 -1.6 3.8 -2.4 4.3 L 2.4 4.3 C 1.6 3.8 1.1 3 1.3 1.2" fill={p.bridge ?? p.fur} opacity={0.6} />
+          <path className={v.effect || v.lookY ? "cat-sniff" : undefined} d="M -2.5 4.1 C -1 3.7 1 3.7 2.5 4.1 C 2.8 4.3 2.7 4.8 2.3 5.2 L 0.5 7 C 0.2 7.3 -0.2 7.3 -0.5 7 L -2.3 5.2 C -2.7 4.8 -2.8 4.3 -2.5 4.1 Z" fill={p.nose} />
+          <FrontMouth v={v} p={p} />
+          <Whiskers p={p} side={-1} x0={-5.4} y0={8.4} reach={22 * wide * (yaw < 0 ? 1 - Math.abs(yaw) * 0.6 : 1)} />
+          <Whiskers p={p} side={1} x0={5.4} y0={8.4} reach={22 * wide * (yaw > 0 ? 1 - Math.abs(yaw) * 0.6 : 1)} />
+        </g>
       </g>
     </g>
   );
@@ -275,7 +305,7 @@ function ProfileHead({ cat, v }: { cat: CatDef; v: CatView }) {
   const tw = v.earTwitch;
   const open = v.mouth === "open" || v.mouth === "chatter" || v.mouth === "yawn";
   return (
-    <g className={`cat-head cat-head-profile ears-${v.ears}`} style={{ transform: `rotate(${v.tilt}deg) translateY(${v.lookY * 2}px)` }}>
+    <g className={`cat-head cat-head-profile ears-${v.ears}`} style={{ transform: `rotate(${v.tilt + v.lookY * 9}deg) translateY(${v.lookY * 1.4}px)` }}>
       <g key={v.nod} className={v.nod ? "cat-nod" : undefined}>
         <g className="cat-ear cat-ear-r"><path d={PROFILE.farEar} fill={p.shade} {...edge(p)} /></g>
         <g key={tw?.n} className={`cat-ear cat-ear-l${tw ? " is-twitching" : ""}`}>
@@ -293,6 +323,7 @@ function ProfileHead({ cat, v }: { cat: CatDef; v: CatView }) {
           ? <path className={v.mouth === "chatter" ? "cat-chatter" : undefined} d={v.mouth === "yawn" ? "M 18 5.2 L 10.4 7.4 L 15.6 12.4 C 17.4 11 18.4 8.4 18 5.2 Z" : "M 17.6 5.6 L 11.6 7.6 L 15.4 9.8 C 16.6 9 17.4 7.6 17.6 5.6 Z"} fill="#4a1f28" />
           : <path d="M 17.4 5.4 Q 15 7.6 11.8 7.6" fill="none" stroke={p.lid} strokeWidth={0.7} strokeLinecap="round" opacity={0.8} />}
         {v.mouth === "lick" && <path className="cat-tongue" d="M 17 6 C 19.4 6.2 20 8.2 18.4 8.6 C 17.4 8.8 16.6 7.6 17 6 Z" fill="#e48a98" />}
+        {v.mouth === "blep" && <path d="M 16.6 5.8 C 18.2 5.8 18.8 7.4 18 8 C 17.2 8.4 16.4 7.4 16.6 5.8 Z" fill="#e48a98" />}
         <g className="cat-whiskers cat-whiskers-r" stroke={p.whisker} strokeWidth={0.5} strokeLinecap="round" fill="none" opacity={0.85}>
           <path d="M 14 4.6 Q 22 1 32 1.4" /><path d="M 14 5.4 Q 23 4.6 33 6.4" /><path d="M 13.6 6.2 Q 21 8 30 11.6" />
         </g>
@@ -301,11 +332,35 @@ function ProfileHead({ cat, v }: { cat: CatDef; v: CatView }) {
   );
 }
 
+/**
+ * A head that can turn: toward you (front view, or three-quarters either way)
+ * or away into profile on either side. Front and profile drawings cross-fade
+ * as the head swings past three-quarters.
+ */
 function PlacedHead({ cat, v, pose, still }: { cat: CatDef; v: CatView; pose: Pose; still?: boolean }) {
   const [x, y, sc, rot] = HEAD_POS[cat.build][pose];
+  const natural = FACING_YOU[pose] ? 0 : 1;
+  const turn = still ? natural : Math.max(-1, Math.min(1, v.turn ?? natural));
+  const side = Math.abs(turn) > 0.75;
+  const yaw = side ? Math.sign(turn) * 0.5 : turn;
+  // A profile head points the way it's turned; ProfileHead is drawn looking right.
+  const mirrorSide = turn < 0;
   return (
     <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${sc})`}>
-      {FACING_YOU[pose] ? <FrontHead cat={cat} v={v} still={still} /> : <ProfileHead cat={cat} v={v} />}
+      <g className={`cat-peer${v.peer && !still ? " is-peering" : ""}`}>
+        <g key={v.shake} className={v.shake ? "cat-shake" : undefined}>
+          <g className={`cat-face-front${side ? " is-off" : ""}`}>
+            <FrontHead cat={cat} v={v} still={still} yaw={yaw} />
+          </g>
+          {!still && (
+            <g className={`cat-face-side${side ? "" : " is-off"}`}>
+              <g transform={`translate(0 1) scale(${mirrorSide ? -1.12 : 1.12} 1.12)`}>
+                <ProfileHead cat={cat} v={v} />
+              </g>
+            </g>
+          )}
+        </g>
+      </g>
     </g>
   );
 }
@@ -493,7 +548,7 @@ function Sit({ cat, v }: { cat: CatDef; v: CatView }) {
         )}
       </g>
       {front && <Tail shape={TAILS.wrap} cat={cat} v={v} />}
-      <PlacedHead cat={cat} v={grooming ? { ...v, tilt: -10, lookY: 1, mouth: "lick", eyes: v.eyes === "open" ? "half" : v.eyes } : v} pose="sit" />
+      <PlacedHead cat={cat} v={grooming ? { ...v, turn: 0, peer: false, tilt: -10, lookY: 1, mouth: "lick", eyes: v.eyes === "open" ? "half" : v.eyes } : v} pose="sit" />
     </g>
   );
 }

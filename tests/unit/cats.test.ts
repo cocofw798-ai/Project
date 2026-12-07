@@ -5,7 +5,8 @@ import { PERSONALITIES, type Actor } from "@/components/companion/personalities"
 import type { CompanionEvent } from "@/lib/events";
 
 /** An actor whose waits resolve instantly; records every view it passes through. */
-function mockActor(start: Partial<CatView>, opts: { canWalk?: boolean; minutes?: number; maxWaits?: number; holdFor?: number } = {}) {
+type Pointer = ReturnType<Actor["pointer"]>;
+function mockActor(start: Partial<CatView>, opts: { canWalk?: boolean; minutes?: number; maxWaits?: number; holdFor?: number; pointer?: Pointer } = {}) {
   let view: CatView = { ...DEFAULT_VIEW, ...start };
   const poses: Pose[] = [view.pose];
   let waits = 0;
@@ -28,6 +29,7 @@ function mockActor(start: Partial<CatView>, opts: { canWalk?: boolean; minutes?:
     pokes: () => 0,
     // Held for a few checks, then released.
     held: () => ++holds <= (opts.holdFor ?? 0),
+    pointer: () => opts.pointer ?? null,
   };
   return { a, get view() { return view; }, poses, get waits() { return waits; } };
 }
@@ -41,18 +43,27 @@ describe("cat personalities", () => {
 
     it(`${cat.defaultName}: every idle behaviour in every pose runs to completion and tidies up`, async () => {
       for (const pose of POSES) {
-        for (const minutes of [1, 40]) {
-          const options = persona.idle(mockActor({ pose }, { canWalk: true, minutes }).a);
+        for (const minutes of [1, 40]) for (const pointer of [null, { dx: 0.4, dy: -0.5, near: true }]) {
+          const options = persona.idle(mockActor({ pose }, { canWalk: true, minutes, pointer }).a);
           expect(options.length).toBeGreaterThan(0);
           for (const [, script] of options) {
-            const m = mockActor({ pose }, { canWalk: true, minutes });
+            const m = mockActor({ pose }, { canWalk: true, minutes, pointer });
             await script(m.a);
-            // Grooming, kneading, wiggling and things in the air belong to one activity; none may linger.
-            const left = (["groom", "knead", "wiggle", "purr", "hop"] as const).filter((k) => m.view[k]);
+            // Grooming, kneading, wiggling, leaning in and things in the air belong to one activity; none may linger.
+            const left = (["groom", "knead", "wiggle", "purr", "hop", "peer"] as const).filter((k) => m.view[k]);
             expect(left, `${cat.id} still ${left.join(", ")} (from ${pose})`).toEqual([]);
             expect(m.view.effect).toBeNull();
+            expect(["normal", "lick"]).toContain(m.view.mouth);
           }
         }
+      }
+    });
+
+    it(`${cat.defaultName}: notices you coming back, awake or asleep`, async () => {
+      for (const pose of POSES) for (const eyes of ["open", "closed"] as const) {
+        const m = mockActor({ pose, eyes });
+        await persona.notice(m.a);
+        expect(m.view.peer).toBe(false);
       }
     });
 
@@ -97,6 +108,31 @@ describe("cat personalities", () => {
       const m = mockActor({ pose: "sit" }, { holdFor: 20 });
       await PERSONALITIES[id].stroke(m.a);
       expect(m.view.pose).toBe("sit");
+    }
+  });
+
+  it("every cat sometimes turns to look straight at you, and away again", async () => {
+    for (const cat of CATS) {
+      const options = PERSONALITIES[cat.id].idle(mockActor({ pose: "sit" }).a);
+      let atYou = false, away = false;
+      for (const [, script] of options) {
+        const m = mockActor({ pose: "sit" });
+        const orig = m.a.set;
+        m.a.set = (p) => { orig(p); if (p.turn === 0 && m.view.look === 0) atYou = true; if (typeof p.turn === "number" && Math.abs(p.turn) === 1) away = true; };
+        await script(m.a);
+      }
+      expect(atYou, `${cat.id} never looks at you`).toBe(true);
+      expect(away, `${cat.id} never looks away`).toBe(true);
+    }
+  });
+
+  it("with a pointer about, every cat can follow it with its head", async () => {
+    for (const cat of CATS) {
+      const pointer = { dx: -0.6, dy: 0, near: false };
+      const options = PERSONALITIES[cat.id].idle(mockActor({ pose: "sit" }, { pointer }).a);
+      const without = PERSONALITIES[cat.id].idle(mockActor({ pose: "sit" }).a);
+      const live = (o: typeof options) => o.filter(([w]) => w > 0).length;
+      expect(live(options), cat.id).toBeGreaterThan(live(without));
     }
   });
 

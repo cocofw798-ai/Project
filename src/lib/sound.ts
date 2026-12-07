@@ -17,12 +17,12 @@ import type { Prefs } from "./state-types";
  * rules), and nothing plays in focus mode.
  */
 export type SoundKind =
-  | "meow" | "trill" | "chirp" | "chatter" | "purr" | "snore" | "paw"
+  | "meow" | "trill" | "chirp" | "chatter" | "purr" | "snore" | "paw" | "sneeze" | "shake"
   | "correct" | "wrong" | "complete" | "tap"
   /** Older names, kept so saved settings and callers keep working. */
   | "chime" | "success";
 
-const CAT: SoundKind[] = ["meow", "trill", "chirp", "chatter"];
+const CAT: SoundKind[] = ["meow", "trill", "chirp", "chatter", "sneeze"];
 
 let ctx: AudioContext | null = null;
 let unlocked = false;
@@ -191,6 +191,27 @@ function snore(e: Env) {
   src.start(t, Math.random()); src.stop(t + 1.55); wh.start(t + 1.5); wh.stop(t + 2.15);
 }
 
+/** A small cat sneeze: a quick breath in, then a sharp "pff-tch". */
+function sneeze(e: Env) {
+  const { c, t, out } = e;
+  const src = c.createBufferSource(); src.buffer = noiseBuffer(c);
+  const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 1.4;
+  bp.frequency.setValueAtTime(900, t); bp.frequency.linearRampToValueAtTime(1800, t + 0.2);
+  const env = c.createGain();
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(0.18, t + 0.16);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+  src.connect(bp).connect(env).connect(out);
+  src.start(t, Math.random()); src.stop(t + 0.26);
+  burst(e, 0.3, { len: 0.03, freq: 700, gain: 1.4 });
+  burst(e, 0.31, { len: 0.09, freq: 2600, type: "highpass", gain: 0.9 });
+}
+
+/** Ears flapping in a head shake: a few soft, quick flutters. */
+function shake(e: Env) {
+  for (let i = 0; i < 4; i++) burst(e, i * 0.065, { len: 0.05, freq: 900 - i * 120, gain: 0.7 - i * 0.12 });
+}
+
 // Pentatonic notes (Hz) used by the answer sounds.
 const N = { G4: 392, A4: 440, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5 };
 
@@ -236,6 +257,8 @@ export function playSound(kind: SoundKind, prefs: Prefs, opts: { pitch?: number 
       return;
     case "purr": purr(e, base); return;
     case "snore": snore(e); return;
+    case "sneeze": sneeze(e); return;
+    case "shake": shake(e); return;
     case "paw": burst(e, 0, { len: 0.09, freq: 520, gain: 2.4 }); return;
     case "tap": burst(e, 0, { len: 0.025, freq: 2400, type: "bandpass", gain: 0.25 }); return;
     case "correct":
