@@ -9,16 +9,21 @@ import type { Actor } from "@/components/companion/personalities";
 import { useCatBehavior, type PlayDriver } from "@/components/companion/useCatBehavior";
 import { BoxBackArt, BoxFrontArt, FeatherArt, LaserDotArt, MouseArt, ToyIcon, TreatArt, YarnArt } from "@/components/play/ToyArt";
 import { Button, Card, PageHeader, ProgressBar, cx } from "@/components/ui";
-import { eatTreat, recordPlay } from "@/lib/actions";
+import { eatTreat, openPresent, recordPlay } from "@/lib/actions";
 import { playSound, unlockAudio } from "@/lib/sound";
 import { useAppState } from "@/lib/store";
-import { TOYS, TOY_BY_ID, nextToy, stopsFinished, treatsLeft, type ToyId } from "@/lib/toys";
+import { CAKE_TOY, TOYS, TOY_BY_ID, nextToy, stopsFinished, treatsLeft, type ToyId } from "@/lib/toys";
+import { Confetti } from "@/components/birthday/Birthday";
+import { Cake, CakeSlice, PresentArt } from "@/components/birthday/CakeArt";
+import { useBirthday } from "@/components/birthday/useBirthday";
 
 /** Pixels from the bottom of the room to the floor line where paws and toys rest. */
 const FLOOR = 20;
 const FEATHER = 30; // feather width; it is 1.5× as tall
 const BALL = 30;
 const TREAT = 22;
+const SLICE = 30;
+const PRESENT = 76;
 const MOUSE = 34;
 const DOT = 22;
 /** Catnip works again a few minutes after it wore off (kept for the visit). */
@@ -43,6 +48,12 @@ function Playground() {
   const animate = useAnimationAllowed();
   const done = stopsFinished(s);
   const jar = treatsLeft(s, done);
+  // Her birthday present: on her device only, from the birthday on.
+  const { keepsakes } = useBirthday();
+  const presentWaiting = keepsakes && !s.birthday.presentOpenedAt;
+  const hasCake = keepsakes && !!s.birthday.presentOpenedAt;
+  const [unwrapping, setUnwrapping] = useState(false);
+  const cakeEaten = useRef<number[]>([]);
 
   /* ---------------- Room size ---------------- */
   const roomRef = useRef<HTMLDivElement>(null);
@@ -82,11 +93,14 @@ function Playground() {
       const t = toys.current;
       if (!t.treats.some((x) => x.id === id)) return false;
       t.treats = t.treats.filter((x) => x.id !== id);
-      eatTreat();
+      // Cake is a present: it never comes out of the treat jar.
+      if (t.kind === "cake") cakeEaten.current.push(Date.now()); else eatTreat();
       bump();
       return true;
     },
-    full: () => sRef.current.play.lastTreats.filter((at) => Date.now() - Date.parse(at) < 20 * 60_000).length >= 4,
+    full: () => toys.current.kind === "cake"
+      ? cakeEaten.current.filter((at) => Date.now() - at < 20 * 60_000).length >= 4
+      : sRef.current.play.lastTreats.filter((at) => Date.now() - Date.parse(at) < 20 * 60_000).length >= 4,
     putTreatsBack: () => { toys.current.treats = []; bump(); },
     bat: (dir, strength) => {
       const b = toys.current.ball;
@@ -148,7 +162,7 @@ function Playground() {
     setSinkState(0);
     bump();
     if (animate) runRef.current(settle);
-  }, [animate, bump]);
+  }, [animate, bump, setAuto]);
 
   const choose = (id: ToyId) => {
     unlockAudio();
@@ -178,12 +192,27 @@ function Playground() {
     runRef.current(fn && toyWantsCat(t) ? fn : settle);
   };
 
+  /** The present: the lid comes off, the cake rises out, and it's hers to share with the cat. */
+  const unwrap = () => {
+    if (unwrapping) return;
+    unlockAudio();
+    playSound("unlock", s.prefs);
+    setUnwrapping(true);
+    window.setTimeout(() => {
+      openPresent();
+      setUnwrapping(false);
+      choose("cake");
+      playSound("trill", s.prefs);
+      setNote(`A birthday cake! Chocolate, strawberry, vanilla and everything else (sorry I couldn't choose). Tap the floor to give ${name} a slice.`);
+    }, animate ? 1900 : 0);
+  };
+
   /* ---------------- Actions on the floor ---------------- */
-  const onFloor = shown.treats.length;
+  const onFloor = kind === "cake" ? 0 : shown.treats.length;
   const canDrop = jar - onFloor > 0;
   const treatId = useRef(0);
   const dropTreat = (x: number) => {
-    if (!canDrop) { setNote(`No treats left in the jar. You earn one for every stop on your trail and every focus session you finish.`); return; }
+    if (kind !== "cake" && !canDrop) { setNote(`No treats left in the jar. You earn one for every stop on your trail and every focus session you finish.`); return; }
     toys.current.treats.push({ id: ++treatId.current, x: clamp(x, TREAT, geo.current.W - TREAT), y: 70, vy: 0 });
     playSound("tap", s.prefs);
     bump();
@@ -213,7 +242,7 @@ function Playground() {
     const g = geo.current;
     const catCenter = catLeft + catW / 2;
     const x = catCenter < g.W / 2 ? rand(g.W * 0.6, g.W * 0.9) : rand(g.W * 0.1, g.W * 0.4);
-    if (kind === "treats") dropTreat(x);
+    if (kind === "treats" || kind === "cake") dropTreat(x);
     else if (kind === "box") placeBox(x);
     else if (kind === "mouse") tossMouse(x);
     else if (kind === "yarn") rollBall(x);
@@ -230,7 +259,7 @@ function Playground() {
     if ((e.target as Element).closest(".cat-touch, [data-box-front]")) return;
     unlockAudio();
     const { x, h } = local(e);
-    if (kind === "treats") dropTreat(x);
+    if (kind === "treats" || kind === "cake") dropTreat(x);
     else if (kind === "box") placeBox(x);
     else if (kind === "mouse") tossMouse(x);
     else if (kind === "yarn") {
@@ -407,9 +436,19 @@ function Playground() {
               )}
 
               {/* Toys on the floor */}
+              {kind === "cake" && <span className="pointer-events-none absolute z-[1]" style={{ left: 10, bottom: FLOOR - 6 }}><Cake width={catW * 0.62} animate={false} candles={false} /></span>}
               {shown.treats.map((id) => (
-                <span key={id} data-el={`treat-${id}`} className="pointer-events-none absolute left-0 z-[4]" style={{ bottom: FLOOR - 3 }}><TreatArt size={TREAT} /></span>
+                <span key={id} data-el={`treat-${id}`} className="pointer-events-none absolute left-0 z-[4]" style={{ bottom: FLOOR - 3 }}>{kind === "cake" ? <CakeSlice size={SLICE} /> : <TreatArt size={TREAT} />}</span>
               ))}
+              {(presentWaiting || unwrapping) && !kind && (
+                <button type="button" onClick={unwrap} disabled={unwrapping} aria-label="A birthday present. Tap to unwrap it."
+                  className={cx("present absolute z-[3] rounded-xl", !unwrapping && animate && "is-waiting")} style={{ right: "9%", bottom: FLOOR - 6 }}>
+                  {unwrapping && <span className="present-cake pointer-events-none absolute left-1/2 -translate-x-1/2" style={{ bottom: PRESENT * 0.42 }}><Cake width={PRESENT * 1.15} animate={false} candles={false} /></span>}
+                  <PresentArt size={PRESENT} open={unwrapping} />
+                  {!unwrapping && <span className="present-tag pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.7rem] font-semibold">For you</span>}
+                </button>
+              )}
+              {unwrapping && animate && <Confetti />}
               {shown.mouse && <span data-el="mouse" className="pointer-events-none absolute left-0 z-[4]" style={{ bottom: FLOOR - 4 }}><MouseArt size={MOUSE} /></span>}
               {kind === "yarn" && <span data-el="ball" className="pointer-events-none absolute left-0 z-[4]" style={{ bottom: FLOOR - 5 }}><YarnArt size={BALL} /></span>}
               {kind === "feather" && (
@@ -428,7 +467,7 @@ function Playground() {
 
             {/* On a phone the shelf is far below: the toys you have sit right under the room. */}
             <div className="flex gap-1.5 overflow-x-auto border-t border-border px-3 py-2 lg:hidden" role="group" aria-label="Your toys">
-              {TOYS.filter((toy) => done >= toy.unlockAt).map((toy) => (
+              {[...(hasCake ? [CAKE_TOY] : []), ...TOYS.filter((toy) => done >= toy.unlockAt)].map((toy) => (
                 <button key={toy.id} type="button" data-chip={toy.id} aria-pressed={kind === toy.id} onClick={() => choose(toy.id)}
                   className={cx("flex shrink-0 items-center gap-1.5 rounded-full border py-1 pl-1 pr-3 text-xs font-medium transition-colors",
                     kind === toy.id ? "border-accent bg-accent-soft" : "border-border bg-surface")}>
@@ -442,12 +481,15 @@ function Playground() {
             {/* What to do, and what the cat is up to */}
             <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
               <p className="mr-auto min-w-0 flex-1 basis-56 text-sm text-muted" aria-live="polite">
-                {note || (kind ? (mousePointer && TOY_BY_ID[kind].howToMouse) || TOY_BY_ID[kind].howTo : `Pick a toy below, or call ${name} over. Tap ${name}'s head, body or tail; hold to stroke.`)}
+                {note || (kind ? (mousePointer && TOY_BY_ID[kind].howToMouse) || TOY_BY_ID[kind].howTo
+                  : presentWaiting ? `There's a present in the room for you. Tap it to unwrap it.`
+                  : `Pick a toy below, or call ${name} over. Tap ${name}'s head, body or tail; hold to stroke.`)}
               </p>
               {(kind === "laser" || kind === "feather") && (
                 <Button className="h-8 px-3 text-xs" aria-pressed={auto} onClick={() => setAuto((v) => !v)}>{auto ? "Stop" : "Move it for me"}</Button>
               )}
               {kind === "treats" && <Button className="h-8 px-3 text-xs" onClick={actAnywhere} disabled={!canDrop}>Drop a treat</Button>}
+              {kind === "cake" && <Button className="h-8 px-3 text-xs" onClick={actAnywhere}>Give {name} a slice</Button>}
               {kind === "box" && <Button className="h-8 px-3 text-xs" onClick={actAnywhere}>Move the box</Button>}
               {kind === "mouse" && <Button className="h-8 px-3 text-xs" onClick={actAnywhere}>Toss the mouse</Button>}
               {kind === "yarn" && <Button className="h-8 px-3 text-xs" onClick={actAnywhere}>Roll the ball</Button>}
@@ -468,7 +510,7 @@ function Playground() {
         <aside aria-label="Toys">
           <h2 className="h-sub mb-3">Toy box</h2>
           <ul className="grid grid-cols-2 gap-2 lg:grid-cols-1">
-            {TOYS.map((toy) => {
+            {[...(hasCake ? [CAKE_TOY] : []), ...TOYS].map((toy) => {
               const open = done >= toy.unlockAt;
               const fresh = open && toy.unlockAt > 0 && !s.play.plays[toy.id];
               const active = kind === toy.id;

@@ -64,7 +64,7 @@ function ToyBoxCard() {
 
 export default function Dashboard() {
   const s = useAppState();
-  const { hat } = useBirthday();
+  const { hat, keepsakes, preview, letter } = useBirthday();
   const field = s.profile.primaryField ? DISCIPLINE_BY_ID[s.profile.primaryField] : null;
   const recs = recommendations(s, 4);
   const xp = totalXp(s);
@@ -88,10 +88,12 @@ export default function Dashboard() {
               <p className="mt-1 text-sm text-muted">
                 {completed === 0 ? "Pick up wherever you like — every subject is open to explore." : `${completed} lesson${completed === 1 ? "" : "s"} completed · ${mastered} mastered`}
               </p>
-              {hat && s.birthday.openedAt && (
-                <button type="button" onClick={() => birthdayBus.emit()} className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-sm hover:border-border-strong">
-                  <span aria-hidden>💌</span>Read your letter again
-                </button>
+              {keepsakes && (s.birthday.openedAt || preview) && (
+                <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="From your birthday">
+                  <button type="button" onClick={() => birthdayBus.emit("letter")} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-sm hover:border-border-strong"><span aria-hidden>💌</span>Your letter</button>
+                  {!!letter?.reasons?.length && <button type="button" onClick={() => birthdayBus.emit("reasons")} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-sm hover:border-border-strong"><span aria-hidden>💗</span>Why I love you</button>}
+                  <button type="button" onClick={() => birthdayBus.emit("coupon")} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-sm hover:border-border-strong"><span aria-hidden>🎟️</span>You pick tonight</button>
+                </div>
               )}
             </div>
             <dl className="flex gap-5 text-sm">

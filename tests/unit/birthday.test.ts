@@ -64,7 +64,7 @@ describe("birthday", () => {
     const l = await openSealed(SEALED_LETTER, key);
     // A fingerprint of the exact letter, so its words never appear in the repository.
     const digest = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(l)))).toString("hex");
-    expect(digest).toBe("85de013013b8b2d80037867b8a7a41da259bdfbbd65124b8a6d074249ccd4d3c");
+    expect(digest).toBe("e3daf60cab9ff7ad46eb6d6a5ecd79e7204a8f05cc5e3ff63725cc47ce79065b");
   });
 
   it("no plain letter text is anywhere in the app's source", () => {

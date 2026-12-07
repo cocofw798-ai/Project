@@ -77,6 +77,12 @@ export function envelopeWaiting(s: AppState, now = new Date(), preview = false, 
   return t >= from && t < until;
 }
 
+/** The keepsakes (letter, reasons, coupon) can be opened any time from midnight on the birthday, forever, on her device. */
+export function keepsakesOpen(now = new Date(), preview = false, hers = isHerDevice()): boolean {
+  if (!hers) return false;
+  return preview || now.getTime() >= torontoMidnight(BIRTHDAY.year, BIRTHDAY.month, BIRTHDAY.day);
+}
+
 /** The party hat comes out on the birthday itself, every year. */
 export function hatDay(now = new Date(), preview = false, hers = isHerDevice()): boolean {
   if (!hers) return false;

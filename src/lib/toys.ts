@@ -7,7 +7,7 @@ import type { AppState } from "./state-types";
  * (reading a lesson, its practice, its checkpoint, a review), so playing is
  * something studying earns. Nothing here is ever taken away again.
  */
-export type ToyId = "treats" | "feather" | "yarn" | "laser" | "box" | "mouse";
+export type ToyId = "treats" | "feather" | "yarn" | "laser" | "box" | "mouse" | "cake";
 
 export type Toy = {
   id: ToyId;
@@ -30,7 +30,9 @@ export const TOYS: Toy[] = [
   { id: "box", name: "Cardboard box", unlockAt: 16, blurb: "If it fits, it sits.", howTo: "Tap the floor to put the box down. Tap the box once your cat is in it." },
   { id: "mouse", name: "Catnip mouse", unlockAt: 24, blurb: "Stuffed with catnip. Expect silliness.", howTo: "Tap the floor to toss the mouse. Catnip wears off for a while after." },
 ];
-export const TOY_BY_ID = Object.fromEntries(TOYS.map((t) => [t.id, t])) as Record<ToyId, Toy>;
+/** Not earned by studying: a birthday present, unwrapped in the play room (on her device only). */
+export const CAKE_TOY: Toy = { id: "cake", name: "Birthday cake", unlockAt: 0, blurb: "Every flavour at once. There's always more.", howTo: "Tap the floor to put down a slice. There's plenty." };
+export const TOY_BY_ID = Object.fromEntries([...TOYS, CAKE_TOY].map((t) => [t.id, t])) as Record<ToyId, Toy>;
 
 /** Treats you start with, before finishing anything. */
 export const STARTER_TREATS = 3;

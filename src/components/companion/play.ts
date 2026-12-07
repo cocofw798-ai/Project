@@ -351,7 +351,7 @@ function treats(c: PlayCtx) {
       a.face((-a.facing()) as 1 | -1);
       a.set({ ears: "neutral" });
       c.putTreatsBack();
-      c.say(`${c.name} sniffs it and turns away: full for now. The treat goes back in the jar.`);
+      c.say(c.toy().kind === "cake" ? `${c.name} sniffs the slice and lies down: far too full of cake. Maybe later.` : `${c.name} sniffs it and turns away: full for now. The treat goes back in the jar.`);
       await groom(a, 1800);
       return;
     }
@@ -491,7 +491,7 @@ export function toyScript(kind: ToyId, c: PlayCtx): (a: Actor) => Promise<void> 
     case "laser": return laser(c);
     case "feather": return feather(c);
     case "yarn": return yarn(c);
-    case "treats": return treats(c);
+    case "treats": case "cake": return treats(c);
     case "box": return box(c);
     case "mouse": return mouse(c);
   }
@@ -501,7 +501,7 @@ export function toyScript(kind: ToyId, c: PlayCtx): (a: Actor) => Promise<void> 
 export function toyWantsCat(t: ToyState): boolean {
   switch (t.kind) {
     case "laser": case "feather": case "yarn": return true;
-    case "treats": return t.treats.some((x) => x.y <= 0.5);
+    case "treats": case "cake": return t.treats.some((x) => x.y <= 0.5);
     case "box": return t.box.placed;
     case "mouse": return t.mouse.placed;
     default: return false;

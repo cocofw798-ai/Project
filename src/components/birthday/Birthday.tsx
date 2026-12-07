@@ -7,11 +7,14 @@ import { Icon, cx } from "@/components/ui";
 import { markLetterOpened } from "@/lib/actions";
 import type { Letter as LetterText } from "@/lib/letter-lock";
 import { useBirthday } from "./useBirthday";
-import { birthdayBus, companionBus } from "@/lib/events";
+import { birthdayBus, companionBus, type Keepsake } from "@/lib/events";
+import { Coupon, ReasonsNote } from "./Keepsakes";
+import { CANDLES, Cake } from "./CakeArt";
 import { playSound, unlockAudio } from "@/lib/sound";
 import { useAppState, useHydrated } from "@/lib/store";
 
 const DISMISSED = "pawprint.birthdayLater";
+const LABELS = { invite: "A birthday surprise", letter: "Your birthday letter", wish: "Make a wish", reasons: "Why I love you", coupon: "Your coupon" } as const;
 
 /**
  * On the birthday, the cat turns up with an envelope in its mouth. Tapping it
@@ -21,7 +24,7 @@ export function BirthdayHost() {
   const s = useAppState();
   const hydrated = useHydrated();
   const { preview, waiting, letter } = useBirthday();
-  const [view, setView] = useState<"closed" | "invite" | "letter" | "wish">("closed");
+  const [view, setView] = useState<"closed" | "invite" | Keepsake>("closed");
   const asked = useRef(false);
 
   // Offer it once per visit, as soon as there is a cat to bring it.
@@ -36,7 +39,7 @@ export function BirthdayHost() {
     }
   }, [hydrated, s.profile.onboarded, waiting]);
 
-  useEffect(() => birthdayBus.on(() => setView("letter")), []);
+  useEffect(() => birthdayBus.on((k) => setView(k || "letter")), []);
 
   // Opening it (not merely seeing it) is what counts.
   useEffect(() => {
@@ -46,7 +49,7 @@ export function BirthdayHost() {
   const close = useCallback(() => {
     if (view === "invite") { try { sessionStorage.setItem(DISMISSED, "1"); } catch { /* private mode */ } }
     // After the letter, the companion on the page carries on celebrating.
-    if (view === "letter" || view === "wish") window.setTimeout(() => companionBus.emit("celebrate"), 450);
+    if (view !== "invite") window.setTimeout(() => companionBus.emit("celebrate"), 450);
     setView("closed");
   }, [view]);
 
@@ -62,12 +65,14 @@ export function BirthdayHost() {
 
   if (view === "closed" || !letter) return null;
   return (
-    <div className="birthday-backdrop fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true" aria-label={view === "invite" ? "A birthday surprise" : view === "wish" ? "Make a wish" : "Your birthday letter"}>
-      <button type="button" onClick={close} className="fixed right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-surface-2" aria-label={view === "invite" ? "Later" : view === "wish" ? "Close" : "Close the letter"}>
+    <div className="birthday-backdrop fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true" aria-label={LABELS[view]}>
+      <button type="button" onClick={close} className="fixed right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-surface-2" aria-label={view === "invite" ? "Later" : "Close"}>
         <Icon name="x" />
       </button>
       {view === "invite" ? <Invite name={letter.name} onOpen={() => setView("letter")} onLater={close} />
-        : view === "wish" ? <Wish name={letter.name} onClose={close} />
+        : view === "wish" ? <Wish name={letter.name} onClose={close} onOpen={setView} hasReasons={!!letter.reasons?.length} />
+        : view === "reasons" ? <ReasonsNote reasons={letter.reasons ?? []} onClose={close} />
+        : view === "coupon" ? <Coupon onClose={close} />
         : <Letter letter={letter} onClose={close} onWish={() => setView("wish")} />}
     </div>
   );
@@ -201,7 +206,7 @@ function OpenEnvelope() {
 const COLOURS = ["#f0628f", "#ffd166", "#5bc0eb", "#9bc53d", "#c77dff", "#ff8c42"];
 
 /** A single burst of paper confetti. */
-function Confetti() {
+export function Confetti() {
   const [pieces] = useState(() =>
     Array.from({ length: 70 }, (_, i) => ({
       left: Math.random() * 100,
@@ -236,7 +241,6 @@ function Confetti() {
 
 /* ---------------- Make a wish ---------------- */
 
-const CANDLES = [70, 90, 110, 130, 150]; // x of each candle in the cake's 220-wide drawing
 const CAKE_W = 280;
 
 /**
@@ -244,7 +248,7 @@ const CAKE_W = 280;
  * microphone) or taps each flame. Once they're all out, the cat cheers.
  * Nothing is recorded or sent: the microphone is only measured for loudness, on the phone.
  */
-function Wish({ name: herName, onClose }: { name: string; onClose: () => void }) {
+function Wish({ name: herName, onClose, onOpen, hasReasons }: { name: string; onClose: () => void; onOpen: (k: Keepsake) => void; hasReasons: boolean }) {
   const s = useAppState();
   const cat = CAT_BY_ID[s.companion.catId];
   const catLabel = catName(cat.id, s.companion.names);
@@ -287,20 +291,27 @@ function Wish({ name: herName, onClose }: { name: string; onClose: () => void })
           : "Close your eyes, make a wish, then blow out the candles."}
       </p>
       <div className="relative mt-8" style={{ width: CAKE_W }}>
-        <Cake lit={lit} animate={animate} />
+        <Cake width={CAKE_W} lit={lit} animate={animate} />
         {CANDLES.map((x, i) => lit[i] && (
           <button key={i} type="button" onClick={() => blowOut(i)} aria-label={`Blow out candle ${i + 1}`}
             className="wish-candle absolute top-0 h-[34%] -translate-x-1/2 rounded-md"
             style={{ left: `${(x / 220) * 100}%`, width: (CAKE_W / 220) * 19 }} />
         ))}
       </div>
+      <p className="mt-3 text-sm font-medium">Chocolate, strawberry, vanilla and everything else</p>
+      <p className="text-sm text-muted">(sorry I couldn&apos;t choose)</p>
       {done ? (
         <div className="mt-6 flex flex-col items-center">
           <div className={cx("birthday-happy relative", animate && "is-bouncing")}>
             {animate && <Hearts />}
             <CatSvg cat={cat} view={happy} size={120} label={`${catLabel}, cheering`} extras={{ hat: true }} />
           </div>
-          <button type="button" onClick={onClose} className="mt-4 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-accent-fg hover:brightness-110">Close</button>
+          <p className="mt-5 text-sm font-medium">There&apos;s more in the envelope</p>
+          <div className="mt-2 flex flex-wrap justify-center gap-2">
+            {hasReasons && <button type="button" onClick={() => onOpen("reasons")} className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-fg hover:brightness-110">Why I love you 💗</button>}
+            <button type="button" onClick={() => onOpen("coupon")} className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-fg hover:brightness-110">A coupon 🎟️</button>
+          </div>
+          <button type="button" onClick={onClose} className="mt-2 rounded-lg px-4 py-2 text-sm text-muted hover:text-fg">Close</button>
         </div>
       ) : (
         <div className="mt-6 flex flex-col items-center gap-3">
@@ -371,42 +382,4 @@ function useBlowDetector(active: boolean) {
 
   const onPuff = useCallback((f: () => void) => { listeners.current.add(f); return () => { listeners.current.delete(f); }; }, []);
   return { supported, state, start, onPuff };
-}
-
-/** A two-tier cake: candles flicker while lit and trail smoke once blown out. */
-function Cake({ lit, animate }: { lit: boolean[]; animate: boolean }) {
-  return (
-    <svg viewBox="0 0 220 200" width={CAKE_W} height={(CAKE_W / 220) * 200} aria-hidden>
-      <ellipse cx="110" cy="186" rx="98" ry="10" fill="#e6dccd" />
-      <ellipse cx="110" cy="183" rx="92" ry="8" fill="#f6f0e6" />
-      {/* bottom tier */}
-      <rect x="28" y="116" width="164" height="66" rx="10" fill="#f7d9c4" />
-      <path d="M28 128 Q28 116 40 116 L180 116 Q192 116 192 128 L192 134 Q186 144 180 134 Q174 150 166 134 Q158 142 150 134 Q142 152 134 134 Q126 142 118 134 Q110 148 102 134 Q94 142 86 134 Q78 152 70 134 Q62 142 54 134 Q46 146 40 134 Q34 142 28 134 Z" fill="#f48fb1" />
-      {/* top tier */}
-      <rect x="52" y="72" width="116" height="46" rx="9" fill="#fbe7d6" />
-      <path d="M52 82 Q52 72 62 72 L158 72 Q168 72 168 82 L168 88 Q162 98 156 88 Q150 102 142 88 Q134 96 126 88 Q118 104 110 88 Q102 96 94 88 Q86 102 78 88 Q70 96 64 88 Q58 98 52 88 Z" fill="#f06292" />
-      {/* sprinkles */}
-      {[[44, 160, "#ffd166", 20], [70, 168, "#5bc0eb", -30], [98, 158, "#9bc53d", 50], [126, 170, "#c77dff", 10], [152, 160, "#ff8c42", -40], [176, 168, "#5bc0eb", 30],
-        [68, 108, "#ffd166", -20], [92, 104, "#5bc0eb", 40], [118, 110, "#9bc53d", -10], [146, 106, "#c77dff", 25]].map(([x, y, c, r], i) => (
-        <rect key={i} x={x as number} y={y as number} width="7" height="2.6" rx="1.3" fill={c as string} transform={`rotate(${r} ${(x as number) + 3.5} ${(y as number) + 1.3})`} />
-      ))}
-      {/* candles */}
-      {CANDLES.map((x, i) => (
-        <g key={i}>
-          <rect x={x - 3.5} y="44" width="7" height="30" rx="2" fill={["#5bc0eb", "#ffd166", "#f0628f", "#9bc53d", "#c77dff"][i]} />
-          <path d={`M${x - 3.5} 52 L${x + 3.5} 48 M${x - 3.5} 60 L${x + 3.5} 56 M${x - 3.5} 68 L${x + 3.5} 64`} stroke="#fff" strokeWidth="1.6" opacity="0.7" />
-          <line x1={x} y1="44" x2={x} y2="39" stroke="#3b2a20" strokeWidth="1.4" strokeLinecap="round" />
-          {lit[i] ? (
-            <g className={animate ? "wish-flame" : undefined} style={{ transformOrigin: `${x}px 40px`, animationDelay: `${i * -0.17}s` }}>
-              <ellipse cx={x} cy="30" rx="9" ry="12" fill="#ffd166" opacity="0.25" />
-              <path d={`M${x} 18 C${x + 6} 26 ${x + 6} 34 ${x} 39 C${x - 6} 34 ${x - 6} 26 ${x} 18 Z`} fill="#ffb627" />
-              <path d={`M${x} 26 C${x + 3} 30 ${x + 3} 35 ${x} 38 C${x - 3} 35 ${x - 3} 30 ${x} 26 Z`} fill="#fff4c2" />
-            </g>
-          ) : animate && (
-            <path className="wish-smoke" d={`M${x} 38 C${x - 5} 32 ${x + 5} 26 ${x} 20 C${x - 5} 14 ${x + 4} 8 ${x} 2`} fill="none" stroke="#b9b2aa" strokeWidth="2" strokeLinecap="round" />
-          )}
-        </g>
-      ))}
-    </svg>
-  );
 }

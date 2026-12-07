@@ -123,18 +123,30 @@ function Appearance() {
 
 function Companion() {
   const s = useAppState();
-  const { preview, letter } = useBirthday();
+  const { preview, letter, keepsakes } = useBirthday();
   const c = s.prefs.companion;
   const [names, setNames] = useState(s.companion.names);
   return (
     <Card>
       <h2 id="companion" className="h-section scroll-mt-20">Companion</h2>
       <p className="mt-1 text-sm text-muted">Switch or rename any time. Your progress belongs to you, not the cat.</p>
-      {letter && (s.birthday.openedAt || preview) && (
-        <button type="button" onClick={() => birthdayBus.emit()} className="mt-3 flex w-full items-center gap-3 rounded-xl border border-border bg-surface-2 px-4 py-3 text-left text-sm hover:border-border-strong">
-          <span aria-hidden className="text-lg">💌</span>
-          <span><span className="block font-medium">Your birthday letter</span><span className="text-xs text-muted">Read it again</span></span>
-        </button>
+      {letter && keepsakes && (s.birthday.openedAt || preview) && (
+        <div className="mt-1">
+          <button type="button" onClick={() => birthdayBus.emit("letter")} className="mt-2 flex w-full items-center gap-3 rounded-xl border border-border bg-surface-2 px-4 py-3 text-left text-sm hover:border-border-strong">
+            <span aria-hidden className="text-lg">💌</span>
+            <span><span className="block font-medium">Your birthday letter</span><span className="text-xs text-muted">Read it again, and make another wish</span></span>
+          </button>
+          {!!letter.reasons?.length && (
+            <button type="button" onClick={() => birthdayBus.emit("reasons")} className="mt-2 flex w-full items-center gap-3 rounded-xl border border-border bg-surface-2 px-4 py-3 text-left text-sm hover:border-border-strong">
+              <span aria-hidden className="text-lg">💗</span>
+              <span><span className="block font-medium">Why I love you</span><span className="text-xs text-muted">Open it any time</span></span>
+            </button>
+          )}
+          <button type="button" onClick={() => birthdayBus.emit("coupon")} className="mt-2 flex w-full items-center gap-3 rounded-xl border border-border bg-surface-2 px-4 py-3 text-left text-sm hover:border-border-strong">
+            <span aria-hidden className="text-lg">🎟️</span>
+            <span><span className="block font-medium">You pick tonight</span><span className="text-xs text-muted">Never expires, use it as often as you like</span></span>
+          </button>
+        </div>
       )}
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Choose your companion">
         {CATS.map((cat) => {

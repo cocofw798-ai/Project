@@ -24,7 +24,7 @@ export function defaultState(): AppState {
     path: { prefer: [], reviews: [] },
     play: { treatsEaten: 0, announced: [], plays: {}, lastTreats: [] },
     timer: { phase: "idle", endsAt: null, pausedLeft: null, focusMin: 25, breakMin: 5, done: 0, minutes: 0, days: {} },
-    birthday: { openedAt: null },
+    birthday: { openedAt: null, couponUses: [], presentOpenedAt: null },
   };
 }
 

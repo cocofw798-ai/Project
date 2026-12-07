@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import { CakeSlice } from "@/components/birthday/CakeArt";
 import { useTrueColour } from "@/components/common/TrueColour";
 import type { ToyId } from "@/lib/toys";
 
@@ -136,5 +137,6 @@ export function ToyIcon({ id, size = 40 }: { id: ToyId; size?: number }) {
     case "laser": return <LaserPenArt size={size} />;
     case "box": return <BoxFrontArt w={size * 0.9} />;
     case "mouse": return <MouseArt size={size * 0.85} />;
+    case "cake": return <CakeSlice size={size * 0.9} />;
   }
 }

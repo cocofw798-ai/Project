@@ -414,6 +414,12 @@ await step("birthday: nothing shows on anyone else's device, not even with the p
   assert(await page.getByRole("dialog", { name: /birthday/i }).count() === 0, "a wrong key unlocks nothing");
   assert(!page.url().includes("for="), "the key is taken out of the address bar");
   assert(await page.evaluate(() => localStorage.getItem("pawprint.letterKey")) === null, "a wrong key is not remembered");
+  assert(await page.getByRole("button", { name: /You pick tonight|Why I love you/ }).count() === 0, "no keepsakes on the dashboard");
+  await page.goto(BASE + "/play?birthday=preview");
+  await page.getByRole("heading", { name: /Play with/ }).waitFor();
+  await page.waitForTimeout(800);
+  assert(await page.getByRole("button", { name: /birthday present/i }).count() === 0, "no present in anyone else's play room");
+  assert(await page.locator('[data-toy="cake"], [data-chip="cake"]').count() === 0, "no cake toy for anyone else");
   await page.goto(BASE + "/?birthday=off");
 });
 
@@ -437,7 +443,35 @@ if (process.env.LETTER_KEY) await step("birthday: with her link, the cat brings 
   assert(await page.locator(".birthday-happy.is-bouncing").count() === 1, "the cat cheers once the candles are out");
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${SHOTS}/14c-birthday-wish-made.png` });
+  // There's more in the envelope: the note, then the coupon.
+  await page.getByRole("dialog").getByRole("button", { name: /Why I love you/ }).click();
+  await page.getByRole("heading", { name: "Why I love you" }).waitFor();
+  assert(await page.locator(".reasons-line").count() >= 20, "every reason is in the note");
+  await page.getByRole("button", { name: /pick one for me/ }).click();
+  await page.locator(".reasons-bubble").waitFor();
+  await page.waitForTimeout(3500);
+  await page.screenshot({ path: `${SHOTS}/14d-reasons.png` });
   await page.getByRole("button", { name: "Close", exact: true }).first().click();
+  // From the dashboard, any time: the coupon.
+  await page.getByRole("button", { name: /You pick tonight/ }).click();
+  await page.getByRole("heading", { name: "You pick tonight" }).waitFor();
+  await page.getByRole("radio", { name: /Game night/ }).click();
+  await page.getByRole("button", { name: "Use my coupon" }).click();
+  await page.locator(".coupon-stamp", { hasText: "Game night" }).waitFor();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("pawprint.state")).birthday.couponUses?.length === 1, null, { timeout: 5000 }); // the use is remembered
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${SHOTS}/14e-coupon.png` });
+  await page.getByRole("button", { name: "Close", exact: true }).first().click();
+  // The present in the play room: unwrap it, and give the cat a slice.
+  await page.goto(BASE + "/play");
+  await page.getByRole("button", { name: /^Later:/ }).click(); // preview brings the envelope back on every visit
+  await page.getByRole("button", { name: /birthday present/i }).click();
+  await page.locator('[data-toy="cake"][aria-pressed="true"]').waitFor({ timeout: 8000 });
+  await page.getByRole("button", { name: /Give .* a slice/ }).click();
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${SHOTS}/14f-play-cake.png` });
+  await page.waitForFunction(() => !!JSON.parse(localStorage.getItem("pawprint.state")).birthday.presentOpenedAt, null, { timeout: 5000 }); // stays unwrapped
+  await page.goto(BASE + "/");
   const opened = await page.evaluate(() => JSON.parse(localStorage.getItem("pawprint.state")).birthday.openedAt);
   assert(opened === null, "a preview must not mark the letter as read");
   await page.goto(BASE + "/?birthday=off");

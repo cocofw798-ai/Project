@@ -1,6 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import { envelopeWaiting, hatDay, readPreviewFlag, subscribeClock } from "@/lib/birthday";
+import { envelopeWaiting, hatDay, keepsakesOpen, readPreviewFlag, subscribeClock } from "@/lib/birthday";
 import { getLetter, subscribeLetter } from "@/lib/letter-lock";
 import { useAppState } from "@/lib/store";
 
@@ -14,6 +14,7 @@ export function useBirthday() {
   const preview = useSyncExternalStore(noop, readPreviewFlag, () => false);
   const hat = useSyncExternalStore(subscribeClock, () => hatDay(new Date(), preview), () => false) && !!letter;
   const waiting = useSyncExternalStore(subscribeClock, () => envelopeWaiting(s, new Date(), preview), () => false) && !!letter;
-  return { preview, hat, waiting, letter };
+  const keepsakes = useSyncExternalStore(subscribeClock, () => keepsakesOpen(new Date(), preview), () => false) && !!letter;
+  return { preview, hat, waiting, letter, keepsakes };
 }
 

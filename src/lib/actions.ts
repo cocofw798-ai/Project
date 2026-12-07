@@ -68,6 +68,14 @@ export function markToysAnnounced(ids: string[]) {
 export function markLetterOpened() {
   update((d) => { if (!d.birthday.openedAt) d.birthday.openedAt = now(); });
 }
+/** The birthday present in the play room has been unwrapped (the cake is hers from now on). */
+export function openPresent() {
+  update((d) => { if (!d.birthday.presentOpenedAt) d.birthday.presentOpenedAt = now(); });
+}
+/** The coupon never runs out: each use is just remembered. */
+export function redeemCoupon(choice: string) {
+  update((d) => { d.birthday.couponUses = [...(d.birthday.couponUses ?? []), { at: now(), choice }].slice(-200); });
+}
 export function recordPlay(toy: string) {
   update((d) => { d.play.plays[toy] = (d.play.plays[toy] ?? 0) + 1; });
 }
