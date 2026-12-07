@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CatSvg, DEFAULT_VIEW } from "@/components/companion/CatSvg";
 import { CAT_BY_ID } from "@/components/companion/cats";
+import { browserRecoloursSvg } from "@/components/companion/catPaint";
 
 /* A diagnostic page: draws the same colours in many different ways so a
    screenshot from a phone shows which ways its browser leaves alone. */
@@ -63,45 +64,19 @@ const ROWS: Row[] = [
   ["Q svg opacity", (c) => <svg width={W} height={H}><rect width={W} height={H} fill={c} fillOpacity={0.99} /></svg>],
 ];
 
-function catImg(el: SVGSVGElement | null) {
-  if (!el) return "";
-  const clone = el.cloneNode(true) as SVGSVGElement;
-  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  // Page CSS does not reach an <img>, so bake in what decides visibility.
-  const src = [el, ...el.querySelectorAll("*")], dst = [clone, ...clone.querySelectorAll("*")];
-  src.forEach((s, i) => {
-    const cs = getComputedStyle(s), d = dst[i] as SVGElement;
-    d.style.opacity = cs.opacity; d.style.display = cs.display; d.style.visibility = cs.visibility;
-    if (cs.transform !== "none") { d.style.transform = cs.transform; d.style.transformOrigin = cs.transformOrigin; d.style.transformBox = cs.transformBox; }
-  });
-  return `data:image/svg+xml,${encodeURIComponent(clone.outerHTML)}`;
-}
-
 export default function ColourTest() {
   const [pngs, setPngs] = useState<string[]>([]);
   const [info, setInfo] = useState("");
-  const [catUri, setCatUri] = useState("");
-  const [catPng, setCatPng] = useState("");
-  const catBox = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- needs the DOM canvas, client only
     setPngs(COLOURS.map(pngUri));
     const root = document.documentElement;
-    setInfo([
+    browserRecoloursSvg().then((v) => setInfo((t) => `recolouring detected: ${v ? "yes, cats painted on canvas" : "no, plain drawing"}\n${t}`));
+    setInfo((t) => t + [
       navigator.userAgent,
       `prefers dark: ${matchMedia("(prefers-color-scheme: dark)").matches} · app mode: ${root.dataset.mode} · root scheme: ${getComputedStyle(root).colorScheme} · meta: ${document.querySelector('meta[name="color-scheme"]')?.getAttribute("content")} · dpr ${devicePixelRatio}`,
     ].join("\n"));
-    const svg = catBox.current?.querySelector("svg") ?? null;
-    const uri = catImg(svg);
-    setCatUri(uri);
-    const img = new Image();
-    img.onload = () => {
-      const cv = document.createElement("canvas"); cv.width = 240; cv.height = 204;
-      cv.getContext("2d")!.drawImage(img, 0, 0, 240, 204);
-      setCatPng(cv.toDataURL("image/png"));
-    };
-    img.src = uri;
   }, []);
 
   return (
@@ -115,12 +90,10 @@ export default function ColourTest() {
           </div>
         ))}
       </div>
-      <div className="mt-2 flex items-end gap-1">
-        <div ref={catBox} style={{ width: 100 }}><CatSvg cat={CAT_BY_ID.black} view={DEFAULT_VIEW} size={100} /></div>
-        {catUri && <img alt="" src={catUri} width={100} />}
-        {catPng && <img alt="" src={catPng} width={100} />}
+      <div className="mt-3 flex items-end gap-2">
+        {(["black", "orange", "white"] as const).map((id) => <CatSvg key={id} cat={CAT_BY_ID[id]} view={DEFAULT_VIEW} size={100} />)}
       </div>
-      <p className="mt-1 text-subtle">cat: drawn · svg image · png image</p>
+      <p className="mt-1 text-subtle">cats (canvas when recolouring is detected)</p>
       <pre className="mt-2 whitespace-pre-wrap break-all text-[10px] text-subtle">{info}</pre>
     </div>
   );

@@ -323,7 +323,7 @@ body {
 /* Touching the cat: no text selection or long-press menu, a hand cursor, a soft glow while stroked. */
 .cat-touch { cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .cat-touch.is-stroking { cursor: grabbing; }
-.cat-touch.is-stroking .cat-svg { filter: drop-shadow(0 0 10px color-mix(in oklab, var(--accent) 35%, transparent)); transition: filter 300ms; }
+.cat-touch.is-stroking .cat-art { filter: drop-shadow(0 0 10px color-mix(in oklab, var(--accent) 35%, transparent)); transition: filter 300ms; }
 
 /* Clickable arrows in the TCP sequence diagram: no box outline; a soft band shows keyboard focus. */
 .seq-arrow:focus { outline: none; }

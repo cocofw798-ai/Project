@@ -297,6 +297,38 @@ await step("each cat behaves differently on the dashboard", async () => {
   assert(tails.black === "cat-tail-wrap" && tails.white === "cat-tail-up", `unexpected tails ${JSON.stringify(tails)}`);
 });
 
+await step("in browsers that recolour drawings, cats are painted on a canvas in their true colours", async () => {
+  // Force the canvas path (phone dark modes that recolour SVG trigger it on their own).
+  await page.evaluate(() => localStorage.setItem("pawprint.catCanvas", "1"));
+  await page.goto(BASE + "/");
+  const art = page.locator(".cat-art").filter({ has: page.locator("svg.cat--white") }).first();
+  await art.locator("canvas").waitFor();
+  await page.waitForTimeout(500);
+  const r = await art.evaluate((el) => {
+    const c = el.querySelector("canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let painted = 0, quillWhite = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] > 250) painted++;
+      if (d[i + 3] > 250 && Math.abs(d[i] - 0xf6) + Math.abs(d[i + 1] - 0xf2) + Math.abs(d[i + 2] - 0xea) <= 6) quillWhite++;
+    }
+    return { svgOpacity: getComputedStyle(el.querySelector("svg")).opacity, painted, quillWhite };
+  });
+  assert(r.svgOpacity === "0", "the drawing hides once the canvas is painted");
+  assert(r.painted > 2000 && r.quillWhite > 200, `canvas should hold Quill in true white, got ${JSON.stringify(r)}`);
+  await page.screenshot({ path: `${SHOTS}/08-cat-canvas.png`, clip: { x: 240, y: 60, width: 700, height: 360 } });
+  // Touch still lands on the (invisible) drawing.
+  const cat = page.getByRole("button", { name: /your companion/ });
+  const box = await cat.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.7);
+  await page.mouse.down();
+  await page.getByText("purring…").waitFor({ timeout: 3000 });
+  await page.mouse.up();
+  await page.evaluate(() => localStorage.removeItem("pawprint.catCanvas"));
+  await page.goto(BASE + "/");
+  await page.locator("svg.cat--white").first().waitFor();
+  assert(await page.locator(".cat-art canvas").count() === 0, "browsers that draw SVG faithfully keep the plain drawing");
+});
+
 await step("cats can be tapped and stroked", async () => {
   // Quill (the last cat chosen above) is on the dashboard. Pressing and holding strokes it.
   const cat = page.getByRole("button", { name: /your companion/ });
