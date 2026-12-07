@@ -109,14 +109,24 @@ The e2e suite checks:
 - network is blocked in both sandboxes
 - a lesson with hints and code tests
 - the infinite-loop timeout and recovery
-- labs
+- labs, including the CPU, scheduler and TCP labs
 - the XOR circuit
 - the built-in tutor debugging a real failing run, giving hints, explaining a concept, admitting what it doesn't know, and running a quiz; the cloud endpoint returning 503 when unconfigured
 - each cat starting in its own pose and tail style
 - theme and companion settings persisting
 - search
-- a mobile layout
+- a mobile layout, and no sideways scrolling on ten main pages at phone width
 - a clean browser console
+
+## Deployment
+
+The app is deployed on [Ample](https://ample.computer) at **https://pawprint.ample.run** as a single Node 22 web server (`npm ci`, `npm run build`, `npm run start`). There is no database: progress lives in each visitor's browser. No API key is set, so the tutor runs its built-in rules; to turn on the cloud tutor, set `ANTHROPIC_API_KEY` as an encrypted environment variable on the deploy.
+
+The same e2e suite runs against the live site:
+
+```bash
+BASE_URL=https://pawprint.ample.run npm run e2e    # add NODE_USE_ENV_PROXY=1 behind an HTTPS proxy
+```
 
 ## Preview page
 
