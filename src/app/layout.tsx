@@ -19,9 +19,6 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   width: "device-width", initialScale: 1, viewportFit: "cover",
-  // The app has its own light and dark themes. Saying so stops phone browsers
-  // with "dark mode for websites" from inverting the page (and turning Ink grey).
-  colorScheme: "light dark",
   themeColor: [{ media: "(prefers-color-scheme: light)", color: "#eef0f4" }, { media: "(prefers-color-scheme: dark)", color: "#12142a" }],
 };
 
@@ -29,6 +26,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" data-mode="light" data-theme="inkwell" suppressHydrationWarning>
       <head>
+        {/* The app draws its own light and dark themes; "only" tells phone browsers
+            not to recolour it. The boot script switches it to "only dark" when needed. */}
+        <meta name="color-scheme" content="only light" suppressHydrationWarning />
         <script dangerouslySetInnerHTML={{ __html: themeBootScript(BRAND.storageKey) }} />
       </head>
       <body className="min-h-full">

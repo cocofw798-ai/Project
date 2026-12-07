@@ -19,6 +19,8 @@ function ThemeController() {
       for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
       root.dataset.mode = resolved;
       root.dataset.theme = theme;
+      // Keep the browser's view of our colour scheme in step, so it never recolours the page.
+      document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", `only ${resolved}`);
       root.style.fontSize = `${16 * textScale}px`;
       if (reducedMotion === "on") root.dataset.reducedMotion = "on"; else delete root.dataset.reducedMotion;
     };

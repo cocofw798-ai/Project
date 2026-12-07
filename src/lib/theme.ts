@@ -122,6 +122,7 @@ var pr=(s&&s.prefs)||{};var id=P[pr.theme]?pr.theme:"inkwell";var m=pr.mode||"li
 if(m==="system"){m=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}
 var p=P[id][m];var a=/^#[0-9a-f]{6}$/i.test(pr.customAccent||"")?pr.customAccent:p.accent;
 var r=document.documentElement;r.dataset.mode=m;r.dataset.theme=id;
+var cs=document.querySelector('meta[name="color-scheme"]');if(cs)cs.setAttribute("content","only "+m);
 var map={"--bg":p.bg,"--surface":p.surface,"--surface-2":p.surface2,"--surface-3":p.surface3,"--border":p.border,"--border-strong":p.borderStrong,"--text":p.text,"--text-muted":p.muted,"--text-subtle":p.subtle,"--accent":a,"--secondary":p.secondary};
 for(var k in map)r.style.setProperty(k,map[k]);
 var n=parseInt(a.slice(1),16),L=[n>>16&255,n>>8&255,n&255].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});
