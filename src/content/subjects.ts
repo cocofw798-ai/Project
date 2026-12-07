@@ -103,8 +103,8 @@ export const SUBJECTS: Subject[] = [
     modules: [
       m("Processes and threads", "Process state, context switches and threads.", ["os-processes"]),
       m("CPU scheduling", "FCFS, SJF, round robin and priority scheduling.", ["os-scheduling"]),
-      m("Memory management and virtual memory", "Allocation, paging, page tables and TLBs."),
-      m("Concurrency and synchronisation", "Race conditions, locks, semaphores and deadlock."),
+      m("Memory management and virtual memory", "Allocation, paging, page tables and TLBs.", ["os-virtual-memory"]),
+      m("Concurrency and synchronisation", "Race conditions, locks, semaphores and deadlock.", ["os-concurrency"]),
       m("File systems", "Files, directories, inodes and journaling."),
     ],
   },
@@ -189,7 +189,7 @@ export const SUBJECTS: Subject[] = [
     description: "Programming microcontrollers: I/O, interrupts, timers, buses and real-time constraints.",
     modules: [
       m("Microcontroller architecture", "Memory maps, registers and peripherals."),
-      m("Interrupts and timers", "Interrupt handling and periodic tasks."),
+      m("Interrupts and timers", "Interrupt handling and periodic tasks.", ["es-interrupts-timers"]),
       m("Communication buses", "UART, SPI and I²C."),
       m("Real-time systems", "Deadlines and scheduling for embedded software."),
     ],
@@ -198,7 +198,7 @@ export const SUBJECTS: Subject[] = [
     id: "hdl-fpga", title: "Hardware Description Languages and FPGAs", level: 3, disciplines: ["ce"], prerequisites: ["digital-logic"],
     description: "Describing hardware in Verilog/VHDL, simulation, synthesis and FPGA implementation concepts.",
     modules: [
-      m("HDL fundamentals", "Modules, signals and behavioural versus structural description."),
+      m("HDL fundamentals", "Modules, signals and behavioural versus structural description.", ["hdl-verilog"]),
       m("Simulation and testbenches", "Verifying designs before synthesis."),
       m("FPGA architecture and synthesis", "LUTs, routing and timing."),
     ],

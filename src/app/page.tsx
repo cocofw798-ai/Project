@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { CompanionStage } from "@/components/companion/Companion";
 import { NextStopCard } from "@/components/path/Trail";
+import { birthdayBus } from "@/lib/events";
 import { ButtonLink, Card, ProgressBar, StatusBadge, Tag, cx } from "@/components/ui";
 import { ToyIcon } from "@/components/play/ToyArt";
 import { useBirthday } from "@/components/birthday/useBirthday";
@@ -87,6 +88,11 @@ export default function Dashboard() {
               <p className="mt-1 text-sm text-muted">
                 {completed === 0 ? "Pick up wherever you like — every subject is open to explore." : `${completed} lesson${completed === 1 ? "" : "s"} completed · ${mastered} mastered`}
               </p>
+              {hat && s.birthday.openedAt && (
+                <button type="button" onClick={() => birthdayBus.emit()} className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-sm hover:border-border-strong">
+                  <span aria-hidden>💌</span>Read your letter again
+                </button>
+              )}
             </div>
             <dl className="flex gap-5 text-sm">
               <div><dt className="label">Level</dt><dd className="mt-0.5 font-display text-xl">{lv.level}</dd></div>
