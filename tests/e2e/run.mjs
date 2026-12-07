@@ -420,10 +420,11 @@ await step("birthday: nothing shows on anyone else's device, not even with the p
 // Her own letter can only be checked with her key, which lives outside the repository.
 if (process.env.LETTER_KEY) await step("birthday: with her link, the cat brings an envelope, the letter opens, and the cat celebrates", async () => {
   await page.goto(BASE + `/?for=${encodeURIComponent(process.env.LETTER_KEY)}&birthday=preview`);
-  await page.getByRole("heading", { name: /has something for you, Friend/ }).waitFor();
+  // No words from the letter (or her name) are quoted here: the repository is public.
+  await page.getByRole("heading", { name: /has something for you, \S/ }).waitFor();
   await page.getByRole("button", { name: /Open the envelope/ }).click({ force: true });
-  await page.getByRole("heading", { name: /Happy birthday, Friend/ }).waitFor();
-  await page.getByText("[closing removed]").waitFor();
+  await page.locator(".birthday-letter-title").waitFor();
+  assert(await page.getByRole("dialog").locator("p").count() >= 4, "the whole letter is shown");
   await page.screenshot({ path: `${SHOTS}/14-birthday-letter.png` });
   assert(await page.locator(".birthday-happy.is-bouncing").count() === 1, "the cat jumps for joy");
   await page.getByRole("button", { name: "Close", exact: true }).click();
