@@ -455,7 +455,7 @@ export const SUBJECTS: Subject[] = [
   {
     id: "network-security", title: "Network Security", level: 3, disciplines: ["cyber"], prerequisites: ["computer-networks", "cryptography"],
     description: "Protecting networks: firewalls, segmentation, TLS, VPNs and intrusion detection.",
-    modules: [m("Securing protocols", "TLS and VPNs."), m("Network defences", "Firewalls, segmentation and IDS.")],
+    modules: [m("Securing protocols", "TLS and VPNs."), m("Network defences", "Firewalls, segmentation and IDS.", ["ns-defences"])],
   },
   {
     id: "web-security", title: "Web Security", level: 3, disciplines: ["cyber", "se"], prerequisites: ["secure-programming", "computer-networks"],
@@ -465,22 +465,22 @@ export const SUBJECTS: Subject[] = [
   {
     id: "vulnerability-analysis", title: "Vulnerability Analysis", level: 3, disciplines: ["cyber"], prerequisites: ["secure-programming", "operating-systems"],
     description: "Finding and classifying weaknesses responsibly in lab environments: CVEs, scanning concepts and code review.",
-    modules: [m("Vulnerability classes", "CWE categories and severity."), m("Responsible disclosure", "Ethics and process.")],
+    modules: [m("Vulnerability classes", "CWE categories and severity.", ["va-classes"]), m("Responsible disclosure", "Ethics and process.")],
   },
   {
     id: "defensive-security", title: "Defensive Security and Incident Response", level: 3, disciplines: ["cyber"], prerequisites: ["network-security"],
     description: "Monitoring, detection and the incident response lifecycle.",
-    modules: [m("Monitoring and detection", "Logs, alerts and SIEM concepts."), m("Incident response", "Preparation, containment, eradication and recovery.")],
+    modules: [m("Monitoring and detection", "Logs, alerts and SIEM concepts."), m("Incident response", "Preparation, containment, eradication and recovery.", ["ir-response"])],
   },
   {
     id: "digital-forensics", title: "Digital Forensics", level: 4, disciplines: ["cyber"], prerequisites: ["operating-systems", "defensive-security"],
     description: "Acquiring and analysing digital evidence soundly.",
-    modules: [m("Evidence handling", "Chain of custody and imaging."), m("Analysis", "File systems and timelines.")],
+    modules: [m("Evidence handling", "Chain of custody and imaging.", ["df-evidence"]), m("Analysis", "File systems and timelines.")],
   },
   {
     id: "security-architecture", title: "Security Architecture and Threat Modelling", level: 4, disciplines: ["cyber"], prerequisites: ["network-security", "auth"],
     description: "Designing secure systems: threat modelling (e.g. STRIDE), trust boundaries and risk-driven architecture.",
-    modules: [m("Threat modelling", "Data-flow diagrams and STRIDE."), m("Secure architecture", "Trust boundaries and zero trust.")],
+    modules: [m("Threat modelling", "Data-flow diagrams and STRIDE.", ["tm-stride"]), m("Secure architecture", "Trust boundaries and zero trust.")],
   },
 ];
 

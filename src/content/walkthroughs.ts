@@ -14,6 +14,7 @@ import { ceWalkthroughs8 } from "./lessons/ce-8";
 import { moreSeWalkthroughs } from "./lessons/more-se";
 import { moreAiWalkthroughs } from "./lessons/more-ai";
 import { moreDataWalkthroughs } from "./lessons/more-data";
+import { moreSecWalkthroughs } from "./lessons/more-sec";
 
 /**
  * Hand-written walkthroughs for every exercise, used by the built-in tutor when a
@@ -332,6 +333,7 @@ export const WALKTHROUGHS: Record<string, Walkthrough> = {
   ...ceWalkthroughs6,
   ...ceWalkthroughs7,
   ...ceWalkthroughs8,
+  ...moreSecWalkthroughs,
   ...moreDataWalkthroughs,
   ...moreAiWalkthroughs,
   ...moreSeWalkthroughs,
