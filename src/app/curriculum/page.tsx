@@ -66,7 +66,7 @@ export default function CurriculumPage() {
                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle"><Icon name="search" className="h-4 w-4" /></span>
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter subjects…" aria-label="Filter subjects" className="h-9 w-full rounded-lg border border-border bg-surface-2 pl-9 pr-3 text-sm focus:border-accent focus:outline-none" />
               </div>
-              <div className="flex max-w-full gap-1.5 overflow-x-auto" role="tablist" aria-label="Status filter">
+              <div className="scroll-hint flex max-w-full gap-1.5 overflow-x-auto" role="tablist" aria-label="Status filter">
                 {FILTERS.map((f) => (
                   <button key={f.id} role="tab" aria-selected={filter === f.id} onClick={() => setFilter(f.id)}
                     className={cx("h-8 shrink-0 rounded-full px-3 text-xs font-medium", filter === f.id ? "bg-accent text-accent-fg" : "bg-surface-2 text-muted hover:text-fg")}>{f.label}</button>

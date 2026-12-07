@@ -88,7 +88,7 @@ export function Markdown({ md, className = "prose-lesson" }: { md: string; class
       }
       const [head, ...body] = rows;
       blocks.push(
-        <div key={k++} className="my-3 overflow-x-auto">
+        <div key={k++} className="scroll-hint my-3 overflow-x-auto">
           <table className="min-w-[60%] border-collapse text-sm">
             <thead><tr>{head.map((c, j) => <th key={j} className="border-b border-border-strong px-3 py-1.5 text-left font-semibold">{inline(c)}</th>)}</tr></thead>
             <tbody>{body.map((r, ri) => <tr key={ri}>{r.map((c, j) => <td key={j} className="border-b border-border px-3 py-1.5">{inline(c)}</td>)}</tr>)}</tbody>

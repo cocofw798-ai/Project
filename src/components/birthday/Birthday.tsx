@@ -290,12 +290,13 @@ function Wish({ name: herName, onClose, onOpen, hasReasons }: { name: string; on
           : mic.state === "listening" ? "Now blow on your phone, like it's a real cake."
           : "Close your eyes, make a wish, then blow out the candles."}
       </p>
-      <div className="relative mt-8" style={{ width: CAKE_W }}>
-        <Cake width={CAKE_W} lit={lit} animate={animate} />
+      {/* Bigger on a laptop, smaller on a phone turned sideways. */}
+      <div className="relative mt-8" style={{ width: `clamp(180px, min(84vw, 46vh), 400px)` }}>
+        <Cake width={CAKE_W} lit={lit} animate={animate} fluid />
         {CANDLES.map((x, i) => lit[i] && (
           <button key={i} type="button" onClick={() => blowOut(i)} aria-label={`Blow out candle ${i + 1}`}
             className="wish-candle absolute top-0 h-[34%] -translate-x-1/2 rounded-md"
-            style={{ left: `${(x / 220) * 100}%`, width: (CAKE_W / 220) * 19 }} />
+            style={{ left: `${(x / 220) * 100}%`, width: `${(19 / 220) * 100}%` }} />
         ))}
       </div>
       <p className="mt-3 text-sm font-medium">Chocolate, strawberry, vanilla and everything else</p>

@@ -13,11 +13,12 @@ const TOP = ["#f6e6bf", "#7a4a2e", "#f7a8bd"]; // vanilla, chocolate, strawberry
  * The birthday cake: a two-tier patchwork of every flavour, because choosing one
  * wasn't possible. With candles that flicker while lit and smoke once blown out.
  */
-export function Cake({ width, lit, animate, candles = true }: { width: number; lit?: boolean[]; animate: boolean; candles?: boolean }) {
+/** With `fluid`, the cake fills its container's width instead of `width`. */
+export function Cake({ width, lit, animate, candles = true, fluid = false }: { width: number; lit?: boolean[]; animate: boolean; candles?: boolean; fluid?: boolean }) {
   const id = useId().replace(/:/g, "");
   const bw = 164 / BOTTOM.length, tw = 116 / TOP.length;
   return (
-    <svg viewBox="0 0 220 200" width={width} height={(width / 220) * 200} aria-hidden>
+    <svg viewBox="0 0 220 200" width={width} height={(width / 220) * 200} className={fluid ? "block h-auto w-full" : undefined} aria-hidden>
       <defs>
         <clipPath id={`${id}-b`}><rect x="28" y="116" width="164" height="66" rx="10" /></clipPath>
         <clipPath id={`${id}-t`}><rect x="52" y="72" width="116" height="46" rx="9" /></clipPath>

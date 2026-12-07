@@ -116,7 +116,7 @@ export const SUBJECTS: Subject[] = [
     modules: [
       m("Data representation", "Binary, two's complement, floating point and character encodings.", ["ca-data-representation"]),
       m("Instruction set architecture", "Instructions, addressing modes and assembly language.", ["ca-isa"]),
-      m("The datapath and fetch–decode–execute", "Registers, ALU, control unit and the instruction cycle.", ["ca-fetch-execute"]),
+      m("The datapath and fetch–decode–execute", "Registers, ALU, control unit and the instruction cycle.", ["ca-fetch-execute", "ca-datapath-control"]),
       m("Pipelining", "Pipeline stages, hazards and forwarding.", ["ca-pipelining"]),
       m("Memory hierarchy and caches", "Locality, cache organisation and performance.", ["ca-caches"]),
     ],
@@ -176,6 +176,16 @@ export const SUBJECTS: Subject[] = [
     ],
   },
   {
+    id: "electric-circuits", title: "Electric Circuits", level: 1, disciplines: ["ce"], prerequisites: [],
+    description: "The analog side of hardware: voltage, current and resistance, circuit laws, op-amps, and the capacitors and transistors that digital gates are built from.",
+    estimatedHours: 45,
+    modules: [
+      m("Resistive circuits and op-amps", "Ohm's and Kirchhoff's laws, voltage dividers, and amplifiers and comparators built from op-amps.", ["ec-opamps"]),
+      m("Capacitors and RC circuits", "Charging, time constants and simple filters."),
+      m("Diodes and transistors", "From p–n junctions to the MOSFET switch inside every logic gate."),
+    ],
+  },
+  {
     id: "low-level-programming", title: "Low-Level Programming", level: 2, disciplines: ["ce", "cyber", "cs"], prerequisites: ["prog-fund", "computer-architecture"],
     description: "Programming close to the machine in C and assembly: memory, pointers, the stack and calling conventions.",
     modules: [
@@ -208,7 +218,7 @@ export const SUBJECTS: Subject[] = [
     description: "SRAM, DRAM, cache design, virtual memory hardware and memory performance.",
     modules: [
       m("Memory technologies", "SRAM and DRAM cells and organisation.", ["ms-memory-tech"]),
-      m("Cache design", "Associativity, replacement and write policies."),
+      m("Cache design", "Associativity, replacement and write policies.", ["ms-cache-design"]),
       m("Virtual memory hardware", "MMUs and TLBs."),
     ],
   },

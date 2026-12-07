@@ -19,7 +19,7 @@ export const DISCIPLINES: Discipline[] = [
     id: "ce", name: "Computer Engineering", short: "CE",
     description: "Where hardware meets software: digital logic, processor design, embedded systems and the programs that run closest to the machine.",
     levels: [
-      { level: 1, title: "Year 1 · Foundations", subjectIds: ["digital-logic", "prog-fund", "discrete-math"] },
+      { level: 1, title: "Year 1 · Foundations", subjectIds: ["digital-logic", "electric-circuits", "prog-fund", "discrete-math"] },
       { level: 2, title: "Year 2 · Machines", subjectIds: ["computer-architecture", "low-level-programming", "data-structures", "operating-systems", "computer-networks"] },
       { level: 3, title: "Year 3 · Hardware design", subjectIds: ["hdl-fpga", "embedded-systems", "memory-systems"] },
       { level: 4, title: "Year 4 · Integration", subjectIds: ["hw-sw-integration", "parallel-computing"] },

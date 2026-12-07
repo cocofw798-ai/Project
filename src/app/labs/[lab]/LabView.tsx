@@ -27,7 +27,7 @@ export function LabView({ lab, title }: { lab: keyof typeof TABS; title: string 
     <div className="fade-in">
       <nav aria-label="Breadcrumb" className="mb-2 text-xs text-subtle"><Link href="/labs" className="hover:underline">Labs</Link> / {title}</nav>
       <h1 className="h-page">{title}</h1>
-      <div className="mt-5 mb-5 flex gap-1.5 overflow-x-auto border-b border-border" role="tablist">
+      <div className="scroll-hint mt-5 mb-5 flex gap-1.5 overflow-x-auto border-b border-border" role="tablist">
         {tabs.map((t, i) => (
           <button key={t} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}
             className={cx("-mb-px shrink-0 border-b-2 px-3 py-2 text-sm", tab === i ? "border-accent font-medium text-fg" : "border-transparent text-muted hover:text-fg")}>{t}</button>

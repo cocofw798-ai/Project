@@ -463,3 +463,16 @@ body {
 }
 :root[data-reduced-motion="on"] .birthday-cat, :root[data-reduced-motion="on"] .birthday-hint,
 :root[data-reduced-motion="on"] .birthday-flap, :root[data-reduced-motion="on"] .birthday-letter { animation: none; }
+
+/* Sideways-scrolling strips and tables fade at an edge that has more behind it.
+   Only where the browser has scroll-linked animations; a strip that fits never fades. */
+@property --fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes scroll-hint { 0% { --fade-l: 0px; --fade-r: 28px; } 6% { --fade-l: 28px; } 94% { --fade-r: 28px; } 100% { --fade-l: 28px; --fade-r: 0px; } }
+@supports (animation-timeline: scroll()) {
+  .scroll-hint {
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+    animation: scroll-hint linear both;
+    animation-timeline: scroll(self inline);
+  }
+}

@@ -466,7 +466,7 @@ function Playground() {
             </div>
 
             {/* On a phone the shelf is far below: the toys you have sit right under the room. */}
-            <div className="flex gap-1.5 overflow-x-auto border-t border-border px-3 py-2 lg:hidden" role="group" aria-label="Your toys">
+            <div className="scroll-hint flex gap-1.5 overflow-x-auto border-t border-border px-3 py-2 lg:hidden" role="group" aria-label="Your toys">
               {[...(hasCake ? [CAKE_TOY] : []), ...TOYS.filter((toy) => done >= toy.unlockAt)].map((toy) => (
                 <button key={toy.id} type="button" data-chip={toy.id} aria-pressed={kind === toy.id} onClick={() => choose(toy.id)}
                   className={cx("flex shrink-0 items-center gap-1.5 rounded-full border py-1 pl-1 pr-3 text-xs font-medium transition-colors",

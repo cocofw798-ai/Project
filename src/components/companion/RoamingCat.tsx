@@ -69,6 +69,33 @@ function roomAbove(p: { x: number; y: number }, own: Element | null): boolean {
   return true;
 }
 
+const CONTROLS = "button, a[href], input, textarea, select, [role=radio], [role=button], [role=tab], [data-perch]";
+/**
+ * With nowhere good to perch (a short screen, a phone on its side), find a spot on the
+ * screen that covers the fewest buttons and fields, so a tap meant for them never pets the cat.
+ */
+function controlBoxes(): DOMRect[] {
+  return [...document.querySelectorAll(CONTROLS)].filter((e) => !e.closest("[data-roaming-cat]")).map((e) => e.getBoundingClientRect()).filter((q) => q.width > 0 && q.height > 0);
+}
+/** How much of the buttons and fields a cat sitting at screen fraction (fx, fy) would cover, in px². */
+function coverAt(fx: number, fy: number, els = controlBoxes()): number {
+  const x = window.innerWidth * fx, y = window.innerHeight * fy;
+  const l = x - W / 2, r = x + W / 2, t = y - H, b = y;
+  let covered = 0;
+  for (const q of els) covered += Math.max(0, Math.min(r, q.right) - Math.max(l, q.left)) * Math.max(0, Math.min(b, q.bottom) - Math.max(t, q.top));
+  return covered;
+}
+function quietSpot(): { kind: "screen"; fx: number; fy: number } {
+  const els = controlBoxes();
+  let best = { kind: "screen" as const, fx: 0.85, fy: 0.92 }, least = Infinity;
+  for (const fy of [0.92, 0.6, 0.35]) for (const fx of [0.88, 0.12, 0.5]) {
+    const covered = coverAt(fx, fy, els);
+    if (covered < least) { least = covered; best = { kind: "screen", fx, fy }; }
+    if (covered === 0) return best;
+  }
+  return best;
+}
+
 /** Every word of the perchable text, as ranges. */
 function wordRanges(root: ParentNode): Range[] {
   const out: Range[] = [];
@@ -216,7 +243,7 @@ export function RoamingCat({ catId, displayName, exerciseId = null, checkpoint =
     const roll = Math.random();
     if (words.length && (roll < 0.55 || !cards.length)) return { kind: "range", range: words[Math.floor(Math.random() * words.length)] };
     if (cards.length) return { kind: "el", el: cards[Math.floor(Math.random() * cards.length)], fx: 0.55 + Math.random() * 0.4 };
-    return { kind: "screen", fx: 0.85, fy: 0.92 };
+    return quietSpot();
   }, []);
 
   const wander = useCallback(() => {
@@ -310,7 +337,10 @@ export function RoamingCat({ catId, displayName, exerciseId = null, checkpoint =
   useEffect(() => {
     const sync = () => {
       if (moving.current || !anchor.current) return;
-      const p = anchorPoint(anchor.current);
+      const a = anchor.current;
+      // Sitting on the open screen and the page changed under it: don't block a button.
+      if (a.kind === "screen" && coverAt(a.fx, a.fy) > 0) { const q = quietSpot(); if (q.fx !== a.fx || q.fy !== a.fy) { anchor.current = null; wander(); return; } }
+      const p = anchorPoint(a);
       if (p) place(p.x, p.y);
       else if (anchor.current.kind !== "beside") { anchor.current = null; wander(); } // its perch is gone: find another
     };
