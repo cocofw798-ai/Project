@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { BRAND } from "@/config/brand";
@@ -65,6 +66,7 @@ export default function SettingsPage() {
           <h2 id="app" className="h-section scroll-mt-20">Install as an app</h2>
           <p className="mb-3 mt-1 text-sm text-muted">{BRAND.name} can be installed on your phone, tablet or computer. It opens in its own window, and lessons you’ve opened keep working without a connection.</p>
           <InstallApp />
+          <p className="mt-3 text-sm"><Link href="/get-app" className="font-medium text-accent-text hover:underline">Get the Android app</Link> <span className="text-muted">· a real app with its own icon</span></p>
         </Card>
         <DataSection />
       </div>

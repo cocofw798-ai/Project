@@ -6,7 +6,7 @@ import { Button } from "@/components/ui";
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
 /** Browser-provided install flow. Only offers what the current browser actually supports. */
-export function InstallApp() {
+export function InstallApp({ buttonOnly = false }: { /** Show only the one-tap install button, when the browser offers one. */ buttonOnly?: boolean } = {}) {
   const [deferred, setDeferred] = useState<InstallEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [platform, setPlatform] = useState<"ios" | "other" | null>(null);
@@ -22,6 +22,7 @@ export function InstallApp() {
     return () => { window.removeEventListener("beforeinstallprompt", onPrompt); window.removeEventListener("appinstalled", onInstalled); };
   }, []);
 
+  if (buttonOnly && (installed || !deferred)) return null;
   if (installed) return <p className="text-sm text-muted">You’re using the installed app. It opens in its own window and works offline for pages you’ve visited.</p>;
   if (deferred) {
     return (

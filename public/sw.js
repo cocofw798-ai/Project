@@ -63,6 +63,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
+  if (url.pathname.endsWith(".apk") || url.pathname.startsWith("/.well-known/")) return; // downloads are never cached
   if (request.mode === "navigate") return event.respondWith(page(request));
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/pyodide/")) return event.respondWith(cacheFirst(request));
   if (url.pathname.startsWith("/workers/") || url.pathname.startsWith("/icons/") || url.pathname === "/manifest.webmanifest" || url.pathname === "/favicon.ico") {

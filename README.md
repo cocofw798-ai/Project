@@ -154,3 +154,9 @@ public/workers/     sandboxed Python and JavaScript workers
 db/schema.sql       planned Postgres schema (not wired)
 tests/              unit (vitest) and e2e (Playwright) suites
 ```
+
+## Android app
+
+`android/` builds Pawprint as a Trusted Web Activity: a small Android app that opens the live site full screen, using the phone's browser engine (so progress is shared with the browser). `public/.well-known/assetlinks.json` names the app's signing key, which lets it hide the URL bar and open `pawprint.ample.run` links. The built APK is served at `/pawprint.apk`, and `/get-app` explains how to install it, with "Add to Home screen" as the fallback.
+
+To build, you need the Android SDK (platform 36) and the original signing key. Put the key's details in `android/signing.properties` (gitignored: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`), then run `gradle assembleRelease` in `android/` and copy `app/build/outputs/apk/release/app-release.apk` to `public/pawprint.apk`. Raise `versionCode` for each update. An update must be signed with the same key, or Android refuses to install it over the old app.
