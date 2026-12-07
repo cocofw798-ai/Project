@@ -56,8 +56,9 @@ describe("learning trail planner", () => {
 
   it("shows unwritten subjects as signposts, never as stops", () => {
     const plan = planTrail(learner("cs"), T0);
+    // A unit is a signpost exactly when its subject has no written lessons.
+    for (const u of plan.units) expect(u.status === "unwritten").toBe(subjectLessons(u.subject).length === 0);
     const unwritten = plan.units.filter((u) => u.status === "unwritten");
-    expect(unwritten.length).toBeGreaterThan(0);
     expect(unwritten.every((u) => u.stops.length === 0)).toBe(true);
   });
 

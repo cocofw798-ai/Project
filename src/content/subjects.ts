@@ -83,7 +83,7 @@ export const SUBJECTS: Subject[] = [
     modules: [
       m("Syntax and semantics", "Grammars, abstract syntax trees and operational semantics."),
       m("Type systems", "Static and dynamic typing, type inference and soundness."),
-      m("Scope, binding and closures", "Lexical scope, environments and first-class functions."),
+      m("Scope, binding and closures", "Lexical scope, environments and first-class functions.", ["pl-scope"]),
     ],
   },
   {
@@ -274,7 +274,7 @@ export const SUBJECTS: Subject[] = [
     id: "software-design", title: "Software Design and Design Patterns", level: 2, disciplines: ["se"], prerequisites: ["oop"],
     description: "Principles for maintainable code — cohesion, coupling, SOLID — and recurring design patterns.",
     modules: [
-      m("Design principles", "Cohesion, coupling, abstraction and SOLID."),
+      m("Design principles", "Cohesion, coupling, abstraction and SOLID.", ["sd-principles"]),
       m("Creational and structural patterns", "Factory, builder, adapter, decorator."),
       m("Behavioural patterns", "Strategy, observer, command."),
     ],
@@ -284,14 +284,14 @@ export const SUBJECTS: Subject[] = [
     description: "Understanding what to build and how teams build it: requirements engineering, agile and plan-driven methods.",
     modules: [
       m("Requirements engineering", "Elicitation, specification and validation of requirements."),
-      m("Development methodologies", "Waterfall, iterative, Scrum and Kanban."),
+      m("Development methodologies", "Waterfall, iterative, Scrum and Kanban.", ["rm-methods"]),
     ],
   },
   {
     id: "software-architecture", title: "Software Architecture", level: 3, disciplines: ["se"], prerequisites: ["software-design", "database-systems"],
     description: "Structuring systems: layered, client–server, event-driven and service-oriented architectures, and quality attributes.",
     modules: [
-      m("Architectural styles", "Layers, pipes and filters, events, services."),
+      m("Architectural styles", "Layers, pipes and filters, events, services.", ["arch-styles"]),
       m("Quality attributes and trade-offs", "Performance, scalability, availability, maintainability."),
       m("APIs and distributed applications", "Designing interfaces between components."),
     ],
@@ -309,7 +309,7 @@ export const SUBJECTS: Subject[] = [
     id: "deployment-maintenance", title: "Deployment and Maintenance", level: 3, disciplines: ["se"], prerequisites: ["version-control", "software-testing"],
     description: "Shipping and operating software: builds, CI/CD, containers, monitoring and maintenance.",
     modules: [
-      m("Build and release pipelines", "Continuous integration and delivery."),
+      m("Build and release pipelines", "Continuous integration and delivery.", ["dep-ci-cd"]),
       m("Operating software", "Monitoring, logging and incident handling."),
     ],
   },

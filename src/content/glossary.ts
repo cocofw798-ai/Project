@@ -19,6 +19,7 @@ import { MORE_GLOSSARY } from "./glossary-more";
 import { LESSON_GLOSSARY_2 } from "./glossary-lessons-2";
 import { CE_GLOSSARY } from "./glossary-ce";
 import { CE_GLOSSARY_2 } from "./glossary-ce-2";
+import { WIDER_GLOSSARY } from "./glossary-wider";
 
 const py = (code: string) => "```python\n" + code.trim() + "\n```";
 
@@ -158,6 +159,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   ...LESSON_GLOSSARY_2,
   ...CE_GLOSSARY,
   ...CE_GLOSSARY_2,
+  ...WIDER_GLOSSARY,
 ];
 
 const norm = (s: string) => s.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ").trim();
