@@ -406,22 +406,22 @@ export const SUBJECTS: Subject[] = [
   {
     id: "data-wrangling", title: "Data Collection and Cleaning", level: 2, disciplines: ["ds"], prerequisites: ["python-data"],
     description: "Getting data into an analysable state: sources, formats, missing values, outliers and tidy data.",
-    modules: [m("Data sources and formats", "CSV, JSON, APIs and databases."), m("Cleaning", "Missing values, types, duplicates and outliers.")],
+    modules: [m("Data sources and formats", "CSV, JSON, APIs and databases."), m("Cleaning", "Missing values, types, duplicates and outliers.", ["dw-cleaning"])],
   },
   {
     id: "data-visualization", title: "Data Visualisation and Exploratory Analysis", level: 2, disciplines: ["ds"], prerequisites: ["python-data", "probability-statistics"],
     description: "Exploring data visually and numerically to form and check hypotheses.",
-    modules: [m("Choosing a chart", "Matching chart forms to questions."), m("Exploratory data analysis", "Distributions, relationships and anomalies.")],
+    modules: [m("Choosing a chart", "Matching chart forms to questions.", ["dv-charts"]), m("Exploratory data analysis", "Distributions, relationships and anomalies.")],
   },
   {
     id: "time-series", title: "Time-Series Analysis", level: 3, disciplines: ["ds"], prerequisites: ["machine-learning"],
     description: "Trend, seasonality, autocorrelation and forecasting.",
-    modules: [m("Components of a time series", "Trend, seasonality and noise."), m("Forecasting", "Baselines, smoothing and ARIMA concepts.")],
+    modules: [m("Components of a time series", "Trend, seasonality and noise.", ["ts-basics"]), m("Forecasting", "Baselines, smoothing and ARIMA concepts.")],
   },
   {
     id: "data-engineering", title: "Data Engineering Fundamentals", level: 3, disciplines: ["ds", "se"], prerequisites: ["database-systems", "data-wrangling"],
     description: "Pipelines that move and transform data reliably: ETL, batch and streaming, and data quality.",
-    modules: [m("Pipelines and ETL", "Extract, transform, load."), m("Data quality", "Validation and monitoring.")],
+    modules: [m("Pipelines and ETL", "Extract, transform, load.", ["de-etl"]), m("Data quality", "Validation and monitoring.")],
   },
 
   // ---------------- Cybersecurity ----------------
