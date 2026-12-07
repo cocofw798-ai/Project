@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from "react";
 
 /**
  * A deliberately small Markdown subset for lesson content: paragraphs, ### headings,
- * lists, block quotes, tables, `code`, **bold**, *italic*, links, and LaTeX via
+ * lists, block quotes, tables, fenced code, `code`, **bold**, *italic*, links, and LaTeX via
  * $inline$ and $$display$$ (rendered with KaTeX). Content is authored by us, but
  * output is still built as React nodes — no raw HTML from content is injected
  * except KaTeX's own escaped output.
@@ -52,6 +52,15 @@ export function Markdown({ md, className = "prose-lesson" }: { md: string; class
   while (i < lines.length) {
     const line = lines[i];
     if (!line.trim()) { i++; continue; }
+    if (line.trim().startsWith("```")) {
+      // Fenced code: shown exactly as written, scrolling sideways rather than widening the page.
+      const buf: string[] = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith("```")) buf.push(lines[i++]);
+      i++;
+      blocks.push(<pre key={k++} className="my-3 overflow-x-auto rounded-lg bg-surface-2 px-3 py-2.5 font-mono text-sm leading-relaxed"><code>{buf.join("\n")}</code></pre>);
+      continue;
+    }
     if (line.trim().startsWith("$$")) {
       let src = line.trim().slice(2);
       if (src.endsWith("$$")) { src = src.slice(0, -2); i++; }
@@ -97,7 +106,7 @@ export function Markdown({ md, className = "prose-lesson" }: { md: string; class
       continue;
     }
     const para: string[] = [];
-    while (i < lines.length && lines[i].trim() && !/^(### |> |- |\d+\. |\||\$\$)/.test(lines[i].trim())) para.push(lines[i++]);
+    while (i < lines.length && lines[i].trim() && !/^(### |> |- |\d+\. |\||\$\$|```)/.test(lines[i].trim())) para.push(lines[i++]);
     blocks.push(<p key={k++}>{para.map((p, j) => <Fragment key={j}>{j > 0 && <br />}{inline(p)}</Fragment>)}</p>);
   }
   return <div className={className}>{blocks}</div>;

@@ -1,4 +1,5 @@
 "use client";
+import { BIRTHDAY } from "@/lib/birthday";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CatPreview } from "@/components/companion/Companion";
@@ -47,7 +48,7 @@ function Choice({ selected, onClick, children, className }: { selected: boolean;
 export default function Onboarding() {
   const router = useRouter();
   const [step, setStep] = useState<Step>("name");
-  const [name, setName] = useState("");
+  const [name, setName] = useState<string>(BIRTHDAY.name);
   const [cat, setCat] = useState<CatId>("black");
   const [catNameInput, setCatNameInput] = useState("");
   const [major, setMajor] = useState<DisciplineId | null>(null);
@@ -97,7 +98,7 @@ export default function Onboarding() {
         <div key={step} className="fade-in w-full">
           {step === "name" && (
             <section className="text-center">
-              <div className="flex items-end justify-center gap-1 sm:gap-4" aria-hidden>
+              <div className="welcome-cats flex items-end justify-center gap-1 sm:gap-4" aria-hidden>
                 {CATS.map((c) => <CatPreview key={c.id} catId={c.id} size={110} />)}
               </div>
               <h1 className="font-display mt-6 text-4xl leading-tight sm:text-5xl">Study computing properly — with a little company.</h1>
@@ -106,7 +107,7 @@ export default function Onboarding() {
                 <label htmlFor="name" className="text-lg font-medium">What&apos;s your name?</label>
                 <input id="name" value={name} onChange={(e) => setName(e.target.value)} className={cx(bigInput, "mt-2")} placeholder="Your first name" maxLength={40} autoComplete="given-name" autoFocus />
               </form>
-              <p className="mx-auto mt-6 max-w-md text-xs text-subtle">Guest mode: accounts aren&apos;t configured in this build, so progress is saved in this browser only. Export or delete it any time in Settings.</p>
+              <p className="mx-auto mt-6 max-w-md text-xs text-subtle">Everything you do stays on this phone or computer: no account, no sign-up. You can save a copy or wipe it any time in Settings.</p>
             </section>
           )}
 

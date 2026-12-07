@@ -73,6 +73,11 @@ describe("content integrity", () => {
     if (maj.kind !== "circuit") throw new Error();
     const m = evaluateCircuit({ inputs: maj.inputs, gates: [{ type: "AND", a: "in:0", b: "in:1" }, { type: "AND", a: "in:0", b: "in:2" }, { type: "AND", a: "in:1", b: "in:2" }, { type: "OR", a: "g:0", b: "g:1" }, { type: "OR", a: "g:3", b: "g:2" }], output: "g:4" });
     expect(m.ok && m.outputs).toEqual(maj.expected);
+    // K-map lesson: F = A'C + AB.
+    const km = EXERCISE_INDEX["dl-km-circuit"].exercise;
+    if (km.kind !== "circuit") throw new Error();
+    const k = evaluateCircuit({ inputs: km.inputs, gates: [{ type: "NOT", a: "in:0", b: null }, { type: "AND", a: "g:0", b: "in:2" }, { type: "AND", a: "in:0", b: "in:1" }, { type: "OR", a: "g:1", b: "g:2" }], output: "g:3" });
+    expect(k.ok && k.outputs).toEqual(km.expected);
   });
 
   it("diagnostic questions are valid", () => {

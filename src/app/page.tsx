@@ -4,6 +4,7 @@ import { CompanionStage } from "@/components/companion/Companion";
 import { NextStopCard } from "@/components/path/Trail";
 import { ButtonLink, Card, ProgressBar, StatusBadge, Tag, cx } from "@/components/ui";
 import { ToyIcon } from "@/components/play/ToyArt";
+import { useBirthday } from "@/components/birthday/useBirthday";
 import { catName } from "@/components/companion/cats";
 import { TOYS, nextToy, stopsFinished, treatsLeft, unlockedToys } from "@/lib/toys";
 import { DISCIPLINE_BY_ID, LESSONS, PROJECTS, SUBJECT_BY_ID } from "@/content";
@@ -62,6 +63,7 @@ function ToyBoxCard() {
 
 export default function Dashboard() {
   const s = useAppState();
+  const { hat } = useBirthday();
   const field = s.profile.primaryField ? DISCIPLINE_BY_ID[s.profile.primaryField] : null;
   const recs = recommendations(s, 4);
   const xp = totalXp(s);
@@ -81,7 +83,7 @@ export default function Dashboard() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="label">{field ? `${field.name}${s.profile.pathType === "university" && s.profile.university?.institution ? ` · ${s.profile.university.institution}` : ""}` : "Your study space"}</p>
-              <h1 className="h-page mt-1">{greeting()}{s.profile.name ? `, ${s.profile.name}` : ""}.</h1>
+              <h1 className="h-page mt-1">{hat ? "Happy birthday" : greeting()}{s.profile.name ? `, ${s.profile.name}` : ""}{hat ? "!" : "."}</h1>
               <p className="mt-1 text-sm text-muted">
                 {completed === 0 ? "Pick up wherever you like — every subject is open to explore." : `${completed} lesson${completed === 1 ? "" : "s"} completed · ${mastered} mastered`}
               </p>

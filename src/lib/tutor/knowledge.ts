@@ -151,7 +151,7 @@ export function retrieve(query: string, opts: { limit?: number; boostLesson?: st
 /* ---------- Concept detection in free text ---------- */
 
 /** Common English words that are also concept names: only matched when asked about directly. */
-const WEAK = new Set(["and", "or", "not", "if", "else", "elif", "for", "given", "statement", "value", "type", "types", "return", "returning", "loop", "iteration", "event", "events",
+const WEAK = new Set(["free", "address", "addresses", "immediate", "bubble", "compile", "macro", "macros", "assembly", "ub", "abi", "and", "or", "not", "if", "else", "elif", "for", "given", "statement", "value", "type", "types", "return", "returning", "loop", "iteration", "event", "events",
   "model", "models", "control", "controls", "range", "bit", "bits", "sort", "root", "node", "nodes", "height", "depth", "stable", "boundary", "risk", "prior", "bias", "weight", "weights",
   "assert", "salt", "hash", "threat", "threats", "leaf", "leaves", "tree", "trees", "loss", "function", "functions", "def", "parameter", "parameters", "argument", "arguments",
   "equivalent", "universal", "balanced", "unbalanced", "precondition", "invariant", "conditional", "condition", "boolean", "implies", "in place", "in-place", "omega", "theta", "=", "%", "//",

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "@/i18n";
 import type { MessageKey } from "@/i18n/en";
 import { updatePrefs } from "@/lib/actions";
+import { tutorBus } from "@/lib/events";
 import { levelInfo, streak, totalXp } from "@/lib/progress";
 import { useAppState, useHydrated } from "@/lib/store";
 import { Icon, Spinner, cx, type IconName } from "@/components/ui";
@@ -13,6 +14,7 @@ import { Logo, LogoMark } from "./Logo";
 import { Toaster } from "./Toaster";
 import { TutorPanel } from "@/components/tutor/TutorPanel";
 import { formatClock, timeLeft } from "@/lib/timer";
+import { BirthdayHost } from "@/components/birthday/Birthday";
 
 const NAV: { href: string; key: MessageKey; icon: IconName; mobile?: boolean }[] = [
   { href: "/", key: "nav.dashboard", icon: "home", mobile: true },
@@ -166,6 +168,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="flex-1 sm:hidden" />
             <Link href="/search" className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-surface-2 sm:hidden" aria-label="Search"><Icon name="search" /></Link>
             <TimerPill />
+            {!focus && (
+              <button type="button" onClick={() => tutorBus.emit({ action: "ask" })} className="grid h-9 w-9 place-items-center rounded-lg text-accent-text hover:bg-surface-2 lg:hidden" aria-label="Open tutor"><Icon name="chat" /></button>
+            )}
             {focus && (
               <button onClick={() => updatePrefs({ focusMode: false })} className="rounded-full border border-accent/50 bg-accent-soft px-3 py-1 text-xs font-medium text-accent-text">Exit focus mode</button>
             )}
@@ -201,6 +206,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
       <TutorPanel />
       <Toaster />
+      <BirthdayHost />
     </div>
   );
 }

@@ -100,6 +100,7 @@ body {
 .prose-lesson ol { list-style: decimal; }
 .prose-lesson li { margin: 0.25em 0; }
 .prose-lesson code { white-space: pre-wrap; font-family: var(--font-mono); font-size: 0.88em; background: var(--surface-3); padding: 0.1em 0.35em; border-radius: 5px; }
+.prose-lesson pre code { white-space: pre; background: none; padding: 0; border-radius: 0; font-size: 0.85rem; }
 .prose-lesson strong { font-weight: 650; }
 .prose-lesson .math { font-family: var(--font-mono); font-size: 0.92em; color: var(--accent-text); }
 .prose-lesson .math-block { display: block; text-align: center; margin: 0.9em 0; padding: 0.6em; background: var(--surface-2); border-radius: 8px; font-family: var(--font-mono); color: var(--text); overflow-x: auto; }
@@ -373,3 +374,36 @@ body {
 /* Marmalade's belly swings as it walks. */
 .cat-belly-swing { transform-origin: 50% 0%; animation: cat-belly-swing calc(var(--gait) / 2) ease-in-out infinite; }
 @keyframes cat-belly-swing { 0%,100% { transform: rotate(-2deg) translateY(0); } 50% { transform: rotate(2deg) translateY(1.2px); } }
+
+/* ---------------- The birthday letter ---------------- */
+/* Three cats on the welcome screen: shrink together on very narrow phones. */
+.welcome-cats svg { width: min(110px, calc((100vw - 3rem) / 3)); height: auto; }
+
+.birthday-backdrop { background: var(--bg); animation: fade-in 300ms ease-out; }
+.birthday-cat { animation: birthday-bob 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes birthday-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.birthday-hint { animation: birthday-pulse 1.8s ease-in-out infinite; }
+@keyframes birthday-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+.birthday-flap { transform-origin: 80px 40px; animation: birthday-flap 700ms cubic-bezier(.3,.7,.3,1) both; }
+@keyframes birthday-flap { from { transform: scaleY(-1); } to { transform: none; } }
+.birthday-letter {
+  background: #fffaf1; color: #3b2b24;
+  box-shadow: 0 1px 0 #e8dcc4, 0 18px 40px -18px rgb(60 40 20 / .45);
+  font-family: var(--font-display); font-variation-settings: "CASL" 1, "CRSV" 1, "MONO" 0; font-weight: 430;
+  font-size: 1.06rem; line-height: 1.7;
+  animation: birthday-letter-out 900ms 250ms cubic-bezier(.2,.8,.25,1) both;
+}
+.birthday-letter-title { font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.1rem); line-height: 1.15; font-weight: 760; color: #2c1d18; }
+.birthday-letter-closing { font-size: 1.25rem; font-weight: 700; color: #b8325c; }
+@keyframes birthday-letter-out { from { opacity: 0; transform: translateY(80px) scale(.96); } to { opacity: 1; transform: none; } }
+.confetti-piece { position: absolute; top: -20px; animation-name: confetti-fall; animation-timing-function: cubic-bezier(.25,.6,.4,1); animation-fill-mode: both; }
+@keyframes confetti-fall {
+  from { transform: translate(0, 0) rotate(0); opacity: 1; }
+  85% { opacity: 1; }
+  to { transform: translate(var(--drift), 105vh) rotate(var(--spin)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .birthday-cat, .birthday-hint, .birthday-flap, .birthday-letter { animation: none; }
+}
+:root[data-reduced-motion="on"] .birthday-cat, :root[data-reduced-motion="on"] .birthday-hint,
+:root[data-reduced-motion="on"] .birthday-flap, :root[data-reduced-motion="on"] .birthday-letter { animation: none; }

@@ -12,10 +12,11 @@ import type { CatId, Pace, PathType, Profile } from "@/lib/state-types";
 import { clearAllData, getState, replaceState, useAppState } from "@/lib/store";
 import { THEMES, contrastRatio, getTheme, isHexColor } from "@/lib/theme";
 import { CatPreview } from "@/components/companion/Companion";
+import { useBirthday } from "@/components/birthday/useBirthday";
 import { CAT_BY_ID, CATS, catName } from "@/components/companion/cats";
 import { Button, Card, PageHeader, Toggle, cx } from "@/components/ui";
 import { InstallApp } from "@/components/shell/InstallApp";
-import { toast } from "@/lib/events";
+import { birthdayBus, toast } from "@/lib/events";
 
 const SECTIONS = [["appearance", "Appearance"], ["companion", "Companion"], ["sound", "Sound"], ["learning", "Learning"], ["profile", "Profile"], ["app", "App"], ["data", "Your data"]] as const;
 
@@ -122,12 +123,19 @@ function Appearance() {
 
 function Companion() {
   const s = useAppState();
+  const { preview } = useBirthday();
   const c = s.prefs.companion;
   const [names, setNames] = useState(s.companion.names);
   return (
     <Card>
       <h2 id="companion" className="h-section scroll-mt-20">Companion</h2>
       <p className="mt-1 text-sm text-muted">Switch or rename any time. Your progress belongs to you, not the cat.</p>
+      {(s.birthday.openedAt || preview) && (
+        <button type="button" onClick={() => birthdayBus.emit()} className="mt-3 flex w-full items-center gap-3 rounded-xl border border-border bg-surface-2 px-4 py-3 text-left text-sm hover:border-border-strong">
+          <span aria-hidden className="text-lg">💌</span>
+          <span><span className="block font-medium">Your birthday letter</span><span className="text-xs text-muted">Read it again</span></span>
+        </button>
+      )}
       <div className="mt-4 grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Choose your companion">
         {CATS.map((cat) => {
           const sel = s.companion.catId === cat.id;
@@ -263,7 +271,7 @@ function DataSection() {
   return (
     <Card>
       <h2 id="data" className="h-section scroll-mt-20">Your data</h2>
-      <p className="mt-1 text-sm text-muted">{BRAND.name} is running in guest mode: accounts aren’t configured on this server, so everything is stored only in this browser (localStorage). Clearing site data removes it. Nothing is sent to a server except tutor messages, if the tutor is enabled.</p>
+      <p className="mt-1 text-sm text-muted">{BRAND.name} keeps your progress only in this browser, with no account. Clearing the browser’s site data removes it, so save a copy below if you switch phones. Nothing leaves this device except tutor messages, when the tutor is on.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button onClick={exportData}>Export my data (JSON)</Button>
         <input ref={fileRef} id="import" type="file" accept="application/json,.json" className="sr-only" onChange={(e) => importData(e.target.files?.[0])} />

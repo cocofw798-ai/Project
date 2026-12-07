@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { markCompanionSeen, updateCompanionPrefs } from "@/lib/actions";
-import { companionBus } from "@/lib/events";
+import { birthdayBus, companionBus } from "@/lib/events";
+import { useBirthday } from "@/components/birthday/useBirthday";
 import { useAppState } from "@/lib/store";
 import { CatSvg } from "./CatSvg";
 import { CAT_BY_ID, catName } from "./cats";
@@ -25,6 +26,7 @@ export function useAnimationAllowed(): boolean {
 }
 
 const CAT_W = 150;
+const ENVELOPE = { envelope: true };
 
 /** Dashboard companion: a small stage the cat can wander around without covering any controls. */
 export function CompanionStage() {
@@ -49,6 +51,7 @@ function Stage() {
   }, [s.prefs.companion.visible]);
 
   const b = useCatBehavior({ cat, animate, wander: s.prefs.companion.wander, stageWidth: width - CAT_W, prefs: s.prefs, focus: s.timer.phase === "focus" });
+  const { waiting } = useBirthday();
 
   // Greet after a break (12h+), once per visit.
   const greeted = useRef(false);
@@ -80,16 +83,17 @@ function Stage() {
         <button
           type="button"
           {...b.touch}
-          aria-label={`${name}, your companion. ${b.sleeping ? "Sleeping. Press to wake." : "Press to interact."}`}
+          aria-label={waiting ? `${name} is holding a letter for you. Press to open it.` : `${name}, your companion. ${b.sleeping ? "Sleeping. Press to wake." : "Press to interact."}`}
+          onClickCapture={waiting ? (e) => { e.stopPropagation(); birthdayBus.emit(); } : undefined}
           className={`cat-stage-walker cat-touch absolute bottom-0 rounded-lg${b.stroking ? " is-stroking" : ""}`}
           style={{ left, width: CAT_W, transitionDuration: `${b.walking ? b.walkMs : 0}ms`, transform: b.facing === -1 ? "scaleX(-1)" : undefined }}
         >
-          <CatSvg cat={cat} view={b.view} walking={b.walking} size={CAT_W} label={name} />
+          <CatSvg cat={cat} view={b.view} walking={b.walking} size={CAT_W} label={name} extras={waiting ? ENVELOPE : undefined} />
         </button>
       </div>
       <div className="mt-2 flex items-center justify-between text-xs text-subtle">
         <span>
-          <span className="font-medium text-muted">{name}</span> · {b.stroking ? "purring…" : b.sleeping ? "asleep — tap to wake, or hold to stroke" : "tap the head, body or tail · hold to stroke"}
+          <span className="font-medium text-muted">{name}</span> · {waiting ? <button type="button" onClick={() => birthdayBus.emit()} className="font-medium text-accent-text hover:underline">has a letter for you. Tap to open it</button> : b.stroking ? "purring…" : b.sleeping ? "asleep — tap to wake, or hold to stroke" : "tap the head, body or tail · hold to stroke"}
         </span>
         <Link href="/settings#companion" className="hover:text-fg hover:underline">Change companion</Link>
       </div>

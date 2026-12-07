@@ -115,9 +115,9 @@ export const SUBJECTS: Subject[] = [
     description: "How a processor executes instructions: data representation, instruction sets, the datapath, pipelining and the memory hierarchy.",
     modules: [
       m("Data representation", "Binary, two's complement, floating point and character encodings.", ["ca-data-representation"]),
-      m("Instruction set architecture", "Instructions, addressing modes and assembly language."),
+      m("Instruction set architecture", "Instructions, addressing modes and assembly language.", ["ca-isa"]),
       m("The datapath and fetch–decode–execute", "Registers, ALU, control unit and the instruction cycle.", ["ca-fetch-execute"]),
-      m("Pipelining", "Pipeline stages, hazards and forwarding."),
+      m("Pipelining", "Pipeline stages, hazards and forwarding.", ["ca-pipelining"]),
       m("Memory hierarchy and caches", "Locality, cache organisation and performance.", ["ca-caches"]),
     ],
   },
@@ -170,7 +170,7 @@ export const SUBJECTS: Subject[] = [
     estimatedHours: 45, labs: ["logic"],
     modules: [
       m("Boolean algebra and logic gates", "Logical operators, gates, truth tables and Boolean expressions.", ["dl-gates"]),
-      m("Combinational circuits", "Adders, multiplexers, decoders and simplification with Karnaugh maps.", ["dl-combinational"], ["adders", "multiplexers", "K-maps"]),
+      m("Combinational circuits", "Adders, multiplexers, decoders and simplification with Karnaugh maps.", ["dl-combinational", "dl-kmaps"], ["adders", "multiplexers", "K-maps"]),
       m("Sequential circuits", "Latches, flip-flops, registers and counters.", ["dl-sequential"], ["flip-flops", "registers"]),
       m("Finite-state machines", "Designing controllers as Moore and Mealy machines.", ["dl-fsm"]),
     ],
@@ -179,9 +179,9 @@ export const SUBJECTS: Subject[] = [
     id: "low-level-programming", title: "Low-Level Programming", level: 2, disciplines: ["ce", "cyber", "cs"], prerequisites: ["prog-fund", "computer-architecture"],
     description: "Programming close to the machine in C and assembly: memory, pointers, the stack and calling conventions.",
     modules: [
-      m("C fundamentals", "Types, memory layout and compilation."),
-      m("Pointers and memory", "Addresses, pointer arithmetic, the heap and the stack."),
-      m("Assembly and calling conventions", "Reading assembly and how function calls work."),
+      m("C fundamentals", "Types, memory layout and compilation.", ["ll-c-fundamentals"]),
+      m("Pointers and memory", "Addresses, pointer arithmetic, the heap and the stack.", ["ll-pointers"]),
+      m("Assembly and calling conventions", "Reading assembly and how function calls work.", ["ll-assembly"]),
     ],
   },
   {

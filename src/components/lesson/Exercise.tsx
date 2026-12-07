@@ -235,10 +235,10 @@ function Match({ ex, onSubmit, result }: P<"match">) {
     <div>
       <ul className="space-y-2">
         {ex.pairs.map(([left], i) => (
-          <li key={i} data-perch className={cx("grid items-center gap-2 rounded-lg border bg-surface-2 px-3 py-2 text-sm sm:grid-cols-[1fr_14rem]", result?.parts ? (result.parts[i] ? "border-success" : "border-warning") : "border-border")}>
+          <li key={i} data-perch className={cx("grid min-w-0 grid-cols-1 items-center gap-2 rounded-lg border bg-surface-2 px-3 py-2 text-sm sm:grid-cols-[1fr_14rem]", result?.parts ? (result.parts[i] ? "border-success" : "border-warning") : "border-border")}>
             <span><Inline text={left} /></span>
             <select aria-label={`Match for: ${left}`} value={chosen[i] ?? ""} onChange={(e) => setChosen((c) => c.map((x, j) => (j === i ? e.target.value || null : x)))}
-              className="h-9 rounded-lg border border-border bg-surface px-2 text-sm">
+              className="h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-sm">
               <option value="">Choose…</option>
               {rights.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>

@@ -1,4 +1,5 @@
-import { useId, type ReactNode } from "react";
+import { createContext, useContext, useId, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { hatDay, readPreviewFlag } from "@/lib/birthday";
 import type { CatDef, CatPalette } from "./cats";
 import { useTrueColour } from "@/components/common/TrueColour";
 
@@ -256,6 +257,7 @@ function FrontHead({ cat, v, still, yaw = 0 }: { cat: CatDef; v: CatView; still?
       </g>
     );
   };
+  const extras = useContext(ExtrasContext);
   const vv = still ? { ...v, look: 0 as const, lookY: 0 as const } : v;
   const ly = still ? 0 : v.lookY;
   return (
@@ -294,8 +296,53 @@ function FrontHead({ cat, v, still, yaw = 0 }: { cat: CatDef; v: CatView; still?
           <FrontMouth v={v} p={p} />
           <Whiskers p={p} side={-1} x0={-5.4} y0={8.4} reach={22 * wide * (yaw < 0 ? 1 - Math.abs(yaw) * 0.6 : 1)} />
           <Whiskers p={p} side={1} x0={5.4} y0={8.4} reach={22 * wide * (yaw > 0 ? 1 - Math.abs(yaw) * 0.6 : 1)} />
+          {extras.envelope && <FrontEnvelope />}
         </g>
+        {extras.hat && <g className="cat-par" style={par(yaw * 3)}><PartyHat /></g>}
       </g>
+    </g>
+  );
+}
+
+/* ================================================================ */
+/*  Things a cat can carry or wear for an occasion                   */
+/* ================================================================ */
+
+/** Extras drawn on the head: an envelope held in the mouth, a party hat. */
+export type CatExtras = { envelope?: boolean; hat?: boolean };
+const ExtrasContext = createContext<CatExtras>({});
+
+const PAPER = "#fbf4e6", PAPER_EDGE = "#b89d72", SEAL = "#d8384f";
+const HAT = "#f0628f", HAT_EDGE = "#b8325c", HAT_STRIPE = "#ffd166", POMPOM = "#ffffff";
+
+/** A small envelope held by its top edge in the teeth (front view, head coordinates). */
+function FrontEnvelope() {
+  return (
+    <g className="cat-envelope" transform="rotate(-9 0 10) translate(0 9.6) scale(1.2) translate(0 -9.6)">
+      <path d="M -9 9.6 L 9 9.6 L 9 21.4 L -9 21.4 Z" fill={PAPER} stroke={PAPER_EDGE} strokeWidth={0.6} strokeLinejoin="round" />
+      <path d="M -9 9.6 L 0 16.4 L 9 9.6" fill="none" stroke={PAPER_EDGE} strokeWidth={0.6} strokeLinejoin="round" />
+      <path d="M -9 21.4 L -2.6 15.4 M 9 21.4 L 2.6 15.4" fill="none" stroke={PAPER_EDGE} strokeWidth={0.45} opacity={0.7} />
+      <path d="M 0 18.6 C -2.6 16.6 -3 14.6 -1.6 14 C -0.8 13.7 -0.2 14.2 0 14.8 C 0.2 14.2 0.8 13.7 1.6 14 C 3 14.6 2.6 16.6 0 18.6 Z" fill={SEAL} />
+    </g>
+  );
+}
+/** The same envelope side-on, hanging from the front of the muzzle. */
+function ProfileEnvelope() {
+  return (
+    <g className="cat-envelope" transform="rotate(10 14 7) translate(12 6.6) scale(1.2) translate(-12 -6.6)">
+      <path d="M 9.6 6.6 L 24.4 6.6 L 24.4 17.4 L 9.6 17.4 Z" fill={PAPER} stroke={PAPER_EDGE} strokeWidth={0.6} strokeLinejoin="round" />
+      <path d="M 9.6 6.6 L 17 12.6 L 24.4 6.6" fill="none" stroke={PAPER_EDGE} strokeWidth={0.6} strokeLinejoin="round" />
+      <path d="M 17 15.2 C 14.8 13.6 14.4 11.8 15.6 11.3 C 16.3 11 16.8 11.5 17 12 C 17.2 11.5 17.7 11 18.4 11.3 C 19.6 11.8 19.2 13.6 17 15.2 Z" fill={SEAL} />
+    </g>
+  );
+}
+/** A paper party hat between the ears. */
+function PartyHat({ profile }: { profile?: boolean }) {
+  return (
+    <g className="cat-party-hat" transform={profile ? "translate(-1.5 0) rotate(-14 0 -13)" : "rotate(6 0 -13)"}>
+      <path d="M -6.4 -12.2 L 0.6 -30 L 6.6 -12.6 C 2.6 -11.2 -2.4 -11 -6.4 -12.2 Z" fill={HAT} stroke={HAT_EDGE} strokeWidth={0.6} strokeLinejoin="round" />
+      <path d="M -4.6 -16.8 C -1.4 -15.8 2 -16 5 -17.2 M -2.4 -22.4 C -0.6 -21.8 1.4 -22 3 -22.8" fill="none" stroke={HAT_STRIPE} strokeWidth={1.3} strokeLinecap="round" />
+      <circle cx={0.6} cy={-30.4} r={2} fill={POMPOM} stroke={HAT_EDGE} strokeWidth={0.5} />
     </g>
   );
 }
@@ -305,6 +352,7 @@ function ProfileHead({ cat, v }: { cat: CatDef; v: CatView }) {
   const p = cat.palette;
   const tw = v.earTwitch;
   const open = v.mouth === "open" || v.mouth === "chatter" || v.mouth === "yawn";
+  const extras = useContext(ExtrasContext);
   return (
     <g className={`cat-head cat-head-profile ears-${v.ears}`} style={{ transform: `rotate(${v.tilt + v.lookY * 9}deg) translateY(${v.lookY * 1.4}px)` }}>
       <g key={v.nod} className={v.nod ? "cat-nod" : undefined}>
@@ -328,6 +376,8 @@ function ProfileHead({ cat, v }: { cat: CatDef; v: CatView }) {
         <g className="cat-whiskers cat-whiskers-r" stroke={p.whisker} strokeWidth={0.5} strokeLinecap="round" fill="none" opacity={0.85}>
           <path d="M 14 4.6 Q 22 1 32 1.4" /><path d="M 14 5.4 Q 23 4.6 33 6.4" /><path d="M 13.6 6.2 Q 21 8 30 11.6" />
         </g>
+        {extras.envelope && <ProfileEnvelope />}
+        {extras.hat && <PartyHat profile />}
       </g>
     </g>
   );
@@ -715,13 +765,26 @@ function EffectLayer({ effect }: { effect: Effect }) {
 
 /** Seconds per stride at an ordinary walk (matches --gait in globals.css). */
 const GAIT_S: Record<string, number> = { black: 0.92, orange: 1.3, white: 0.62 };
+const NO_EXTRAS: CatExtras = {};
 
-export function CatSvg({ cat, view, walking = false, size = 200, label, gait = 1 }: { cat: CatDef; view: CatView; walking?: boolean; size?: number; label?: string; /** Leg speed: above 1 trots or runs. */ gait?: number }) {
+function subscribeMinute(cb: () => void) {
+  const id = window.setInterval(cb, 60_000);
+  return () => window.clearInterval(id);
+}
+/** Every cat wears a party hat on the birthday. */
+function useHatDay() {
+  return useSyncExternalStore(subscribeMinute, () => hatDay(new Date(), readPreviewFlag()), () => false);
+}
+
+export function CatSvg({ cat, view, walking = false, size = 200, label, gait = 1, extras = NO_EXTRAS }: { cat: CatDef; view: CatView; walking?: boolean; size?: number; label?: string; /** Leg speed: above 1 trots or runs. */ gait?: number; extras?: CatExtras }) {
   const poses: Pose[] = ["sit", "lie", "curl", "stretch", "walk", "sprawl", "crouch"];
   const h = size * 0.85;
   // Tails and hops reach outside the drawing's box, so the true-colour canvas reaches further.
   const { svgRef, canvas } = useTrueColour(size, h, 0.3, true);
+  const party = useHatDay();
+  const worn = useMemo(() => (party && !extras.hat ? { ...extras, hat: true } : extras), [party, extras]);
   return (
+    <ExtrasContext.Provider value={worn}>
     <span className="cat-art relative inline-block">
     <svg ref={svgRef} viewBox="0 0 200 170" width={size} height={h} className={`cat-svg cat--${cat.id} block overflow-visible`} role="img" aria-label={label ?? cat.label}
       style={gait !== 1 ? ({ "--gait": `${(GAIT_S[cat.id] ?? 1) / gait}s` } as React.CSSProperties) : undefined}>
@@ -743,5 +806,6 @@ export function CatSvg({ cat, view, walking = false, size = 200, label, gait = 1
     </svg>
     {canvas}
     </span>
+    </ExtrasContext.Provider>
   );
 }

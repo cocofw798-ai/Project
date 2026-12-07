@@ -24,6 +24,7 @@ export function defaultState(): AppState {
     path: { prefer: [], reviews: [] },
     play: { treatsEaten: 0, announced: [], plays: {}, lastTreats: [] },
     timer: { phase: "idle", endsAt: null, pausedLeft: null, focusMin: 25, breakMin: 5, done: 0, minutes: 0, days: {} },
+    birthday: { openedAt: null },
   };
 }
 
@@ -52,5 +53,6 @@ export function migrate(raw: unknown): AppState {
     path: { ...base.path, ...(r.path ?? {}) },
     play: { ...base.play, ...(r.play ?? {}) },
     timer: { ...base.timer, ...(r.timer ?? {}) },
+    birthday: { ...base.birthday, ...(r.birthday ?? {}) },
   };
 }

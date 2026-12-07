@@ -65,6 +65,9 @@ export function eatTreat() {
 export function markToysAnnounced(ids: string[]) {
   update((d) => { d.play.announced = [...new Set([...d.play.announced, ...ids])]; });
 }
+export function markLetterOpened() {
+  update((d) => { if (!d.birthday.openedAt) d.birthday.openedAt = now(); });
+}
 export function recordPlay(toy: string) {
   update((d) => { d.play.plays[toy] = (d.play.plays[toy] ?? 0) + 1; });
 }

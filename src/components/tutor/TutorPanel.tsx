@@ -157,7 +157,7 @@ export function TutorPanel() {
   return (
     <>
       {!open && !s.prefs.focusMode && (
-        <button onClick={openPanel} className="fixed bottom-20 right-4 z-30 flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2.5 text-sm font-medium shadow-lg hover:border-border-strong lg:bottom-6" aria-label="Open tutor">
+        <button onClick={openPanel} className="fixed bottom-6 right-4 z-30 hidden items-center lg:flex gap-2 rounded-full border border-border bg-surface px-4 py-2.5 text-sm font-medium shadow-lg hover:border-border-strong" aria-label="Open tutor">
           <Icon name="chat" className="h-4 w-4 text-accent-text" />Tutor
         </button>
       )}

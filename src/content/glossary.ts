@@ -17,6 +17,7 @@ export type GlossaryEntry = {
 
 import { MORE_GLOSSARY } from "./glossary-more";
 import { LESSON_GLOSSARY_2 } from "./glossary-lessons-2";
+import { CE_GLOSSARY } from "./glossary-ce";
 
 const py = (code: string) => "```python\n" + code.trim() + "\n```";
 
@@ -154,6 +155,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   { term: "regression", aliases: ["regression test", "regressions"], lessonId: "se-testing", plain: "A bug where something that used to work breaks after a change. A regression test is kept in the suite so the same bug can't silently return.", analogy: "Fixing a leak in one pipe and causing a new one elsewhere — regression tests check the old pipes too.", related: ["unit test"] },
   ...MORE_GLOSSARY,
   ...LESSON_GLOSSARY_2,
+  ...CE_GLOSSARY,
 ];
 
 const norm = (s: string) => s.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, " ").trim();

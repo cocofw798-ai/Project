@@ -44,6 +44,8 @@ await step("redirects a new visitor to onboarding", async () => {
 });
 
 await step("onboarding: full-screen name, companion, its name, major, level, placement, then a planned trail", async () => {
+  assert(await page.getByPlaceholder("Your first name").inputValue() === "Friend", "her name is filled in");
+  await page.getByPlaceholder("Your first name").fill("");
   assert(await page.getByRole("button", { name: "Get started" }).isDisabled(), "a name is needed first");
   await page.getByPlaceholder("Your first name").fill("Sam");
   await page.getByRole("button", { name: "Get started" }).click();
@@ -401,6 +403,19 @@ await step("focus timer: the block ends, the break starts, a treat is earned", a
   await page.getByRole("button", { name: "Skip the break" }).waitFor();
   await page.screenshot({ path: `${SHOTS}/13-focus-break.png` });
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("pawprint.state")); s.timer.phase = "idle"; s.timer.endsAt = null; localStorage.setItem("pawprint.state", JSON.stringify(s)); });
+});
+
+await step("birthday: the cat brings an envelope, and the letter opens", async () => {
+  await page.goto(BASE + "/?birthday=preview");
+  await page.getByRole("heading", { name: /has something for you, Friend/ }).waitFor();
+  await page.getByRole("button", { name: /Open the envelope/ }).click({ force: true });
+  await page.getByRole("heading", { name: /Happy birthday, Friend/ }).waitFor();
+  await page.getByText("[closing removed]").waitFor();
+  await page.screenshot({ path: `${SHOTS}/14-birthday-letter.png` });
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  const opened = await page.evaluate(() => JSON.parse(localStorage.getItem("pawprint.state")).birthday.openedAt);
+  assert(opened === null, "a preview must not mark the letter as read");
+  await page.goto(BASE + "/?birthday=off");
 });
 
 await step("mobile layout: bottom navigation and lesson", async () => {

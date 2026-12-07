@@ -3,6 +3,7 @@ import { dsaWalkthroughs2 } from "./lessons/dsa-2";
 import { systemsWalkthroughs } from "./lessons/systems";
 import { securitySeWalkthroughs } from "./lessons/security-se";
 import { dataAiWalkthroughs } from "./lessons/data-ai";
+import { ceWalkthroughs } from "./lessons/ce";
 
 /**
  * Hand-written walkthroughs for every exercise, used by the built-in tutor when a
@@ -313,4 +314,5 @@ export const WALKTHROUGHS: Record<string, Walkthrough> = {
   ...systemsWalkthroughs,
   ...securitySeWalkthroughs,
   ...dataAiWalkthroughs,
+  ...ceWalkthroughs,
 };

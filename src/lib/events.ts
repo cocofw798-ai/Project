@@ -12,6 +12,8 @@ function bus<T>() {
 }
 
 export const companionBus = bus<CompanionEvent>();
+/** Ask for the birthday letter to open (from the cat holding the envelope). */
+export const birthdayBus = bus<void>();
 
 export type Toast = { id: number; title: string; body?: string; tone?: "success" | "info" | "warn" | "play"; action?: { label: string; href: string } };
 export const toastBus = bus<Toast>();

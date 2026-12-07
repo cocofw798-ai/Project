@@ -96,6 +96,8 @@ export type AppState = {
   play: { treatsEaten: number; announced: string[]; plays: Record<string, number>; lastTreats: string[] };
   /** The study timer: a focus block, then a break. Times are wall-clock, so it keeps going across pages. */
   timer: FocusTimer;
+  /** The birthday letter: when it was first opened. */
+  birthday: { openedAt: string | null };
 };
 
 export type FocusTimer = {

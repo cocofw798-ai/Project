@@ -42,6 +42,8 @@ function anchorPoint(a: Anchor): { x: number; y: number } | null {
     if (!r || r.width === 0) return null;
     return { x: Math.min(r.right + W * 0.42, window.innerWidth - W / 2 - 4), y: r.bottom - 2 };
   }
+  // A word whose text was removed (the page changed) collapses onto whatever replaced it: treat it as gone.
+  if (a.kind === "range" && (a.range.collapsed || !a.range.startContainer.isConnected)) return null;
   const r = a.kind === "el" ? (a.el.isConnected ? a.el.getBoundingClientRect() : null) : a.range.getClientRects()[0] ?? null;
   if (!r || (r.width === 0 && r.height === 0)) return null;
   // On a word, sit a little above the line so the word underneath stays readable.
@@ -49,6 +51,23 @@ function anchorPoint(a: Anchor): { x: number; y: number } | null {
 }
 
 const visible = (p: { x: number; y: number }) => p.y > H + 56 && p.y < window.innerHeight - 8 && p.x > W / 2 && p.x < window.innerWidth - W / 2;
+
+const READABLE = "h1, h2, h3, p, label, button, input, textarea, [data-perch], [data-perch-text]";
+/**
+ * Is there room for the cat at `p` without sitting on top of something to read?
+ * On a phone a heading often sits right above the line the cat would perch on.
+ */
+function roomAbove(p: { x: number; y: number }, own: Element | null): boolean {
+  const l = p.x - W * 0.3, r = p.x + W * 0.3, t = p.y - H * 0.88, b = p.y - 4;
+  for (const el of document.querySelectorAll(READABLE)) {
+    if (own && (el === own || el.contains(own) || own.contains(el))) continue;
+    if (el.closest("[data-roaming-cat]")) continue;
+    const q = el.getBoundingClientRect();
+    if (q.width === 0 || q.height === 0) continue;
+    if (q.left < r && q.right > l && q.top < b && q.bottom > t) return false;
+  }
+  return true;
+}
 
 /** Every word of the perchable text, as ranges. */
 function wordRanges(root: ParentNode): Range[] {
@@ -188,8 +207,12 @@ export function RoamingCat({ catId, displayName, exerciseId = null, checkpoint =
   /** Choose somewhere interesting to sit. */
   const pickPerch = useCallback((): Anchor | null => {
     const root = document;
-    const words = wordRanges(root).filter((r) => { const p = anchorPoint({ kind: "range", range: r }); return p && visible(p); });
-    const cards = [...root.querySelectorAll("[data-perch]")].filter((e) => { const p = anchorPoint({ kind: "el", el: e, fx: 0.5 }); return p && visible(p); });
+    const words = wordRanges(root).filter((r) => {
+      const p = anchorPoint({ kind: "range", range: r });
+      const host = r.startContainer.parentElement?.closest("[data-perch-text]") ?? null;
+      return p && visible(p) && roomAbove(p, host);
+    });
+    const cards = [...root.querySelectorAll("[data-perch]")].filter((e) => { const p = anchorPoint({ kind: "el", el: e, fx: 0.5 }); return p && visible(p) && roomAbove(p, e); });
     const roll = Math.random();
     if (words.length && (roll < 0.55 || !cards.length)) return { kind: "range", range: words[Math.floor(Math.random() * words.length)] };
     if (cards.length) return { kind: "el", el: cards[Math.floor(Math.random() * cards.length)], fx: 0.55 + Math.random() * 0.4 };
@@ -289,12 +312,13 @@ export function RoamingCat({ catId, displayName, exerciseId = null, checkpoint =
       if (moving.current || !anchor.current) return;
       const p = anchorPoint(anchor.current);
       if (p) place(p.x, p.y);
+      else if (anchor.current.kind !== "beside") { anchor.current = null; wander(); } // its perch is gone: find another
     };
     window.addEventListener("scroll", sync, true);
     window.addEventListener("resize", sync);
     const iv = setInterval(sync, 300);
     return () => { window.removeEventListener("scroll", sync, true); window.removeEventListener("resize", sync); clearInterval(iv); };
-  }, [place]);
+  }, [place, wander]);
 
   // A new exercise: hop onto its words; start the hint clock.
   useEffect(() => {
@@ -363,7 +387,7 @@ export function RoamingCat({ catId, displayName, exerciseId = null, checkpoint =
 
   if (!s.prefs.companion.visible) return null;
   return (
-    <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden" aria-hidden={false}>
+    <div data-roaming-cat className="pointer-events-none fixed inset-0 z-40 overflow-hidden" aria-hidden={false}>
       <p className="sr-only" aria-live="polite">{announce}</p>
       <button ref={box} type="button" onClick={pet} aria-label={`${name}, your companion. Tap to pet.`}
         className="roam-cat pointer-events-auto absolute left-0 top-0 rounded-full" style={{ width: W, height: H }}>
