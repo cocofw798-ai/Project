@@ -88,7 +88,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [moreOpenAt, setMoreOpenAt] = useState<string | null>(null);
   const moreOpen = moreOpenAt === path; // closes automatically on navigation
   const setMoreOpen = (f: (o: boolean) => boolean) => setMoreOpenAt(f(moreOpen) ? path : null);
-  const bare = path.startsWith("/onboarding");
+  const bare = path.startsWith("/onboarding") || path === "/colour-test";
   const focus = s.prefs.focusMode;
 
   useEffect(() => {
