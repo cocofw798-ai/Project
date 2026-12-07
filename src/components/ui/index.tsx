@@ -34,7 +34,7 @@ export function ProgressBar({ value, label, className, tone = "accent" }: { valu
   const color = tone === "success" ? "bg-success" : tone === "secondary" ? "bg-secondary" : "bg-accent";
   return (
     <div className={cx("h-1.5 w-full overflow-hidden rounded-full bg-surface-3", className)} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-      <div className={cx("h-full rounded-full transition-[width] duration-500", color)} style={{ width: `${pct}%` }} />
+      <div className={cx("bar-fill h-full rounded-full transition-[width] duration-500", color, pct === 100 && "is-full")} style={{ width: `${pct}%` }} />
     </div>
   );
 }

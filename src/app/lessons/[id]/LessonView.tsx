@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { LESSON_BY_ID, SUBJECT_BY_ID, lessonExercises, subjectLessons } from "@/content";
 import type { Block } from "@/content/types";
 import { finishLesson, updatePrefs, visitLesson } from "@/lib/actions";
@@ -21,6 +21,8 @@ const TONE_LABEL = { info: "Note", key: "Key idea", warn: "Watch out" } as const
 
 export function LessonView({ id }: { id: string }) {
   const s = useAppState();
+  /** Set when the lesson was completed just now, on this page: shows the moment, not every revisit. */
+  const [justDone, setJustDone] = useState(false);
   const lesson = LESSON_BY_ID[id];
   const subject = SUBJECT_BY_ID[lesson.subjectId];
   const mod = subject.modules.find((m) => m.id === lesson.moduleId);
@@ -102,10 +104,16 @@ export function LessonView({ id }: { id: string }) {
 
         <Card className="mt-8">
           {rec?.completedAt ? (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
+            <div className={cx("flex flex-wrap items-center justify-between gap-3", justDone && "pop-in")}>
+              {justDone && <div className="xl:hidden"><CompanionMini size={84} talk opening="lesson-complete" /></div>}
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-success-soft text-success" aria-hidden>
+                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" className={justDone ? "check-draw" : undefined} /></svg>
+                </span>
+                <div>
                 <p className="font-medium">{rec.masteredAt ? "Lesson mastered." : "Lesson completed."}</p>
                 <p className="text-sm text-muted">{rec.masteredAt ? "You solved the checkpoint without revealed solutions." : "Solve the mastery checkpoint without revealing solutions to master it."}</p>
+                </div>
               </div>
               <div className="flex flex-wrap gap-2">
                 <ButtonLink href="/path">Back to the trail</ButtonLink>
@@ -118,7 +126,7 @@ export function LessonView({ id }: { id: string }) {
                 <p className="font-medium">Finish this lesson</p>
                 <p className="text-sm text-muted">{completable ? "You’ve solved all practice exercises." : `Solve the practice exercises to complete it (${practiceSolved}/${practice.length} done).`}</p>
               </div>
-              <Button variant="primary" disabled={!completable} onClick={() => finishLesson(id)}>Complete lesson</Button>
+              <Button variant="primary" disabled={!completable} onClick={() => { finishLesson(id); setJustDone(true); }}>Complete lesson</Button>
             </div>
           )}
         </Card>

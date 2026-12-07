@@ -369,8 +369,17 @@ body {
 /* "+10 XP" rises from the counter and fades. */
 .xp-gain { animation: xp-gain 1.5s cubic-bezier(.2,.7,.3,1) forwards; }
 @keyframes xp-gain { 0% { opacity: 0; transform: translateY(6px); } 15% { opacity: 1; transform: translateY(-4px); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
-@media (prefers-reduced-motion: reduce) { .feedback-in, .xp-gain { animation: none; } .check-draw { animation: none; stroke-dashoffset: 0; } }
-:root[data-reduced-motion="on"] .feedback-in, :root[data-reduced-motion="on"] .xp-gain { animation: none; }
+/* A wrong answer: the note shakes its head, once, gently. */
+.feedback-no { animation: feedback-in 260ms cubic-bezier(.2,.8,.3,1), feedback-no 420ms 120ms ease-in-out; }
+@keyframes feedback-no { 0%, 100% { translate: 0; } 20% { translate: -5px; } 45% { translate: 4px; } 70% { translate: -2px; } }
+/* Progress bars fill in when a page opens, and glow once when full. */
+.bar-fill { animation: bar-fill 700ms cubic-bezier(.3,.7,.2,1); }
+@keyframes bar-fill { from { width: 0; } }
+.bar-fill.is-full { animation: bar-fill 700ms cubic-bezier(.3,.7,.2,1), bar-full 900ms 700ms ease-out; }
+@keyframes bar-full { 0% { box-shadow: 0 0 0 0 var(--accent-soft); } 50% { box-shadow: 0 0 0 4px var(--accent-soft); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .feedback-in, .feedback-no, .xp-gain, .bar-fill, .bar-fill.is-full { animation: none; } .check-draw { animation: none; stroke-dashoffset: 0; } }
+:root[data-reduced-motion="on"] .feedback-in, :root[data-reduced-motion="on"] .feedback-no, :root[data-reduced-motion="on"] .xp-gain,
+:root[data-reduced-motion="on"] .bar-fill, :root[data-reduced-motion="on"] .bar-fill.is-full { animation: none; }
 :root[data-reduced-motion="on"] .check-draw { animation: none; stroke-dashoffset: 0; }
 
 /* Ink pushes its glasses back up its nose. */

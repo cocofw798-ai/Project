@@ -67,7 +67,7 @@ export function Exercise({ exercise: ex, index, mastery = false, onSolved }: { e
       </div>
 
       {result && (
-        <div key={tries} role="status" className={cx("feedback-in mt-3 flex items-start gap-2 rounded-lg px-3 py-2 text-sm", result.correct ? "bg-success-soft text-success" : "bg-warning-soft text-warning")}>
+        <div key={tries} role="status" className={cx(result.correct ? "feedback-in" : "feedback-in feedback-no", "mt-3 flex items-start gap-2 rounded-lg px-3 py-2 text-sm", result.correct ? "bg-success-soft text-success" : "bg-warning-soft text-warning")}>
           {result.correct && (
             <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0" aria-hidden><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className="check-draw" /></svg>
           )}
