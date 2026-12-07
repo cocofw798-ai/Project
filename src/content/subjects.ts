@@ -53,7 +53,7 @@ export const SUBJECTS: Subject[] = [
       m("Analysing algorithms", "Counting operations, growth rates and Big-O, Big-Ω and Big-Θ notation.", ["alg-big-o"]),
       m("Searching", "Linear search, binary search and the power of halving.", ["alg-binary-search"]),
       m("Sorting", "Insertion sort, merge sort and quicksort: correctness, cost and stability.", ["alg-sorting"]),
-      m("Graph algorithms", "Breadth-first and depth-first search, shortest paths and spanning trees.", ["alg-graph-search"], ["BFS", "DFS", "Dijkstra"]),
+      m("Graph algorithms", "Breadth-first and depth-first search, shortest paths and spanning trees.", ["alg-graph-search", "alg-dijkstra"], ["BFS", "DFS", "Dijkstra"]),
       m("Dynamic programming", "Overlapping subproblems, memoisation and tabulation.", ["alg-dp"], ["memoisation"]),
       m("Greedy algorithms", "When locally optimal choices give a global optimum, and how to prove it.", ["alg-greedy"]),
     ],
@@ -62,7 +62,7 @@ export const SUBJECTS: Subject[] = [
     id: "computational-complexity", title: "Computational Complexity", level: 3, disciplines: ["cs"], prerequisites: ["algorithms", "theory-computation"],
     description: "Classifying problems by the resources they need: P, NP, reductions, NP-completeness and beyond.",
     modules: [
-      m("Complexity classes", "Time and space complexity classes and their relationships."),
+      m("Complexity classes", "Time and space complexity classes and their relationships.", ["cc-p-np"]),
       m("Reductions and NP-completeness", "Polynomial-time reductions, Cook–Levin and classic NP-complete problems."),
       m("Coping with hardness", "Approximation, parameterised and randomised approaches."),
     ],
@@ -71,7 +71,7 @@ export const SUBJECTS: Subject[] = [
     id: "theory-computation", title: "Theory of Computation", level: 3, disciplines: ["cs"], prerequisites: ["discrete-math"],
     description: "Automata, formal languages and the limits of computation.",
     modules: [
-      m("Finite automata", "DFAs, NFAs and their equivalence."),
+      m("Finite automata", "DFAs, NFAs and their equivalence.", ["toc-dfa"]),
       m("Regular languages and expressions", "Regular expressions, closure properties and the pumping lemma."),
       m("Context-free grammars", "Grammars, parse trees and pushdown automata."),
       m("Turing machines and decidability", "Turing machines, the Church–Turing thesis and the halting problem."),
@@ -90,7 +90,7 @@ export const SUBJECTS: Subject[] = [
     id: "compilers", title: "Compilers", level: 4, disciplines: ["cs"], prerequisites: ["programming-languages", "theory-computation", "computer-architecture"],
     description: "How source code becomes machine code: lexing, parsing, semantic analysis, intermediate representations, optimisation and code generation.",
     modules: [
-      m("Lexical analysis", "Tokens, regular expressions and finite automata in practice."),
+      m("Lexical analysis", "Tokens, regular expressions and finite automata in practice.", ["comp-lexing"]),
       m("Parsing", "Top-down and bottom-up parsing."),
       m("Semantic analysis", "Symbol tables and type checking."),
       m("Code generation and optimisation", "IRs, register allocation and classic optimisations."),
@@ -149,7 +149,7 @@ export const SUBJECTS: Subject[] = [
     description: "Systems of cooperating machines: communication, consistency, consensus, replication and fault tolerance.",
     modules: [
       m("Communication and RPC", "Message passing, remote procedure calls and failure models."),
-      m("Time, ordering and consistency", "Logical clocks and consistency models."),
+      m("Time, ordering and consistency", "Logical clocks and consistency models.", ["dist-clocks"]),
       m("Consensus and replication", "Leader election, Paxos/Raft concepts and replication."),
     ],
   },
@@ -301,7 +301,7 @@ export const SUBJECTS: Subject[] = [
     description: "Writing software that resists misuse: input validation, injection, memory safety and secure defaults.",
     modules: [
       m("Input validation and injection", "Why untrusted input must never become code or queries."),
-      m("Memory safety", "Buffer overflows and how languages prevent them."),
+      m("Memory safety", "Buffer overflows and how languages prevent them.", ["sp-memory-safety"]),
       m("Secure defaults and secrets", "Least privilege and handling credentials."),
     ],
   },

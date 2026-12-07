@@ -15,6 +15,7 @@ import { ceLessons4 } from "./lessons/ce-4";
 import { ceLessons5 } from "./lessons/ce-5";
 import { ceLessons6 } from "./lessons/ce-6";
 import { ceLessons7 } from "./lessons/ce-7";
+import { ceLessons8 } from "./lessons/ce-8";
 import { PROJECTS } from "./projects";
 import { SUBJECTS, SUBJECT_BY_ID } from "./subjects";
 import type { Block, Exercise, Lesson, Subject } from "./types";
@@ -23,7 +24,7 @@ export { DISCIPLINES, DISCIPLINE_BY_ID, SUBJECTS, SUBJECT_BY_ID, PROJECTS };
 
 export const LESSONS: Lesson[] = [
   ...progFundLessons, ...dsaLessons, ...logicLessons, ...moreLessons,
-  ...foundationLessons2, ...dsaLessons2, ...systemsLessons, ...securitySeLessons, ...dataAiLessons, ...ceLessons, ...ceLessons2, ...ceLessons3, ...ceLessons4, ...ceLessons5, ...ceLessons6, ...ceLessons7,
+  ...foundationLessons2, ...dsaLessons2, ...systemsLessons, ...securitySeLessons, ...dataAiLessons, ...ceLessons, ...ceLessons2, ...ceLessons3, ...ceLessons4, ...ceLessons5, ...ceLessons6, ...ceLessons7, ...ceLessons8,
 ];
 export const LESSON_BY_ID: Record<string, Lesson> = Object.fromEntries(LESSONS.map((l) => [l.id, l]));
 export const PROJECT_BY_ID = Object.fromEntries(PROJECTS.map((p) => [p.id, p]));
