@@ -14,16 +14,17 @@ const CANCEL = Symbol("cancelled");
 
 /** Allowed pose transitions: a sleeping cat never jumps straight to standing. */
 const ROUTES: Record<Pose, Partial<Record<Pose, Pose[]>>> = {
-  sit: { lie: ["lie"], curl: ["lie", "curl"], stretch: ["stretch"], walk: ["walk"], sprawl: ["lie", "sprawl"] },
-  lie: { sit: ["sit"], curl: ["curl"], stretch: ["sit", "stretch"], walk: ["sit", "walk"], sprawl: ["sprawl"] },
-  curl: { lie: ["lie"], sit: ["lie", "sit"], stretch: ["lie", "sit", "stretch"], walk: ["lie", "sit", "walk"], sprawl: ["lie", "sprawl"] },
-  stretch: { sit: ["sit"], lie: ["sit", "lie"], curl: ["sit", "lie", "curl"], walk: ["sit", "walk"], sprawl: ["sit", "lie", "sprawl"] },
-  walk: { sit: ["sit"], lie: ["sit", "lie"], curl: ["sit", "lie", "curl"], stretch: ["sit", "stretch"], sprawl: ["sit", "lie", "sprawl"] },
-  sprawl: { lie: ["lie"], sit: ["lie", "sit"], curl: ["lie", "curl"], stretch: ["lie", "sit", "stretch"], walk: ["lie", "sit", "walk"] },
+  sit: { lie: ["lie"], curl: ["lie", "curl"], stretch: ["stretch"], walk: ["walk"], sprawl: ["lie", "sprawl"], crouch: ["crouch"] },
+  lie: { sit: ["sit"], curl: ["curl"], stretch: ["sit", "stretch"], walk: ["sit", "walk"], sprawl: ["sprawl"], crouch: ["sit", "crouch"] },
+  curl: { lie: ["lie"], sit: ["lie", "sit"], stretch: ["lie", "sit", "stretch"], walk: ["lie", "sit", "walk"], sprawl: ["lie", "sprawl"], crouch: ["lie", "sit", "crouch"] },
+  stretch: { sit: ["sit"], lie: ["sit", "lie"], curl: ["sit", "lie", "curl"], walk: ["sit", "walk"], sprawl: ["sit", "lie", "sprawl"], crouch: ["sit", "crouch"] },
+  walk: { sit: ["sit"], lie: ["sit", "lie"], curl: ["sit", "lie", "curl"], stretch: ["sit", "stretch"], sprawl: ["sit", "lie", "sprawl"], crouch: ["crouch"] },
+  sprawl: { lie: ["lie"], sit: ["lie", "sit"], curl: ["lie", "curl"], stretch: ["lie", "sit", "stretch"], walk: ["lie", "sit", "walk"], crouch: ["lie", "sit", "crouch"] },
+  crouch: { sit: ["sit"], lie: ["sit", "lie"], curl: ["sit", "lie", "curl"], stretch: ["sit", "stretch"], walk: ["walk"], sprawl: ["sit", "lie", "sprawl"] },
 };
 
 /** Fields that belong to one activity and are cleared when the cat changes pose. */
-const TRANSIENT: Partial<CatView> = { prop: null, pawUp: false, pawTap: false, writing: false, tilt: 0, look: 0, lookY: 0, glassesUp: false, tail: "idle" };
+const TRANSIENT: Partial<CatView> = { pawUp: false, pawTap: false, groom: false, knead: false, wiggle: false, tilt: 0, look: 0, lookY: 0, tail: "idle" };
 
 export function restingView(cat: CatDef, pose: Pose = cat.homePose): CatView {
   return { ...DEFAULT_VIEW, pose, eyes: pose === "curl" ? "closed" : cat.restingEyes, ears: cat.restingEars };
@@ -96,8 +97,8 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
     const ok = () => alive.current && token === runId.current;
     const guard = () => { if (!ok()) throw CANCEL; };
     const before = viewRef.current;
-    // A new activity starts clean: no leftover props or effects from an interrupted one.
-    patch({ effect: null, hop: false, purr: false, writing: false, pawTap: false, pawUp: false, glassesUp: false, prop: null, tail: "idle", lookY: 0, look: 0, tilt: 0 });
+    // A new activity starts clean: nothing left over from an interrupted one.
+    patch({ effect: null, hop: false, purr: false, pawTap: false, pawUp: false, groom: false, knead: false, wiggle: false, tail: "idle", lookY: 0, look: 0, tilt: 0, pupils: "slit" });
     const pace = cat.id === "orange" ? 1.3 : cat.id === "white" ? 0.85 : 1;
 
     const a: Actor = {
@@ -246,7 +247,7 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
         const script = persona.react(e, a);
         if (script) await script(a);
         // Without a reaction, carry on resting where it was.
-        else { a.set({ eyes: a.before.eyes, prop: a.before.prop }); await a.wait(300); }
+        else { a.set({ eyes: a.before.eyes }); await a.wait(300); }
       });
     });
   }, [react, animate, focus, persona, runSeq]);

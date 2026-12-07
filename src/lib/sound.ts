@@ -6,7 +6,7 @@ import type { Prefs } from "./state-types";
  * Nothing plays unless the learner has enabled sound, and the AudioContext is
  * only created after a user gesture (browser autoplay rules).
  */
-export type SoundKind = "meow" | "purr" | "snore" | "chime" | "paw" | "success";
+export type SoundKind = "meow" | "purr" | "snore" | "chime" | "paw" | "success" | "trill" | "chirp" | "chatter";
 
 let ctx: AudioContext | null = null;
 let unlocked = false;
@@ -23,7 +23,7 @@ export function unlockAudio() {
 function allowed(kind: SoundKind, prefs: Prefs): boolean {
   const s = prefs.sound;
   if (!s.master || prefs.focusMode) return false;
-  if (kind === "meow") return s.meow;
+  if (kind === "meow" || kind === "trill" || kind === "chirp" || kind === "chatter") return s.meow;
   if (kind === "purr" || kind === "snore") return s.purr;
   return s.effects;
 }

@@ -239,13 +239,14 @@ export function RoamingCat({ catId, displayName, exerciseId = null, checkpoint =
         recordHint(e.id!, Math.min(exercise!.hints.length, (getState().exercises[e.id!]?.hintsUsed ?? 0) + 1));
         say_(`${name} snuggles up to an answer…`, 3400);
         playSound("purr", prefs.current, { pitch: cat.voice });
+        // Rubs its head against the answer, purring.
         for (let i = 0; i < 4; i++) {
-          patch({ tilt: 9, purr: true, eyes: "happy", effect: i === 1 ? "hearts" : null });
+          patch({ tilt: 9, purr: true, eyes: "half", nod: i + 1 });
           await step.wait(420);
           patch({ tilt: -3 });
           await step.wait(420);
         }
-        patch({ tilt: 0, purr: false, effect: null, eyes: "open" });
+        patch({ tilt: 0, purr: false, eyes: "open" });
         return;
       }
       const hint = document.querySelector("[data-cat-hint]") as HTMLButtonElement | null;
@@ -259,9 +260,9 @@ export function RoamingCat({ catId, displayName, exerciseId = null, checkpoint =
         patch({ pawTap: false });
         return;
       }
-      patch({ effect: "question" });
+      patch({ tilt: 12, ears: "forward", pupils: "round" });
       await step.wait(1500);
-      patch({ effect: null });
+      patch({ tilt: 0, pupils: "slit" });
     });
   }, [cat.voice, name, patch, run, say_, travel, unsnuggle]);
 
@@ -308,23 +309,30 @@ export function RoamingCat({ catId, displayName, exerciseId = null, checkpoint =
       ex.current.id = null; // solved: no more hints
       unsnuggle();
       run(async (step) => {
-        patch({ hop: true, eyes: "happy", effect: "sparkle", tail: "up", ears: "forward" });
-        playSound("chime", prefs.current);
-        await step.wait(900);
-        patch({ hop: false, effect: null, eyes: "open", tail: "idle" });
+        patch({ hop: true, tail: "up", ears: "forward", pupils: "round" });
+        playSound("trill", prefs.current, { pitch: cat.voice });
+        await step.wait(700);
+        patch({ hop: false, eyes: "half" });
+        await step.wait(450);
+        patch({ eyes: "open", pupils: "slit" });
+        await step.wait(500);
+        patch({ tail: "idle" });
       });
     } else if (ev === "wrong") {
       ex.current.wrong++;
       ex.current.shownAt = Date.now();
       run(async (step) => {
-        patch({ ears: "back", tilt: -8, effect: "question" });
-        await step.wait(1200);
-        patch({ ears: "neutral", tilt: 0, effect: null });
+        // An ear flicks back and the cat looks away, then washes as if nothing happened.
+        patch({ ears: "back", look: 1, tail: "flick" });
+        await step.wait(700);
+        patch({ look: 0, groom: true, ears: "neutral" });
+        await step.wait(1300);
+        patch({ groom: false, tail: "idle" });
         await step.wait(800);
         wander();
       });
     }
-  }), [patch, run, unsnuggle, wander]);
+  }), [cat.voice, patch, run, unsnuggle, wander]);
 
   // The cat repeats its new name back to you.
   // Debounced, so typing a name doesn't make the cat chatter on every key.
@@ -335,10 +343,10 @@ export function RoamingCat({ catId, displayName, exerciseId = null, checkpoint =
   const pet = () => {
     unlockAudio();
     run(async (step) => {
-      patch({ purr: true, eyes: "happy", effect: "hearts", tilt: 6 });
-      playSound(Math.random() < 0.5 ? "meow" : "purr", prefs.current, { pitch: cat.voice });
+      patch({ purr: true, eyes: "half", tilt: 6, nod: Date.now() });
+      playSound(Math.random() < 0.5 ? "trill" : "purr", prefs.current, { pitch: cat.voice });
       await step.wait(1500);
-      patch({ purr: false, effect: null, tilt: 0, eyes: "open" });
+      patch({ purr: false, tilt: 0, eyes: "open" });
       await step.wait(1200);
       wander();
     });

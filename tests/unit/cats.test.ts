@@ -14,8 +14,8 @@ function mockActor(start: Partial<CatView>, opts: { canWalk?: boolean; minutes?:
     before: view,
     set: (p) => { view = { ...view, ...p }; },
     wait: async () => { if (++waits > (opts.maxWaits ?? 400)) throw new Error("stop"); },
-    goTo: async (pose) => { if (view.pose !== pose) { view = { ...view, pose, prop: null, pawUp: false, writing: false }; poses.push(pose); } },
-    snap: (pose) => { view = { ...view, pose, prop: null }; poses.push(pose); },
+    goTo: async (pose) => { if (view.pose !== pose) { view = { ...view, pose, pawUp: false, groom: false, knead: false, wiggle: false }; poses.push(pose); } },
+    snap: (pose) => { view = { ...view, pose, groom: false, knead: false, wiggle: false }; poses.push(pose); },
     sound: () => {},
     view: () => view,
     walk: async (_to, o) => { if (!opts.canWalk) return false; poses.push("walk"); view = { ...view, pose: o?.stopAt !== undefined ? "walk" : "sit" }; return true; },
@@ -33,7 +33,7 @@ function mockActor(start: Partial<CatView>, opts: { canWalk?: boolean; minutes?:
 }
 
 const EVENTS: CompanionEvent[] = ["correct", "wrong", "greet", "lesson-complete", "mastery", "achievement", "project-complete"];
-const POSES: Pose[] = ["sit", "lie", "curl", "sprawl", "stretch", "walk"];
+const POSES: Pose[] = ["sit", "lie", "curl", "sprawl", "stretch", "walk", "crouch"];
 
 describe("cat personalities", () => {
   for (const cat of CATS) {
@@ -47,9 +47,10 @@ describe("cat personalities", () => {
           for (const [, script] of options) {
             const m = mockActor({ pose }, { canWalk: true, minutes });
             await script(m.a);
-            // Props belong to one activity; none may be left lying around afterwards.
-            expect(m.view.prop, `${cat.id} left a ${m.view.prop} out (from ${pose})`).toBeNull();
-            expect(m.view.writing).toBe(false);
+            // Grooming, kneading, wiggling and things in the air belong to one activity; none may linger.
+            const left = (["groom", "knead", "wiggle", "purr", "hop"] as const).filter((k) => m.view[k]);
+            expect(left, `${cat.id} still ${left.join(", ")} (from ${pose})`).toEqual([]);
+            expect(m.view.effect).toBeNull();
           }
         }
       }
@@ -83,7 +84,7 @@ describe("cat personalities", () => {
         const m = mockActor(start, { holdFor: 20 });
         await PERSONALITIES[cat.id].stroke(m.a);
         expect(m.view.purr, `${cat.id} still purring after release`).toBe(false);
-        expect(m.view.prop).toBeNull();
+        expect(m.view.knead).toBe(false);
       }
     });
   }
@@ -113,31 +114,45 @@ describe("cat personalities", () => {
     expect(big.poses).toContain("sit");
   });
 
-  it("focus mode is a quiet loop: Ink reads, Marmalade sleeps, Quill takes notes", async () => {
-    const seen: Record<string, Set<string | null>> = {};
+  it("focus mode is a quiet loop: Ink loafs and slow-blinks, Marmalade sleeps, Quill sits watching", async () => {
+    const seen: Record<string, { poses: Set<Pose>; closed: boolean }> = {};
     for (const cat of CATS) {
       const m = mockActor({ pose: cat.homePose }, { maxWaits: 60 });
-      const props = new Set<string | null>();
+      let closed = false;
       const orig = m.a.set;
-      m.a.set = (p) => { orig(p); props.add(m.view.prop); };
+      m.a.set = (p) => { orig(p); if (m.view.eyes === "closed") closed = true; };
       await expect(PERSONALITIES[cat.id].focus(m.a)).rejects.toThrow("stop");
-      seen[cat.id] = props;
+      seen[cat.id] = { poses: new Set(m.poses.slice(-1)), closed };
     }
-    expect(seen.black.has("book")).toBe(true);
-    expect(seen.white.has("clipboard")).toBe(true);
-    expect([...seen.orange].filter(Boolean)).toEqual([]);
+    expect([...seen.black.poses]).toEqual(["lie"]);
+    expect(seen.black.closed).toBe(true);
+    expect([...seen.orange.poses]).toEqual(["curl"]);
+    expect([...seen.white.poses]).toEqual(["sit"]);
+  });
+
+  it("Quill stalks: crouches, wiggles and pounces at a poke", async () => {
+    let wiggled = false;
+    for (let i = 0; i < 30 && !wiggled; i++) {
+      const m = mockActor({ pose: "sit" });
+      const orig = m.a.set;
+      m.a.set = (p) => { orig(p); if (m.view.wiggle && m.view.pose === "crouch") wiggled = true; };
+      await PERSONALITIES.white.poke(m.a)(m.a);
+    }
+    expect(wiggled).toBe(true);
   });
 });
 
 describe("touch zones", () => {
-  it("finds the head, body and tail in each cat's sitting pose", async () => {
+  it("finds the head, body and tail of each cat", async () => {
     const { touchZone } = await import("@/components/companion/touch");
+    const { tailJoints } = await import("@/components/companion/CatSvg");
     const [ink, mar, quill] = CATS;
-    expect(touchZone(ink, "sit", 100, 60)).toBe("head");
+    expect(touchZone(ink, "sit", 112, 50)).toBe("head");
     expect(touchZone(ink, "sit", 100, 125)).toBe("body");
-    expect(touchZone(ink, "sit", 75, 162)).toBe("tail");
-    expect(touchZone(mar, "sit", 170, 156)).toBe("tail");
-    expect(touchZone(quill, "sit", 150, 100)).toBe("tail");
-    expect(touchZone(mar, "sprawl", 62, 114)).toBe("head");
+    for (const cat of [ink, mar, quill]) for (const pose of ["sit", "lie", "walk", "sprawl", "crouch"] as Pose[]) {
+      const tip = tailJoints(cat, pose).at(-1)!;
+      expect(touchZone(cat, pose, tip[0], tip[1]), `${cat.id} ${pose} tail tip`).toBe("tail");
+    }
+    expect(touchZone(mar, "sprawl", 156, 122)).toBe("head");
   });
 });
