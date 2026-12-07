@@ -7,6 +7,9 @@ import { ceWalkthroughs } from "./lessons/ce";
 import { ceWalkthroughs2 } from "./lessons/ce-2";
 import { ceWalkthroughs3 } from "./lessons/ce-3";
 import { ceWalkthroughs4 } from "./lessons/ce-4";
+import { ceWalkthroughs5 } from "./lessons/ce-5";
+import { ceWalkthroughs6 } from "./lessons/ce-6";
+import { ceWalkthroughs7 } from "./lessons/ce-7";
 
 /**
  * Hand-written walkthroughs for every exercise, used by the built-in tutor when a
@@ -321,4 +324,7 @@ export const WALKTHROUGHS: Record<string, Walkthrough> = {
   ...ceWalkthroughs2,
   ...ceWalkthroughs3,
   ...ceWalkthroughs4,
+  ...ceWalkthroughs5,
+  ...ceWalkthroughs6,
+  ...ceWalkthroughs7,
 };

@@ -605,7 +605,7 @@ A call overwrites \`ra\`. So a function that calls another must **save its own r
         },
         { id: "ll-asm-cp-stack", kind: "fill",
           prompt: "sp holds 0x7FF0 at the start of square_plus_one.",
-          template: "After `addi sp, sp, -16`, sp = ___, and ra is saved at address ___.",
+          template: "After addi sp, sp, -16, sp = ___, and ra is saved at address ___.",
           blanks: [["0x7FE0", "0x7fe0", "7FE0", "7fe0"], ["0x7FEC", "0x7fec", "7FEC", "7fec"]],
           hints: ["16 in hex is 0x10.", "12(sp) is sp + 12, and 12 is 0xC."],
           explanation: "0x7FF0 − 0x10 = 0x7FE0. ra goes at 12(sp) = 0x7FE0 + 0xC = 0x7FEC.",

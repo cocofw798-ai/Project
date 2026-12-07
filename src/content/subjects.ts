@@ -41,7 +41,7 @@ export const SUBJECTS: Subject[] = [
       m("Trees and binary search trees", "Hierarchical data, the binary search tree invariant, traversals and the cost of imbalance.", ["ds-bst"]),
       m("Heaps and priority queues", "The heap property, sift-up/sift-down and O(log n) access to the minimum.", ["ds-heaps"], ["binary heap"]),
       m("Hash tables", "Hash functions, collisions, chaining versus open addressing, and load factor.", ["ds-hash-tables"], ["hashing"]),
-      m("Graphs", "Adjacency lists and matrices, and choosing a representation.", [], ["adjacency list"]),
+      m("Graphs", "Adjacency lists and matrices, and choosing a representation.", ["ds-graphs"], ["adjacency list"]),
     ],
   },
   {
@@ -105,7 +105,7 @@ export const SUBJECTS: Subject[] = [
       m("CPU scheduling", "FCFS, SJF, round robin and priority scheduling.", ["os-scheduling"]),
       m("Memory management and virtual memory", "Allocation, paging, page tables and TLBs.", ["os-virtual-memory"]),
       m("Concurrency and synchronisation", "Race conditions, locks, semaphores and deadlock.", ["os-concurrency"]),
-      m("File systems", "Files, directories, inodes and journaling."),
+      m("File systems", "Files, directories, inodes and journaling.", ["os-file-systems"]),
     ],
   },
   {
@@ -140,8 +140,8 @@ export const SUBJECTS: Subject[] = [
       m("Layered network models", "The OSI and TCP/IP models and encapsulation.", ["net-layers"]),
       m("IP addressing and subnetting", "IPv4/IPv6 addresses, CIDR and subnet masks.", ["net-ip"]),
       m("Transport: TCP and UDP", "Ports, connections, reliability and congestion control.", ["net-transport"]),
-      m("Application protocols: DNS and HTTP", "Name resolution and the request–response cycle."),
-      m("Routing", "Forwarding tables and routing algorithms."),
+      m("Application protocols: DNS and HTTP", "Name resolution and the request–response cycle.", ["net-dns-http"]),
+      m("Routing", "Forwarding tables and routing algorithms.", ["net-routing"]),
     ],
   },
   {
@@ -157,9 +157,9 @@ export const SUBJECTS: Subject[] = [
     id: "parallel-computing", title: "Parallel Computing", level: 4, disciplines: ["cs", "ce"], prerequisites: ["computer-architecture", "algorithms"],
     description: "Speeding up computation with many processing units: parallel models, Amdahl's law, shared memory and GPUs.",
     modules: [
-      m("Parallel models and speed-up", "Work, span and Amdahl's law."),
-      m("Shared-memory programming", "Threads, synchronisation and data races."),
-      m("Data parallelism and GPUs", "SIMD and GPU execution models."),
+      m("Parallel models and speed-up", "Work, span and Amdahl's law.", ["pc-speedup"]),
+      m("Shared-memory programming", "Threads, synchronisation and data races.", ["pc-shared-memory"]),
+      m("Data parallelism and GPUs", "SIMD and GPU execution models.", ["pc-gpus"]),
     ],
   },
 
@@ -181,8 +181,8 @@ export const SUBJECTS: Subject[] = [
     estimatedHours: 45,
     modules: [
       m("Resistive circuits and op-amps", "Ohm's and Kirchhoff's laws, voltage dividers, and amplifiers and comparators built from op-amps.", ["ec-opamps"]),
-      m("Capacitors and RC circuits", "Charging, time constants and simple filters."),
-      m("Diodes and transistors", "From p–n junctions to the MOSFET switch inside every logic gate."),
+      m("Capacitors and RC circuits", "Charging, time constants and simple filters.", ["ec-rc-circuits"]),
+      m("Diodes and transistors", "From p–n junctions to the MOSFET switch inside every logic gate.", ["ec-transistors"]),
     ],
   },
   {
@@ -198,10 +198,10 @@ export const SUBJECTS: Subject[] = [
     id: "embedded-systems", title: "Microprocessors and Embedded Systems", level: 3, disciplines: ["ce"], prerequisites: ["computer-architecture", "low-level-programming"],
     description: "Programming microcontrollers: I/O, interrupts, timers, buses and real-time constraints.",
     modules: [
-      m("Microcontroller architecture", "Memory maps, registers and peripherals."),
+      m("Microcontroller architecture", "Memory maps, registers and peripherals.", ["es-mcu"]),
       m("Interrupts and timers", "Interrupt handling and periodic tasks.", ["es-interrupts-timers"]),
       m("Communication buses", "UART, SPI and I²C.", ["es-buses"]),
-      m("Real-time systems", "Deadlines and scheduling for embedded software."),
+      m("Real-time systems", "Deadlines and scheduling for embedded software.", ["es-rtos"]),
     ],
   },
   {
@@ -209,7 +209,7 @@ export const SUBJECTS: Subject[] = [
     description: "Describing hardware in Verilog/VHDL, simulation, synthesis and FPGA implementation concepts.",
     modules: [
       m("HDL fundamentals", "Modules, signals and behavioural versus structural description.", ["hdl-verilog"]),
-      m("Simulation and testbenches", "Verifying designs before synthesis."),
+      m("Simulation and testbenches", "Verifying designs before synthesis.", ["hdl-testbenches"]),
       m("FPGA architecture and synthesis", "LUTs, routing and timing.", ["hdl-fpga-timing"]),
     ],
   },
@@ -219,15 +219,15 @@ export const SUBJECTS: Subject[] = [
     modules: [
       m("Memory technologies", "SRAM and DRAM cells and organisation.", ["ms-memory-tech"]),
       m("Cache design", "Associativity, replacement and write policies.", ["ms-cache-design"]),
-      m("Virtual memory hardware", "MMUs and TLBs."),
+      m("Virtual memory hardware", "MMUs and TLBs.", ["ms-vm-hardware"]),
     ],
   },
   {
     id: "hw-sw-integration", title: "Hardware–Software Integration", level: 4, disciplines: ["ce"], prerequisites: ["embedded-systems", "operating-systems"],
     description: "Device drivers, firmware, boot processes and co-design of hardware and software.",
     modules: [
-      m("Device drivers", "How operating systems talk to hardware."),
-      m("Firmware and boot", "From reset vector to running operating system."),
+      m("Device drivers", "How operating systems talk to hardware.", ["hw-device-drivers"]),
+      m("Firmware and boot", "From reset vector to running operating system.", ["hw-firmware-boot"]),
     ],
   },
 
