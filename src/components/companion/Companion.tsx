@@ -75,8 +75,8 @@ function Stage() {
   const left = Math.max(0, (width - CAT_W) * b.x);
   return (
     <div className="relative">
-      <div ref={stageRef} className="relative h-[150px] overflow-hidden rounded-xl" style={{ background: "linear-gradient(180deg, transparent 0%, transparent 70%, var(--accent-softer) 70%, var(--accent-softer) 100%)" }}>
-        <div className="pointer-events-none absolute inset-x-0 bottom-[26%] h-px bg-border" aria-hidden />
+      <div ref={stageRef} className="cat-stage relative h-[150px] overflow-hidden rounded-xl">
+        <Sunbeam />
         <button
           type="button"
           {...b.touch}
@@ -129,3 +129,29 @@ export function CatPreview({ catId, size = 140, react = false }: { catId: keyof 
     </span>
   );
 }
+
+/** Light from a high window, falling across the floor in four panes: where a cat would choose to sit. */
+function Sunbeam() {
+  const panes = [[0, 0], [1, 0], [0, 1], [1, 1]] as const;
+  // Floor patch corners (in a 600×150 box): a parallelogram skewed by the low sun.
+  const pane = (c: number, r: number) => {
+    const x0 = 262 + c * 76 + r * 14, y0 = 117 + r * 15;
+    const pts = [[x0, y0], [x0 + 72, y0], [x0 + 72 + 12, y0 + 13], [x0 + 12, y0 + 13]];
+    return pts.map((p) => p.join(",")).join(" ");
+  };
+  return (
+    <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden>
+      <rect x={0} y={111} width={600} height={39} className="cat-floor" />
+      <line x1={0} y1={111} x2={600} y2={111} className="cat-skirting" />
+      <defs>
+        <linearGradient id="cat-beam-fade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: "var(--sun)", stopOpacity: 0 }} />
+          <stop offset="1" style={{ stopColor: "var(--sun)", stopOpacity: "var(--sun-beam)" }} />
+        </linearGradient>
+      </defs>
+      <polygon points="120,0 300,0 432,146 262,146" fill="url(#cat-beam-fade)" />
+      {panes.map(([c, r]) => <polygon key={`${c}${r}`} points={pane(c, r)} className="cat-sunpatch" />)}
+    </svg>
+  );
+}
+

@@ -1,11 +1,12 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Exercise as ExerciseT } from "@/content/types";
 import { recordAttempt, recordHint, recordReveal, recordSubmission } from "@/lib/actions";
 import { tutorBus } from "@/lib/events";
 import { checkCircuit, checkFill, checkMatch, checkMcq, checkMulti, checkOrder, checkPredict, seededShuffle, type CheckResult } from "@/lib/exercise-check";
 import { evaluateCircuit, type Circuit } from "@/lib/logic";
 import { useAppState } from "@/lib/store";
+import { glow, nudge } from "@/lib/motion";
 import { CodeEditor } from "@/components/code/CodeEditor";
 import { CircuitBuilder } from "@/components/logic/CircuitBuilder";
 import { Button, Icon, cx } from "@/components/ui";
@@ -33,18 +34,22 @@ export function Exercise({ exercise: ex, index, mastery = false, onSolved }: { e
   const [practice, setPractice] = useState(0); // bump to reset local inputs for practice
   const solvedBefore = !!rec?.correct;
 
+  const box = useRef<HTMLElement>(null);
+  const [tries, setTries] = useState(0);
   const submit = (r: CheckResult) => {
     setResult(r);
     setAttempted(true);
+    setTries((n) => n + 1);
     if (r.message === "Choose an answer first." || r.message === "Match every item first.") return;
     recordAttempt(ex.id, r.correct);
-    if (r.correct) onSolved?.();
+    if (r.correct) { glow(box.current); onSolved?.(); }
+    else nudge(box.current);
   };
   const showHint = () => { const n = Math.min(hints + 1, ex.hints.length); setHints(n); recordHint(ex.id, n); };
   const reveal = () => { setRevealed(true); recordReveal(ex.id); };
 
   return (
-    <section aria-labelledby={`ex-${ex.id}`} className={cx("rounded-xl border bg-surface p-4 sm:p-5", mastery ? "border-secondary/40" : "border-border")}>
+    <section ref={box} aria-labelledby={`ex-${ex.id}`} className={cx("rounded-xl border bg-surface p-4 sm:p-5", mastery ? "border-secondary/40" : "border-border")}>
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p id={`ex-${ex.id}`} className="label">
           {index !== undefined && `Exercise ${index} · `}{KIND_LABEL[ex.kind]}
@@ -62,8 +67,11 @@ export function Exercise({ exercise: ex, index, mastery = false, onSolved }: { e
       </div>
 
       {result && (
-        <div role="status" className={cx("mt-3 rounded-lg px-3 py-2 text-sm", result.correct ? "bg-success-soft text-success" : "bg-warning-soft text-warning")}>
-          <span className="font-medium">{result.correct ? "✓ " : ""}</span><Inline text={result.message} />
+        <div key={tries} role="status" className={cx("feedback-in mt-3 flex items-start gap-2 rounded-lg px-3 py-2 text-sm", result.correct ? "bg-success-soft text-success" : "bg-warning-soft text-warning")}>
+          {result.correct && (
+            <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0" aria-hidden><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className="check-draw" /></svg>
+          )}
+          <span><Inline text={result.message} /></span>
         </div>
       )}
 

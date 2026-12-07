@@ -2,12 +2,12 @@
 
 @custom-variant dark (&:where([data-mode=dark], [data-mode=dark] *));
 
-/* Defaults (Sunroom, light) so the page is styled even if the boot script fails. */
+/* Defaults (Inkwell, light) so the page is styled even if the boot script fails. */
 :root {
-  --bg: #fbf6ef; --surface: #ffffff; --surface-2: #f6eee4; --surface-3: #efe3d5;
-  --border: #eadccb; --border-strong: #d9c4ad;
-  --text: #2b2320; --text-muted: #6b5d55; --text-subtle: #8a7a6f;
-  --accent: #c4502f; --secondary: #2a7f74; --accent-contrast: #ffffff;
+  --bg: #eef0f4; --surface: #fbfbfd; --surface-2: #e6e9f0; --surface-3: #dadfe9;
+  --border: #d9dde7; --border-strong: #b9bfd0;
+  --text: #1b1f3b; --text-muted: #4f5573; --text-subtle: #71778f;
+  --accent: #2e3a9e; --secondary: #b55f0c; --accent-contrast: #ffffff;
   --success: #17804f; --warning: #94620a; --danger: #b8303d;
   --radius: 14px;
   color-scheme: light;
@@ -16,9 +16,8 @@
   --success: #4fbf86; --warning: #e0a83e; --danger: #e5646e;
   color-scheme: dark;
 }
-/* Cards float softly on the light theme instead of sitting on hard lines. */
-:root[data-mode="light"] { --shadow-card: 0 1px 2px rgba(80, 50, 30, 0.05), 0 4px 14px rgba(80, 50, 30, 0.05); }
-:root[data-mode="dark"] { --shadow-card: none; }
+/* Panels sit on the paper with a fine rule, not a floating shadow. */
+:root { --shadow-card: none; }
 
 :root {
   --accent-soft: color-mix(in oklab, var(--accent) 15%, transparent);
@@ -58,9 +57,9 @@
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Recursive Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Recursive Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Recursive Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 html { background: var(--bg); }
@@ -68,8 +67,11 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
+  font-variation-settings: "CASL" 0, "MONO" 0;
   -webkit-font-smoothing: antialiased;
 }
+/* Recursive's monospace axis for code, everywhere code appears. */
+.font-mono, code, kbd, pre, samp, .cm-editor .cm-content, .cm-editor .cm-gutters { font-variation-settings: "MONO" 1, "CASL" 0; }
 
 :focus-visible {
   outline: 2px solid var(--focus);
@@ -80,15 +82,16 @@ body {
 ::selection { background: var(--accent-soft); }
 
 /* Typography scale */
-.h-page { font-family: var(--font-display); font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.25rem); line-height: 1.15; font-weight: 560; letter-spacing: -0.01em; font-variation-settings: "SOFT" 50, "opsz" 72; }
-.h-section { font-family: var(--font-display); font-size: 1.3rem; line-height: 1.25; font-weight: 560; font-variation-settings: "SOFT" 50, "opsz" 36; }
-.h-sub { font-size: 1rem; font-weight: 600; line-height: 1.35; }
-.label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-subtle); }
+/* Headings use the casual, brush-like side of Recursive; reading text stays linear. */
+.h-page { font-family: var(--font-display); font-size: clamp(1.75rem, 1.25rem + 1.6vw, 2.5rem); line-height: 1.08; font-weight: 780; letter-spacing: -0.025em; font-variation-settings: "CASL" 1, "CRSV" 1, "MONO" 0; }
+.h-section { font-family: var(--font-display); font-size: 1.3rem; line-height: 1.2; font-weight: 720; letter-spacing: -0.015em; font-variation-settings: "CASL" 1, "CRSV" 1, "MONO" 0; }
+.h-sub { font-size: 1rem; font-weight: 650; line-height: 1.35; }
+.label { font-size: 0.8rem; font-weight: 600; color: var(--text-subtle); }
 
 /* Lesson prose */
 .prose-lesson { font-size: 1.02rem; line-height: 1.72; color: var(--text); }
 .prose-lesson p { margin: 0.75em 0; }
-.prose-lesson h3 { font-family: var(--font-display); font-size: 1.2rem; font-weight: 560; margin: 1.4em 0 0.4em; }
+.prose-lesson h3 { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; font-variation-settings: "CASL" 1, "CRSV" 1; margin: 1.4em 0 0.4em; }
 .prose-lesson ul, .prose-lesson ol { margin: 0.6em 0; padding-left: 1.4em; }
 .prose-lesson ul { list-style: disc; }
 .prose-lesson ol { list-style: decimal; }
@@ -306,3 +309,26 @@ body {
 .seq-arrow:focus { outline: none; }
 .seq-arrow:focus-visible .seq-hit,
 .seq-arrow:hover .seq-hit { stroke: var(--accent-soft); }
+
+.font-display { font-variation-settings: "CASL" 1, "CRSV" 1, "MONO" 0; }
+
+/* The dashboard floor and its patch of sun. */
+.cat-floor { fill: var(--surface-2); }
+.cat-skirting { stroke: var(--border-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.cat-stage { --sun: #ffd27a; --sun-beam: 0.32; }
+.cat-sunpatch { fill: var(--sun); opacity: 0.5; }
+:root[data-mode="dark"] .cat-stage { --sun: #f4b266; --sun-beam: 0.14; }
+:root[data-mode="dark"] .cat-sunpatch { opacity: 0.3; }
+
+/* ---------- Motion that answers what you did ---------- */
+/* Feedback slides in under the answer; a right answer's check draws itself. */
+.feedback-in { animation: feedback-in 260ms cubic-bezier(.2,.8,.3,1); }
+@keyframes feedback-in { from { opacity: 0; transform: translateY(-4px); } }
+.check-draw { stroke-dasharray: 16; stroke-dashoffset: 16; animation: check-draw 360ms 80ms ease-out forwards; }
+@keyframes check-draw { to { stroke-dashoffset: 0; } }
+/* "+10 XP" rises from the counter and fades. */
+.xp-gain { animation: xp-gain 1.5s cubic-bezier(.2,.7,.3,1) forwards; }
+@keyframes xp-gain { 0% { opacity: 0; transform: translateY(6px); } 15% { opacity: 1; transform: translateY(-4px); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
+@media (prefers-reduced-motion: reduce) { .feedback-in, .xp-gain { animation: none; } .check-draw { animation: none; stroke-dashoffset: 0; } }
+:root[data-reduced-motion="on"] .feedback-in, :root[data-reduced-motion="on"] .xp-gain { animation: none; }
+:root[data-reduced-motion="on"] .check-draw { animation: none; stroke-dashoffset: 0; }

@@ -227,7 +227,7 @@ function StopRow({ stop, i, current, first }: { stop: Stop; i: number; current: 
                 <p className="text-xs font-medium text-accent-text">You are here · {KIND_LABEL[stop.kind]}</p>
                 <p className="truncate font-medium">{stop.title}</p>
                 <p className="text-xs text-muted">{stop.detail}</p>
-                <ButtonLink href={stop.href} variant="primary" className="mt-2">Start <Icon name="arrowRight" className="h-4 w-4" /></ButtonLink>
+                <ButtonLink href={stop.href} variant="primary" className="mt-2">Start</ButtonLink>
               </div>
               <div className="hidden shrink-0 sm:block"><CompanionMini size={96} /></div>
             </div>
@@ -250,14 +250,15 @@ export function NextStopCard() {
   const stop = plan.review ?? plan.current;
   if (!s.profile.primaryField) return null;
   return (
-    <Card className="border-accent/40 bg-gradient-to-br from-accent-softer to-transparent">
+    // The one solid, inked panel on the dashboard: the thing to do next.
+    <section className="rounded-[18px] bg-accent p-5 text-accent-fg">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
-          <p className="label">Next on your trail · today {plan.today.done}/{plan.today.goal}</p>
+          <p className="text-sm font-medium opacity-75">Next on your trail <span className="opacity-80">— {plan.today.done} of {plan.today.goal} stops today</span></p>
           {stop ? (
             <>
               <h2 className="h-section mt-1">{stop.title}</h2>
-              <p className="mt-1 text-sm text-muted">{KIND_LABEL[stop.kind]} · {stop.detail}{plan.currentUnit && stop.kind !== "review" ? ` · ${plan.currentUnit.subject.title}` : ""}</p>
+              <p className="mt-1 text-sm opacity-75">{KIND_LABEL[stop.kind]} · {stop.detail}{plan.currentUnit && stop.kind !== "review" ? ` · ${plan.currentUnit.subject.title}` : ""}</p>
             </>
           ) : plan.fork.length ? (
             <h2 className="h-section mt-1">A fork in the trail: choose where to go next</h2>
@@ -266,11 +267,11 @@ export function NextStopCard() {
           )}
         </div>
         <div className="flex gap-2">
-          <ButtonLink href="/path">See trail</ButtonLink>
-          {stop && <ButtonLink href={stop.href} variant="primary">Start <Icon name="arrowRight" className="h-4 w-4" /></ButtonLink>}
+          <ButtonLink href="/path" variant="onAccent">See trail</ButtonLink>
+          {stop && <ButtonLink href={stop.href} variant="inverse">Start</ButtonLink>}
         </div>
       </div>
-    </Card>
+    </section>
   );
 }
 

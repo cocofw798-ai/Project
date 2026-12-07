@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "@/i18n";
 import type { MessageKey } from "@/i18n/en";
 import { updatePrefs } from "@/lib/actions";
 import { levelInfo, streak, totalXp } from "@/lib/progress";
 import { useAppState, useHydrated } from "@/lib/store";
 import { Icon, Spinner, cx, type IconName } from "@/components/ui";
+import { CountUp } from "@/components/ui/CountUp";
 import { Logo, LogoMark } from "./Logo";
 import { Toaster } from "./Toaster";
 import { TutorPanel } from "@/components/tutor/TutorPanel";
@@ -56,10 +57,24 @@ function SidebarStats() {
   const xp = totalXp(s);
   const lv = levelInfo(xp);
   const st = streak(s.studyDays, s.prefs.streaks.relaxed);
+  const hydrated = useHydrated();
+  // Show what was just earned: "+10 XP" rises from the counter while it counts up.
+  const seen = useRef<number | null>(null);
+  const [gain, setGain] = useState<{ n: number; id: number } | null>(null);
+  useEffect(() => {
+    if (!hydrated) return;
+    const before = seen.current;
+    seen.current = xp;
+    if (before === null || xp <= before) return;
+    setGain({ n: xp - before, id: Date.now() });
+    const t = setTimeout(() => setGain(null), 1600);
+    return () => clearTimeout(t);
+  }, [xp, hydrated]);
   return (
-    <div className="rounded-xl border border-border bg-surface-2 p-3 text-xs">
-      <div className="flex justify-between text-muted"><span>Level {lv.level}</span><span>{xp} XP</span></div>
-      <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-3"><div className="h-full bg-accent" style={{ width: `${Math.round(lv.progress * 100)}%` }} /></div>
+    <div className="relative rounded-xl border border-border bg-surface-2 p-3 text-xs">
+      <div className="flex justify-between text-muted"><span>Level {lv.level}</span><span>{hydrated ? <CountUp value={xp} /> : xp} XP</span></div>
+      {gain && <span key={gain.id} className="xp-gain pointer-events-none absolute right-3 top-0 font-semibold text-secondary-text" aria-hidden>+{gain.n} XP</span>}
+      <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-3"><div className="h-full rounded-full bg-secondary transition-[width] duration-700 ease-out motion-ok" style={{ width: `${Math.round(lv.progress * 100)}%` }} /></div>
       {s.prefs.streaks.show && <p className="mt-2 text-subtle">{st > 0 ? `${st}-day study streak` : "No active streak — that's fine."}</p>}
     </div>
   );

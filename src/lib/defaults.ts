@@ -9,7 +9,7 @@ export function defaultState(): AppState {
       createdAt: new Date(0).toISOString(),
     },
     prefs: {
-      theme: "sunroom", mode: "light", customAccent: null, textScale: 1, reducedMotion: "system", interfaceLanguage: "en",
+      lookVersion: 2, theme: "inkwell", mode: "light", customAccent: null, textScale: 1, reducedMotion: "system", interfaceLanguage: "en",
       sound: { master: true, meow: true, purr: true, effects: true, volume: 0.45 },
       companion: { visible: true, animate: true, wander: true },
       streaks: { show: true, relaxed: true },
@@ -37,6 +37,8 @@ export function migrate(raw: unknown): AppState {
     profile: { ...base.profile, ...(r.profile ?? {}) },
     prefs: {
       ...base.prefs, ...(r.prefs ?? {}),
+      // The default look changed in version 2: anyone still on the old default moves to the new one, once.
+      ...(r.prefs && (r.prefs.lookVersion ?? 1) < 2 ? { lookVersion: 2, theme: r.prefs.theme === "sunroom" ? "inkwell" : r.prefs.theme } : {}),
       // Sound used to be off by default; anyone who never chose gets the new default.
       sound: { ...base.prefs.sound, ...(r.prefs?.sound ?? {}), ...(r.prefs?.sound?.chosen ? {} : { master: base.prefs.sound.master }) },
       companion: { ...base.prefs.companion, ...(r.prefs?.companion ?? {}) },

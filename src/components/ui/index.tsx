@@ -5,12 +5,15 @@ import type { Status } from "@/lib/progress";
 
 export function cx(...c: (string | false | null | undefined)[]) { return c.filter(Boolean).join(" "); }
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "inverse" | "onAccent";
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-accent-fg hover:brightness-110 shadow-sm",
+  primary: "bg-accent text-accent-fg hover:brightness-110 active:translate-y-px",
   secondary: "bg-surface-2 text-fg border border-border hover:border-border-strong hover:bg-surface-3",
   ghost: "text-muted hover:text-fg hover:bg-surface-2",
   danger: "bg-danger-soft text-danger border border-danger/30 hover:bg-danger/20",
+  /** For use on an accent-coloured panel: the main action, and a quieter one. */
+  inverse: "bg-surface text-accent-text font-semibold hover:brightness-105 active:translate-y-px",
+  onAccent: "text-accent-fg border border-current/30 hover:bg-current/10",
 };
 const base = "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 h-9 text-sm font-medium transition-[background,color,border,filter] disabled:opacity-50 disabled:pointer-events-none select-none";
 
@@ -23,7 +26,7 @@ export function ButtonLink({ href, variant = "secondary", className, children }:
 }
 
 export function Card({ className, children, as: As = "section" }: { className?: string; children: ReactNode; as?: "section" | "div" | "article" }) {
-  return <As className={cx("rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)]", className)}>{children}</As>;
+  return <As className={cx("rounded-[18px] border border-border bg-surface p-5", className)}>{children}</As>;
 }
 
 export function ProgressBar({ value, label, className, tone = "accent" }: { value: number; label?: string; className?: string; tone?: "accent" | "secondary" | "success" }) {
@@ -87,7 +90,8 @@ export function PageHeader({ title, eyebrow, children, actions }: { title: strin
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        {eyebrow && <p className="label mb-1.5">{eyebrow}</p>}
+        {/* A line above the title only when it adds something the title doesn't say. */}
+        {eyebrow && eyebrow.toLowerCase() !== title.toLowerCase() && <p className="label mb-1">{eyebrow}</p>}
         <h1 className="h-page">{title}</h1>
         {children && <div className="mt-2 max-w-2xl text-muted">{children}</div>}
       </div>

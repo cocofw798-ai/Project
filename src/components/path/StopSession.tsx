@@ -6,6 +6,7 @@ import { RoamingCat } from "@/components/companion/RoamingCat";
 import { Exercise } from "@/components/lesson/Exercise";
 import { useTutorContext } from "@/components/tutor/context";
 import { Button, ButtonLink, Card, Icon, ProgressBar, Spinner, cx } from "@/components/ui";
+import { CountUp } from "@/components/ui/CountUp";
 import { EXERCISE_INDEX, LESSON_BY_ID } from "@/content";
 import { finishLesson, finishReview, visitLesson } from "@/lib/actions";
 import { companionBus } from "@/lib/events";
@@ -78,8 +79,8 @@ function Session({ id }: { id: string }) {
         <h1 className="h-page mt-2">{solvedCount === queue.length ? "Stop complete!" : "Good effort"}</h1>
         <p className="mt-2 text-muted">{verdict}</p>
         <dl className="mx-auto mt-5 grid max-w-sm grid-cols-2 gap-3">
-          <div className="rounded-xl border border-border bg-surface p-3"><dt className="text-xs text-subtle">Solved</dt><dd className="font-display text-2xl">{solvedCount}/{queue.length}</dd></div>
-          <div className="rounded-xl border border-border bg-surface p-3"><dt className="text-xs text-subtle">XP earned</dt><dd className="font-display text-2xl">+{gained}</dd></div>
+          <div className="rounded-xl border border-border bg-surface p-3"><dt className="text-xs text-subtle">Solved</dt><dd className="font-display text-2xl"><CountUp value={solvedCount} from={0} ms={500} />/{queue.length}</dd></div>
+          <div className="rounded-xl border border-border bg-surface p-3"><dt className="text-xs text-subtle">XP earned</dt><dd className="font-display text-2xl text-secondary-text"><CountUp value={gained} from={0} prefix="+" ms={900} /></dd></div>
         </dl>
         <p className="mt-3 text-sm text-subtle">Today: {plan.today.done} of {plan.today.goal} stops</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">

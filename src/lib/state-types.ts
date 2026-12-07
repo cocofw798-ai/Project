@@ -29,6 +29,8 @@ export type Profile = {
 };
 
 export type Prefs = {
+  /** Which version of the default look this learner has seen (for one-time migrations). */
+  lookVersion?: number;
   theme: ThemeId;
   mode: ColorMode;
   customAccent: string | null;
