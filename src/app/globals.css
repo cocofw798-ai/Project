@@ -379,6 +379,22 @@ body {
 /* Three cats on the welcome screen: shrink together on very narrow phones. */
 .welcome-cats svg { width: min(110px, calc((100vw - 3rem) / 3)); height: auto; }
 
+/* The cat under the letter, jumping for joy: 0.7 s per jump, matching useHappyView's two beats. */
+.birthday-happy.is-bouncing > .cat-art { animation: birthday-jump .7s cubic-bezier(.3,.6,.4,1) infinite; transform-origin: 50% 100%; }
+@keyframes birthday-jump {
+  0%, 100% { transform: translateY(0) scale(1.06, .93); }
+  12% { transform: translateY(0) scale(1, 1); }
+  45% { transform: translateY(-26px) scale(.97, 1.04); }
+  80% { transform: translateY(0) scale(1, 1); }
+}
+.birthday-heart { position: absolute; bottom: 55%; opacity: 0; animation: birthday-heart 2.75s ease-out infinite; }
+@keyframes birthday-heart {
+  0% { transform: translateY(0) scale(.6); opacity: 0; }
+  15% { opacity: .95; }
+  100% { transform: translateY(-90px) scale(1.05); opacity: 0; }
+}
+/* No bouncing or hearts with reduced motion: the component leaves out the class and the hearts. */
+
 .birthday-backdrop { background: var(--bg); animation: fade-in 300ms ease-out; }
 .birthday-cat { animation: birthday-bob 2.8s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes birthday-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }

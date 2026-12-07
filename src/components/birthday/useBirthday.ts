@@ -1,16 +1,19 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { envelopeWaiting, hatDay, readPreviewFlag, subscribeClock } from "@/lib/birthday";
+import { getLetter, subscribeLetter } from "@/lib/letter-lock";
 import { useAppState } from "@/lib/store";
 
 const noop = () => () => {};
 
-/** Birthday mode in this tab: `?birthday=preview` (testing) or the real date. */
+/** Birthday mode, on her device only: the real date, or `?birthday=preview` there for testing. */
 export function useBirthday() {
   const s = useAppState();
+  // The letter, unlocked on her device only; null everywhere else (and until it's decrypted).
+  const letter = useSyncExternalStore(subscribeLetter, getLetter, () => null);
   const preview = useSyncExternalStore(noop, readPreviewFlag, () => false);
-  const hat = useSyncExternalStore(subscribeClock, () => hatDay(new Date(), preview), () => false);
-  const waiting = useSyncExternalStore(subscribeClock, () => envelopeWaiting(s, new Date(), preview), () => false);
-  return { preview, hat, waiting };
+  const hat = useSyncExternalStore(subscribeClock, () => hatDay(new Date(), preview), () => false) && !!letter;
+  const waiting = useSyncExternalStore(subscribeClock, () => envelopeWaiting(s, new Date(), preview), () => false) && !!letter;
+  return { preview, hat, waiting, letter };
 }
 

@@ -44,8 +44,7 @@ await step("redirects a new visitor to onboarding", async () => {
 });
 
 await step("onboarding: full-screen name, companion, its name, major, level, placement, then a planned trail", async () => {
-  assert(await page.getByPlaceholder("Your first name").inputValue() === "Friend", "her name is filled in");
-  await page.getByPlaceholder("Your first name").fill("");
+  assert(await page.getByPlaceholder("Your first name").inputValue() === "", "nobody else's name is filled in");
   assert(await page.getByRole("button", { name: "Get started" }).isDisabled(), "a name is needed first");
   await page.getByPlaceholder("Your first name").fill("Sam");
   await page.getByRole("button", { name: "Get started" }).click();
@@ -405,17 +404,34 @@ await step("focus timer: the block ends, the break starts, a treat is earned", a
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("pawprint.state")); s.timer.phase = "idle"; s.timer.endsAt = null; localStorage.setItem("pawprint.state", JSON.stringify(s)); });
 });
 
-await step("birthday: the cat brings an envelope, and the letter opens", async () => {
+await step("birthday: nothing shows on anyone else's device, not even with the preview flag", async () => {
   await page.goto(BASE + "/?birthday=preview");
+  await page.getByRole("heading", { level: 1 }).first().waitFor();
+  await page.waitForTimeout(1500);
+  assert(await page.getByRole("dialog", { name: /birthday/i }).count() === 0, "no birthday invite without her link");
+  await page.goto(BASE + "/?for=not-the-key&birthday=preview");
+  await page.waitForTimeout(1500);
+  assert(await page.getByRole("dialog", { name: /birthday/i }).count() === 0, "a wrong key unlocks nothing");
+  assert(!page.url().includes("for="), "the key is taken out of the address bar");
+  assert(await page.evaluate(() => localStorage.getItem("pawprint.letterKey")) === null, "a wrong key is not remembered");
+  await page.goto(BASE + "/?birthday=off");
+});
+
+// Her own letter can only be checked with her key, which lives outside the repository.
+if (process.env.LETTER_KEY) await step("birthday: with her link, the cat brings an envelope, the letter opens, and the cat celebrates", async () => {
+  await page.goto(BASE + `/?for=${encodeURIComponent(process.env.LETTER_KEY)}&birthday=preview`);
   await page.getByRole("heading", { name: /has something for you, Friend/ }).waitFor();
   await page.getByRole("button", { name: /Open the envelope/ }).click({ force: true });
   await page.getByRole("heading", { name: /Happy birthday, Friend/ }).waitFor();
   await page.getByText("[closing removed]").waitFor();
   await page.screenshot({ path: `${SHOTS}/14-birthday-letter.png` });
+  assert(await page.locator(".birthday-happy.is-bouncing").count() === 1, "the cat jumps for joy");
   await page.getByRole("button", { name: "Close", exact: true }).click();
   const opened = await page.evaluate(() => JSON.parse(localStorage.getItem("pawprint.state")).birthday.openedAt);
   assert(opened === null, "a preview must not mark the letter as read");
   await page.goto(BASE + "/?birthday=off");
+  // Leave this browser as anyone else's again.
+  await page.evaluate(() => localStorage.removeItem("pawprint.letterKey"));
 });
 
 await step("mobile layout: bottom navigation and lesson", async () => {

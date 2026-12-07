@@ -3,11 +3,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CatSvg, DEFAULT_VIEW, type CatView } from "@/components/companion/CatSvg";
 import { CAT_BY_ID, catName } from "@/components/companion/cats";
 import { useAnimationAllowed } from "@/components/companion/Companion";
-import { Icon } from "@/components/ui";
+import { Icon, cx } from "@/components/ui";
 import { markLetterOpened } from "@/lib/actions";
-import { BIRTHDAY, LETTER } from "@/lib/birthday";
+import type { Letter as LetterText } from "@/lib/letter-lock";
 import { useBirthday } from "./useBirthday";
-import { birthdayBus } from "@/lib/events";
+import { birthdayBus, companionBus } from "@/lib/events";
 import { playSound, unlockAudio } from "@/lib/sound";
 import { useAppState, useHydrated } from "@/lib/store";
 
@@ -20,7 +20,7 @@ const DISMISSED = "pawprint.birthdayLater";
 export function BirthdayHost() {
   const s = useAppState();
   const hydrated = useHydrated();
-  const { preview, waiting } = useBirthday();
+  const { preview, waiting, letter } = useBirthday();
   const [view, setView] = useState<"closed" | "invite" | "letter">("closed");
   const asked = useRef(false);
 
@@ -45,6 +45,8 @@ export function BirthdayHost() {
 
   const close = useCallback(() => {
     if (view === "invite") { try { sessionStorage.setItem(DISMISSED, "1"); } catch { /* private mode */ } }
+    // After the letter, the companion on the page carries on celebrating.
+    if (view === "letter") window.setTimeout(() => companionBus.emit("celebrate"), 450);
     setView("closed");
   }, [view]);
 
@@ -58,19 +60,19 @@ export function BirthdayHost() {
     return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
   }, [view, close]);
 
-  if (view === "closed") return null;
+  if (view === "closed" || !letter) return null;
   return (
     <div className="birthday-backdrop fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true" aria-label={view === "invite" ? "A birthday surprise" : "Your birthday letter"}>
       <button type="button" onClick={close} className="fixed right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-surface-2" aria-label={view === "invite" ? "Later" : "Close the letter"}>
         <Icon name="x" />
       </button>
-      {view === "invite" ? <Invite onOpen={() => setView("letter")} onLater={close} /> : <Letter onClose={close} />}
+      {view === "invite" ? <Invite name={letter.name} onOpen={() => setView("letter")} onLater={close} /> : <Letter letter={letter} onClose={close} />}
     </div>
   );
 }
 
 /** The cat sits up, envelope in mouth, and waits. */
-function Invite({ onOpen, onLater }: { onOpen: () => void; onLater: () => void }) {
+function Invite({ name: herName, onOpen, onLater }: { name: string; onOpen: () => void; onLater: () => void }) {
   const s = useAppState();
   const cat = CAT_BY_ID[s.companion.catId];
   const name = catName(cat.id, s.companion.names);
@@ -83,7 +85,7 @@ function Invite({ onOpen, onLater }: { onOpen: () => void; onLater: () => void }
   return (
     <div className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center px-6 py-16 text-center">
       <p className="text-sm text-muted">8 December</p>
-      <h1 className="h-page mt-2">{name} has something for you, {BIRTHDAY.name}.</h1>
+      <h1 className="h-page mt-2">{name} has something for you, {herName}.</h1>
       <button type="button" onClick={open} className="birthday-cat mt-8 rounded-2xl focus-visible:outline-offset-8" aria-label={`Open the envelope ${name} is holding`}>
         <CatSvg cat={cat} view={view} size={230} label={`${name}, holding an envelope in its mouth`} extras={{ envelope: true, hat: true }} />
       </button>
@@ -94,12 +96,12 @@ function Invite({ onOpen, onLater }: { onOpen: () => void; onLater: () => void }
 }
 
 /** The letter, out of its envelope. */
-function Letter({ onClose }: { onClose: () => void }) {
+function Letter({ letter, onClose }: { letter: LetterText; onClose: () => void }) {
   const s = useAppState();
   const cat = CAT_BY_ID[s.companion.catId];
   const name = catName(cat.id, s.companion.names);
   const animate = useAnimationAllowed();
-  const view = useBlinkingView({ purr: true, eyes: "half", ears: "forward", tail: "up", turn: 0 }, true);
+  const view = useHappyView();
   useEffect(() => {
     const t = window.setTimeout(() => playSound("trill", s.prefs), 900);
     return () => window.clearTimeout(t);
@@ -111,17 +113,54 @@ function Letter({ onClose }: { onClose: () => void }) {
       {animate && <Confetti />}
       <OpenEnvelope />
       <article className="birthday-letter relative -mt-10 w-full rounded-2xl px-6 pb-8 pt-9 sm:px-10">
-        <h1 className="birthday-letter-title">{LETTER.greeting}</h1>
+        <h1 className="birthday-letter-title">{letter.greeting}</h1>
         <div className="mt-5 space-y-4">
-          {LETTER.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+          {letter.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
         </div>
-        <p className="birthday-letter-closing mt-7">{LETTER.closing}</p>
+        <p className="birthday-letter-closing mt-7">{letter.closing}</p>
       </article>
       <div className="mt-8 flex flex-col items-center">
-        <CatSvg cat={cat} view={view} size={130} label={`${name}, purring`} extras={{ hat: true }} />
+        <div className={cx("birthday-happy relative", animate && "is-bouncing")}>
+          {animate && <Hearts />}
+          <CatSvg cat={cat} view={view} size={140} label={`${name}, jumping for joy`} extras={{ hat: true }} />
+        </div>
         <button type="button" onClick={onClose} className="mt-4 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-accent-fg hover:brightness-110">Close</button>
         <p className="mt-3 max-w-xs text-center text-xs text-subtle">You can read it again from Settings, under Companion.</p>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Jumping for joy: the body bounces (CSS), and the cat chirps open-mouthed at
+ * the top of each jump, in time with the bounce. Every few jumps it pauses to purr.
+ */
+function useHappyView(): CatView {
+  const [beat, setBeat] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setBeat((b) => b + 1), 350);
+    return () => window.clearInterval(id);
+  }, []);
+  const phase = beat % 16; // 7 jumps (two beats each), then a short purr
+  const resting = phase >= 14;
+  return {
+    ...DEFAULT_VIEW,
+    ears: "forward", tail: "up", pupils: "round", turn: 0,
+    eyes: resting ? "half" : "open",
+    mouth: !resting && phase % 2 === 0 ? "open" : "normal",
+    purr: resting,
+  };
+}
+
+/** Little hearts drifting up from a happy cat. */
+function Hearts() {
+  return (
+    <div className="pointer-events-none absolute inset-0" aria-hidden>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <svg key={i} viewBox="0 0 20 18" width={14 + (i % 3) * 4} className="birthday-heart" style={{ left: `${12 + i * 19}%`, animationDelay: `${i * 0.55}s` }}>
+          <path d="M10 17 C3 12 0 8.5 0 5 C0 2 2.3 0 5 0 C7 0 8.8 1.2 10 3 C11.2 1.2 13 0 15 0 C17.7 0 20 2 20 5 C20 8.5 17 12 10 17 Z" fill={i % 2 ? "#f0628f" : "#d8384f"} />
+        </svg>
+      ))}
     </div>
   );
 }

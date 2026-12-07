@@ -123,14 +123,14 @@ function Appearance() {
 
 function Companion() {
   const s = useAppState();
-  const { preview } = useBirthday();
+  const { preview, letter } = useBirthday();
   const c = s.prefs.companion;
   const [names, setNames] = useState(s.companion.names);
   return (
     <Card>
       <h2 id="companion" className="h-section scroll-mt-20">Companion</h2>
       <p className="mt-1 text-sm text-muted">Switch or rename any time. Your progress belongs to you, not the cat.</p>
-      {(s.birthday.openedAt || preview) && (
+      {letter && (s.birthday.openedAt || preview) && (
         <button type="button" onClick={() => birthdayBus.emit()} className="mt-3 flex w-full items-center gap-3 rounded-xl border border-border bg-surface-2 px-4 py-3 text-left text-sm hover:border-border-strong">
           <span aria-hidden className="text-lg">💌</span>
           <span><span className="block font-medium">Your birthday letter</span><span className="text-xs text-muted">Read it again</span></span>

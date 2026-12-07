@@ -1,6 +1,6 @@
 "use client";
 /** Tiny typed event buses: companion reactions and toast notifications. */
-export type CompanionEvent = "correct" | "wrong" | "lesson-complete" | "mastery" | "project-complete" | "achievement" | "greet" | "focus";
+export type CompanionEvent = "correct" | "wrong" | "lesson-complete" | "mastery" | "project-complete" | "achievement" | "greet" | "focus" | "celebrate";
 
 type Handler<T> = (v: T) => void;
 function bus<T>() {

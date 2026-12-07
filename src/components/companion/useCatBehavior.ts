@@ -293,6 +293,25 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
     if (!react) return;
     return companionBus.on((e: CompanionEvent) => {
       if (!animate) return;
+      if (e === "celebrate") {
+        // Pure joy, whatever the cat's usual temperament: up on its feet, bouncing, tail high.
+        runSeq(async (a) => {
+          await a.goTo("sit");
+          a.set({ ears: "forward", tail: "up", pupils: "round", eyes: "open", turn: 0 });
+          a.sound("trill");
+          for (let i = 0; i < 6; i++) {
+            a.set({ hop: true, mouth: "open" });
+            await a.wait(560);
+            a.set({ hop: false, mouth: "normal" });
+            await a.wait(140);
+          }
+          a.set({ purr: true, eyes: "half" });
+          a.sound("purr");
+          await a.wait(2400);
+          a.set({ purr: false, eyes: "open", pupils: "slit", tail: "idle" });
+        });
+        return;
+      }
       if (focus && e !== "mastery" && e !== "project-complete") return; // stays quiet while you focus
       runSeq(async (a) => {
         const script = persona.react(e, a);

@@ -1,7 +1,11 @@
 import type { AppState } from "./state-types";
+import { isHerDevice } from "./letter-lock";
 
-/** Friend's birthday: 8 December. Months are 0-based in Date, so December is 11. */
-export const BIRTHDAY = { name: "Friend", month: 11, day: 8, year: 2026, timeZone: "America/Toronto" } as const;
+/**
+ * The birthday: 8 December, in Toronto. Months are 0-based in Date, so December is 11.
+ * Everything about it is shown only on her device (see letter-lock.ts).
+ */
+export const BIRTHDAY = { month: 11, day: 8, year: 2026, timeZone: "America/Toronto" } as const;
 
 /**
  * The calendar date in Toronto (she's in Milton, Ontario), whatever time zone the phone is set to.
@@ -24,18 +28,6 @@ function torontoMidnight(year: number, month: number, day: number): number {
   return Date.UTC(year, month, day, 5);
 }
 
-/** The letter the cat brings. Written for Friend; grammar tidied, words kept. */
-export const LETTER = {
-  greeting: "[greeting removed]",
-  paragraphs: [
-    "[letter text removed]",
-    "[letter text removed]",
-    "[letter text removed]",
-    "[letter text removed]",
-    "[letter text removed]",
-  ],
-  closing: "[closing removed]",
-} as const;
 
 const PREVIEW_KEY = "pawprint.birthdayPreview";
 
@@ -53,7 +45,8 @@ export function subscribeClock(cb: () => void) {
 
 /** `?birthday=preview` turns birthday mode on in this tab only, without marking the letter as read. */
 export function readPreviewFlag(): boolean {
-  if (typeof window === "undefined") return false;
+  // Only on her device, so nobody else can call the letter up early.
+  if (typeof window === "undefined" || !isHerDevice()) return false;
   try {
     const q = new URLSearchParams(window.location.search).get("birthday");
     if (q === "preview") sessionStorage.setItem(PREVIEW_KEY, "1");
@@ -74,7 +67,8 @@ export function isBirthday(now = new Date()): boolean {
  * The envelope waits from midnight in Toronto on the birthday until it is opened,
  * for two weeks, in case the app isn't opened on the day itself.
  */
-export function envelopeWaiting(s: AppState, now = new Date(), preview = false): boolean {
+export function envelopeWaiting(s: AppState, now = new Date(), preview = false, hers = isHerDevice()): boolean {
+  if (!hers) return false;
   if (preview) return true;
   if (s.birthday.openedAt) return false;
   const from = torontoMidnight(BIRTHDAY.year, BIRTHDAY.month, BIRTHDAY.day);
@@ -84,6 +78,7 @@ export function envelopeWaiting(s: AppState, now = new Date(), preview = false):
 }
 
 /** The party hat comes out on the birthday itself, every year. */
-export function hatDay(now = new Date(), preview = false): boolean {
+export function hatDay(now = new Date(), preview = false, hers = isHerDevice()): boolean {
+  if (!hers) return false;
   return preview || isBirthday(now);
 }

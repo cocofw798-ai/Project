@@ -1,5 +1,5 @@
 "use client";
-import { BIRTHDAY } from "@/lib/birthday";
+import { useBirthday } from "@/components/birthday/useBirthday";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CatPreview } from "@/components/companion/Companion";
@@ -48,7 +48,10 @@ function Choice({ selected, onClick, children, className }: { selected: boolean;
 export default function Onboarding() {
   const router = useRouter();
   const [step, setStep] = useState<Step>("name");
-  const [name, setName] = useState<string>(BIRTHDAY.name);
+  // On her device the name is already filled in; anywhere else it starts empty.
+  const { letter } = useBirthday();
+  const [typedName, setName] = useState<string | null>(null);
+  const name = typedName ?? letter?.name ?? "";
   const [cat, setCat] = useState<CatId>("black");
   const [catNameInput, setCatNameInput] = useState("");
   const [major, setMajor] = useState<DisciplineId | null>(null);

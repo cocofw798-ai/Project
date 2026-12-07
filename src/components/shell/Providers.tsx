@@ -2,6 +2,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { setLanguage } from "@/i18n";
 import { companionBus } from "@/lib/events";
+import { startLetterLock } from "@/lib/letter-lock";
 import { playSound, unlockAudio } from "@/lib/sound";
 import { hydrateStore, useAppState, useHydrated } from "@/lib/store";
 import { themeVars } from "@/lib/theme";
@@ -50,6 +51,8 @@ function SoundController() {
 export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
     hydrateStore();
+    // A visit from her personal link unlocks the birthday letter on this device.
+    startLetterLock();
     // Offline support for the installed app. Skipped in development, where a
     // cached page would hide your edits.
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
