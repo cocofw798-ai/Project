@@ -10,7 +10,7 @@ export function defaultState(): AppState {
     },
     prefs: {
       theme: "sunroom", mode: "light", customAccent: null, textScale: 1, reducedMotion: "system", interfaceLanguage: "en",
-      sound: { master: false, meow: true, purr: true, effects: true, volume: 0.5 },
+      sound: { master: true, meow: true, purr: true, effects: true, volume: 0.45 },
       companion: { visible: true, animate: true, wander: true },
       streaks: { show: true, relaxed: true },
       focusMode: false,
@@ -37,7 +37,8 @@ export function migrate(raw: unknown): AppState {
     profile: { ...base.profile, ...(r.profile ?? {}) },
     prefs: {
       ...base.prefs, ...(r.prefs ?? {}),
-      sound: { ...base.prefs.sound, ...(r.prefs?.sound ?? {}) },
+      // Sound used to be off by default; anyone who never chose gets the new default.
+      sound: { ...base.prefs.sound, ...(r.prefs?.sound ?? {}), ...(r.prefs?.sound?.chosen ? {} : { master: base.prefs.sound.master }) },
       companion: { ...base.prefs.companion, ...(r.prefs?.companion ?? {}) },
       streaks: { ...base.prefs.streaks, ...(r.prefs?.streaks ?? {}) },
     },

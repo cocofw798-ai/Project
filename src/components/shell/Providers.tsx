@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { setLanguage } from "@/i18n";
-import { unlockAudio } from "@/lib/sound";
+import { companionBus } from "@/lib/events";
+import { playSound, unlockAudio } from "@/lib/sound";
 import { hydrateStore, useAppState, useHydrated } from "@/lib/store";
 import { themeVars } from "@/lib/theme";
 
@@ -31,6 +32,19 @@ function ThemeController() {
   return null;
 }
 
+/** Answer and milestone sounds, whichever page or cat is showing. */
+function SoundController() {
+  const s = useAppState();
+  const prefs = useRef(s.prefs);
+  useEffect(() => { prefs.current = s.prefs; }, [s.prefs]);
+  useEffect(() => companionBus.on((e) => {
+    if (e === "correct") playSound("correct", prefs.current);
+    else if (e === "wrong") playSound("wrong", prefs.current);
+    else if (e === "lesson-complete" || e === "mastery" || e === "project-complete" || e === "achievement") playSound("complete", prefs.current);
+  }), []);
+  return null;
+}
+
 export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
     hydrateStore();
@@ -48,6 +62,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <>
       <ThemeController />
+      <SoundController />
       {children}
     </>
   );

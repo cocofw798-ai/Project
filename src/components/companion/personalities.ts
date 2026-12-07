@@ -191,7 +191,7 @@ const INK: Personality = {
           await b.goTo("sit");
           await b.goTo("walk");
           b.set({ tail: "up", ears: "forward", eyes: "open", mouth: "open", pupils: "round" });
-          b.sound("success"); b.sound("trill");
+          b.sound("trill");
           await b.wait(500);
           b.set({ mouth: "normal" }); await b.wait(1200);
           await b.goTo("sit");
@@ -332,7 +332,7 @@ const MARMALADE: Personality = {
           if (b.view().pose === "curl") { b.set({ eyes: "half" }); await b.wait(400); }
           await stretchOut(b);
           b.set({ tail: "up", ears: "forward", mouth: "open" });
-          b.sound("success"); b.sound("trill");
+          b.sound("trill");
           await b.wait(900);
           b.set({ mouth: "normal" }); await b.wait(500);
           await mar.flop(b);
@@ -479,7 +479,7 @@ const QUILL: Personality = {
       default:
         return async (b) => {
           await b.goTo("sit");
-          b.sound("success"); b.sound("trill");
+          b.sound("trill");
           for (let i = 0; i < 2; i++) { b.set({ hop: true, tail: "up", pupils: "wide", ears: "forward" }); await b.wait(520); b.set({ hop: false }); await b.wait(150); }
           if (b.canWalk) await quill.zoomies(b);
           b.set({ pupils: "slit", tail: "idle" });

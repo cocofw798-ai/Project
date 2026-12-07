@@ -7,12 +7,12 @@ import type { DisciplineId } from "@/content/types";
 import { INTERFACE_LANGUAGES } from "@/i18n";
 import { renameCat, selectCat, updateCompanionPrefs, updatePrefs, updateProfile, updateSound } from "@/lib/actions";
 import { migrate } from "@/lib/defaults";
-import { playSound, unlockAudio } from "@/lib/sound";
+import { playSound, unlockAudio, type SoundKind } from "@/lib/sound";
 import type { CatId, Pace, PathType, Profile } from "@/lib/state-types";
 import { clearAllData, getState, replaceState, useAppState } from "@/lib/store";
 import { THEMES, contrastRatio, getTheme, isHexColor } from "@/lib/theme";
 import { CatPreview } from "@/components/companion/Companion";
-import { CATS, catName } from "@/components/companion/cats";
+import { CAT_BY_ID, CATS, catName } from "@/components/companion/cats";
 import { Button, Card, PageHeader, Toggle, cx } from "@/components/ui";
 import { InstallApp } from "@/components/shell/InstallApp";
 import { toast } from "@/lib/events";
@@ -158,22 +158,22 @@ function Companion() {
 function Sound() {
   const s = useAppState();
   const snd = s.prefs.sound;
-  const test = (k: "meow" | "purr" | "chime") => { unlockAudio(); playSound(k, { ...s.prefs, sound: { ...snd, master: true, meow: true, purr: true, effects: true } }); };
+  const test = (k: SoundKind) => { unlockAudio(); playSound(k, { ...s.prefs, focusMode: false, sound: { ...snd, master: true, meow: true, purr: true, effects: true } }, { pitch: CAT_BY_ID[s.companion.catId].voice }); };
   return (
     <Card>
       <h2 id="sound" className="h-section scroll-mt-20">Sound</h2>
-      <p className="mt-1 text-sm text-muted">Soft, synthesized sounds. Off by default; nothing plays until you interact with the page. Muted in focus mode.</p>
+      <p className="mt-1 text-sm text-muted">Soft sounds made in your browser: your cat’s voice, and a gentle note when you answer. Nothing plays until you first tap or type, and everything is muted in focus mode.</p>
       <div className="mt-2 divide-y divide-border">
-        <Toggle id="snd-master" label="Sounds" checked={snd.master} onChange={(v) => { unlockAudio(); updateSound({ master: v }); }} />
-        <Toggle id="snd-meow" label="Meows" description="When you greet or wake your companion." checked={snd.meow} onChange={(v) => updateSound({ meow: v })} />
+        <Toggle id="snd-master" label="Sounds" checked={snd.master} onChange={(v) => { unlockAudio(); updateSound({ master: v, chosen: true }); }} />
+        <Toggle id="snd-meow" label="Meows, trills and chirps" description="When you greet, wake or play with your companion." checked={snd.meow} onChange={(v) => updateSound({ meow: v })} />
         <Toggle id="snd-purr" label="Purring and snoring" checked={snd.purr} onChange={(v) => updateSound({ purr: v })} />
-        <Toggle id="snd-fx" label="Success chimes" checked={snd.effects} onChange={(v) => updateSound({ effects: v })} />
+        <Toggle id="snd-fx" label="Answer sounds" description="A soft note for right and wrong answers, and a short tune when you finish something." checked={snd.effects} onChange={(v) => updateSound({ effects: v })} />
         <Row label="Volume">
           <div className="flex flex-wrap items-center gap-3">
             <input type="range" min={0} max={1} step={0.05} value={snd.volume} onChange={(e) => updateSound({ volume: Number(e.target.value) })} className="w-40 accent-[var(--accent)]" aria-label="Volume" />
-            <Button variant="ghost" className="h-8 text-xs" onClick={() => test("meow")}>Test meow</Button>
-            <Button variant="ghost" className="h-8 text-xs" onClick={() => test("purr")}>Test purr</Button>
-            <Button variant="ghost" className="h-8 text-xs" onClick={() => test("chime")}>Test chime</Button>
+            {([["meow", "Meow"], ["trill", "Trill"], ["purr", "Purr"], ["correct", "Right answer"], ["wrong", "Wrong answer"]] as const).map(([k, label]) => (
+              <Button key={k} variant="ghost" className="h-8 text-xs" onClick={() => test(k)}>{label}</Button>
+            ))}
           </div>
         </Row>
       </div>

@@ -238,10 +238,7 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
   useEffect(() => {
     if (!react) return;
     return companionBus.on((e: CompanionEvent) => {
-      if (!animate) {
-        if (e === "mastery" || e === "project-complete" || e === "achievement") playSound("success", prefsRef.current);
-        return;
-      }
+      if (!animate) return;
       if (focus && e !== "mastery" && e !== "project-complete") return; // stays quiet while you focus
       runSeq(async (a) => {
         const script = persona.react(e, a);
