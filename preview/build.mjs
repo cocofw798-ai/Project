@@ -24,6 +24,7 @@ const SHOTS = [
   ["05-code-exercise.png", "A coding exercise with real tests"],
   ["07-tutor.png", "Built-in tutor explaining a failing test"],
   ["06-algorithms-compare.png", "Algorithm lab"],
+  ["13-tcp-lab.png", "Networking lab: drop a TCP segment and watch it time out and be resent"],
   ["08-dashboard-light.png", "Light mode"],
   ["09-mobile-dashboard.png", "Phone: dashboard", true],
   ["10-mobile-lesson.png", "Phone: a lesson", true],
