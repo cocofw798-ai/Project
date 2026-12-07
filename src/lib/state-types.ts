@@ -37,7 +37,7 @@ export type Prefs = {
   textScale: number;
   reducedMotion: "system" | "on" | "off";
   interfaceLanguage: "en";
-  sound: { master: boolean; meow: boolean; purr: boolean; effects: boolean; volume: number; /** The cats say their lines out loud. */ voice?: boolean; /** True once the learner has switched sound on or off themselves. */ chosen?: boolean };
+  sound: { master: boolean; meow: boolean; purr: boolean; effects: boolean; volume: number; /** The cats say their lines out loud. */ voice?: boolean; /** A short buzz on right and wrong answers (phones that support it). */ vibrate?: boolean; /** True once the learner has switched sound on or off themselves. */ chosen?: boolean };
   companion: { visible: boolean; animate: boolean; wander: boolean; /** Short lines in a speech bubble. */ talk: boolean };
   streaks: { show: boolean; relaxed: boolean };
   focusMode: boolean;

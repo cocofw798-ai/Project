@@ -5,6 +5,8 @@
  *   cached on first use.
  * - Pages are fetched from the network first; the last copy of each page you opened
  *   is kept, so it still loads offline. Pages never opened show /offline.html.
+ * - "Save lessons for offline" in Settings sends the list of every lesson, trail
+ *   stop and subject page; each is stored with the scripts and styles it needs.
  * - Nothing under /api is cached. Progress lives in the browser's own storage, not here.
  */
 const VERSION = "pawprint-v1";
@@ -54,9 +56,51 @@ async function page(request) {
     if (cacheable(res)) cache.put(request, res.clone());
     return res;
   } catch {
-    return (await cache.match(request)) || (await cache.match("/offline.html")) || Response.error();
+    // ignoreVary: pages saved ahead of time were fetched without the browser's navigation headers.
+    return (await cache.match(request, { ignoreVary: true })) || (await cache.match("/offline.html")) || Response.error();
   }
 }
+
+/* Saving pages ahead of time, for studying without a connection. */
+const ASSET = /\/_next\/static\/[^"'\\\s)]+/g;
+
+async function savePage(cache, url, seenAssets) {
+  const res = await fetch(url, { credentials: "same-origin", cache: "no-cache" });
+  if (!cacheable(res)) throw new Error(`${url}: ${res.status}`);
+  const html = await res.clone().text();
+  await cache.put(url, res);
+  for (const asset of html.match(ASSET) ?? []) {
+    if (seenAssets.has(asset)) continue;
+    seenAssets.add(asset);
+    if (await cache.match(asset)) continue;
+    const a = await fetch(asset).catch(() => null);
+    if (cacheable(a)) await cache.put(asset, a);
+  }
+}
+
+async function saveForOffline(urls, reply) {
+  const cache = await caches.open(VERSION);
+  const seenAssets = new Set();
+  let done = 0, failed = 0;
+  const queue = [...urls];
+  const worker = async () => {
+    for (let url = queue.shift(); url; url = queue.shift()) {
+      try { await savePage(cache, url, seenAssets); } catch { failed++; }
+      done++;
+      if (done % 5 === 0 || done === urls.length) reply({ type: "offline-progress", done, total: urls.length });
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  reply({ type: "offline-done", saved: done - failed, failed, total: urls.length });
+}
+
+self.addEventListener("message", (event) => {
+  const msg = event.data;
+  if (msg?.type !== "save-offline" || !Array.isArray(msg.urls)) return;
+  const port = event.ports[0];
+  const urls = msg.urls.filter((u) => typeof u === "string" && u.startsWith("/") && !u.startsWith("//")).slice(0, 1000);
+  event.waitUntil(saveForOffline(urls, (m) => port?.postMessage(m)));
+});
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;

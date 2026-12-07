@@ -1,23 +1,25 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BRAND } from "@/config/brand";
 import { DISCIPLINES } from "@/content";
 import type { DisciplineId } from "@/content/types";
 import { INTERFACE_LANGUAGES } from "@/i18n";
 import { renameCat, selectCat, updateCompanionPrefs, updatePrefs, updateProfile, updateSound } from "@/lib/actions";
-import { migrate } from "@/lib/defaults";
 import { playSound, unlockAudio, type SoundKind } from "@/lib/sound";
 import { speak } from "@/lib/cat-speech";
+import { backupSecret } from "@/lib/letter-lock";
+import { offlinePages, offlineSavedAt, saveForOffline, type OfflineProgress, type OfflineResult } from "@/lib/offline";
+import { askToKeepData, lastBackupAt, markBackedUp, restoreBackup, storageSafety, type StorageSafety } from "@/lib/persist";
 import type { CatId, Pace, PathType, Profile } from "@/lib/state-types";
-import { clearAllData, getState, replaceState, useAppState } from "@/lib/store";
+import { clearAllData, getState, useAppState, useHydrated } from "@/lib/store";
 import { THEMES, contrastRatio, getTheme, isHexColor } from "@/lib/theme";
 import { CatPreview } from "@/components/companion/Companion";
 import { useBirthday } from "@/components/birthday/useBirthday";
 import { CAT_BY_ID, CATS, catName } from "@/components/companion/cats";
 import { VOICE_SAMPLE } from "@/components/companion/voice";
-import { Button, Card, PageHeader, Toggle, cx } from "@/components/ui";
+import { Button, Card, PageHeader, ProgressBar, Toggle, cx } from "@/components/ui";
 import { InstallApp } from "@/components/shell/InstallApp";
 import { birthdayBus, toast } from "@/lib/events";
 
@@ -65,10 +67,11 @@ export default function SettingsPage() {
         <ProfileSection />
         <Card>
           <h2 id="app" className="h-section scroll-mt-20">Install as an app</h2>
-          <p className="mb-3 mt-1 text-sm text-muted">{BRAND.name} can be installed on your phone, tablet or computer. It opens in its own window, and lessons you’ve opened keep working without a connection.</p>
+          <p className="mb-3 mt-1 text-sm text-muted">{BRAND.name} can be installed on your phone, tablet or computer. It opens in its own window, and pages you’ve opened keep working without a connection.</p>
           <InstallApp />
           <p className="mt-3 text-sm"><Link href="/get-app" className="font-medium text-accent-text hover:underline">Get the Android app</Link> <span className="text-muted">· a real app with its own icon</span></p>
         </Card>
+        <OfflineSection />
         <DataSection />
       </div>
     </div>
@@ -184,6 +187,8 @@ function Companion() {
 function Sound() {
   const s = useAppState();
   const snd = s.prefs.sound;
+  const hydrated = useHydrated();
+  const canVibrate = hydrated && "vibrate" in navigator;
   const test = (k: SoundKind) => { unlockAudio(); playSound(k, { ...s.prefs, focusMode: false, sound: { ...snd, master: true, meow: true, purr: true, effects: true } }, { pitch: CAT_BY_ID[s.companion.catId].voice }); };
   return (
     <Card>
@@ -194,6 +199,7 @@ function Sound() {
         <Toggle id="snd-meow" label="Meows, trills and chirps" description="When you greet, wake or play with your companion." checked={snd.meow} onChange={(v) => updateSound({ meow: v })} />
         <Toggle id="snd-voice" label="Cats speak out loud" description="Your cat says its speech-bubble lines in its own voice." checked={snd.voice !== false} onChange={(v) => updateSound({ voice: v })} />
         <Toggle id="snd-purr" label="Purring and snoring" checked={snd.purr} onChange={(v) => updateSound({ purr: v })} />
+        {canVibrate && <Toggle id="snd-vibrate" label="Vibrate on answers" description="A short buzz for a right answer, a double one for a wrong answer." checked={snd.vibrate !== false} onChange={(v) => { updateSound({ vibrate: v }); if (v) navigator.vibrate?.([14]); }} />}
         <Toggle id="snd-fx" label="Answer sounds" description="A soft note for right and wrong answers, and a short tune when you finish something." checked={snd.effects} onChange={(v) => updateSound({ effects: v })} />
         <Row label="Volume">
           <div className="flex flex-wrap items-center gap-3">
@@ -264,26 +270,59 @@ function ProfileSection() {
   );
 }
 
+function OfflineSection() {
+  const hydrated = useHydrated();
+  const [progress, setProgress] = useState<OfflineProgress | null>(null);
+  const [result, setResult] = useState<OfflineResult | "unavailable" | null>(null);
+  const [, setTick] = useState(0);
+  const savedAt = hydrated ? offlineSavedAt() : null;
+  const pages = hydrated ? offlinePages().length : 0;
+  const busy = progress !== null && result === null;
+  const save = async () => {
+    setResult(null); setProgress({ done: 0, total: pages });
+    const r = await saveForOffline(setProgress);
+    setResult(r ?? "unavailable"); setProgress(null); setTick((n) => n + 1);
+  };
+  return (
+    <Card>
+      <h2 id="offline" className="h-section scroll-mt-20">Study offline</h2>
+      <p className="mt-1 text-sm text-muted">Save every lesson, trail stop, subject and lab on this device, so you can study on the train or anywhere without a signal. It takes about 10 MB. Running code still needs a connection the first time.</p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Button onClick={save} disabled={busy || !hydrated}>{busy ? "Saving…" : savedAt ? "Save again" : "Save lessons for offline"}</Button>
+        <p className="min-w-0 flex-1 basis-48 text-xs text-muted" aria-live="polite">
+          {busy && progress ? `${progress.done} of ${progress.total} pages saved` : result === "unavailable" ? "Offline saving isn’t available in this browser. Install the app first, or open it in Chrome." : result && result.failed ? `Saved ${result.saved} of ${result.total} pages. Try again with a better connection to get the rest.` : savedAt ? `Saved for offline on ${new Date(savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}.` : "Not saved yet."}
+        </p>
+      </div>
+      {busy && progress && <div className="mt-3"><ProgressBar value={progress.total ? progress.done / progress.total : 0} label="Saving pages for offline" /></div>}
+    </Card>
+  );
+}
+
 function DataSection() {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirm, setConfirm] = useState("");
   const [importError, setImportError] = useState<string | null>(null);
+  const [safety, setSafety] = useState<StorageSafety | null>(null);
+  const hydrated = useHydrated();
+  const [, setBackupTick] = useState(0);
+  const backedUp = hydrated ? lastBackupAt() : null;
+  useEffect(() => { void storageSafety().then(setSafety); }, []);
   const exportData = () => {
-    const blob = new Blob([JSON.stringify(getState(), null, 2)], { type: "application/json" });
+    // A secret this device holds travels with the backup, so a new phone gets everything back.
+    const secret = backupSecret();
+    const blob = new Blob([JSON.stringify(secret ? { ...getState(), letterKey: secret } : getState(), null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = `pawprint-data-${new Date().toISOString().slice(0, 10)}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    markBackedUp(); setBackupTick((n) => n + 1);
   };
   const importData = async (f?: File) => {
     setImportError(null);
     if (!f) return;
     try {
-      if (f.size > 5_000_000) throw new Error("File is larger than 5 MB.");
-      const raw = JSON.parse(await f.text());
-      if (!raw || typeof raw !== "object" || raw.schema !== 1 || !raw.profile) throw new Error("This doesn’t look like a Pawprint export.");
-      replaceState(migrate(raw));
+      await restoreBackup(f);
       toast({ title: "Data imported", tone: "success" });
     } catch (e) { setImportError((e as Error).message || "Couldn’t read that file."); }
     if (fileRef.current) fileRef.current.value = "";
@@ -292,6 +331,18 @@ function DataSection() {
     <Card>
       <h2 id="data" className="h-section scroll-mt-20">Your data</h2>
       <p className="mt-1 text-sm text-muted">{BRAND.name} keeps your progress only in this browser, with no account. Clearing the browser’s site data removes it, so save a copy below if you switch phones. Nothing leaves this device except tutor messages, when the tutor is on.</p>
+      <div className="mt-3 rounded-lg bg-surface-2 p-3 text-sm" data-storage-safety={safety ?? "checking"}>
+        {safety === "persistent" && <p><span aria-hidden className="mr-1.5 text-success">●</span>This device keeps your progress until you delete it.</p>}
+        {safety === "best-effort" && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 flex-1 basis-56"><span aria-hidden className="mr-1.5 text-warning">●</span>Your browser may clear your progress if the phone runs low on space.</p>
+            <Button variant="ghost" className="h-8 text-xs" onClick={async () => setSafety(await askToKeepData())}>Ask to keep it</Button>
+          </div>
+        )}
+        {safety === "unsupported" && <p>This browser decides itself how long to keep your progress, so keep a copy.</p>}
+        {safety === null && <p className="text-muted">Checking how this device stores your progress…</p>}
+        <p className="mt-1 text-xs text-muted">{backedUp ? `Last copy saved ${new Date(backedUp).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}.` : "No copy saved yet."}</p>
+      </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button onClick={exportData}>Export my data (JSON)</Button>
         <input ref={fileRef} id="import" type="file" accept="application/json,.json" className="sr-only" onChange={(e) => importData(e.target.files?.[0])} />

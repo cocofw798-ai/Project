@@ -16,6 +16,7 @@ import type { DisciplineId } from "@/content/types";
 import { completeOnboarding } from "@/lib/actions";
 import { defaultState } from "@/lib/defaults";
 import { planTrail } from "@/lib/path";
+import { restoreBackup } from "@/lib/persist";
 import type { CatId, Profile } from "@/lib/state-types";
 
 /**
@@ -79,6 +80,14 @@ export default function Onboarding() {
   });
   const preview = step === "plan" && major ? (() => { const s = defaultState(); s.profile = { ...s.profile, ...profile() }; return planTrail(s); })() : null;
 
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+  async function restore(f?: File) {
+    if (!f) return;
+    setRestoreError(null);
+    try { await restoreBackup(f); router.replace("/"); }
+    catch (e) { setRestoreError((e as Error).message || "Couldn’t read that file."); }
+  }
+
   function finish() {
     completeOnboarding(profile(), { catId: cat, name: catNameInput }, {});
     router.replace("/path");
@@ -112,6 +121,11 @@ export default function Onboarding() {
                 <input id="name" value={name} onChange={(e) => setName(e.target.value)} className={cx(bigInput, "mt-2")} placeholder="Your first name" maxLength={40} autoComplete="given-name" autoFocus />
               </form>
               <p className="mx-auto mt-6 max-w-md text-xs text-subtle">Everything you do stays on this phone or computer: no account, no sign-up. You can save a copy or wipe it any time in Settings.</p>
+              <div className="mx-auto mt-4 max-w-md text-sm">
+                <input id="restore" type="file" accept="application/json,.json" className="sr-only" onChange={(e) => restore(e.target.files?.[0])} />
+                <label htmlFor="restore" className="cursor-pointer text-muted underline decoration-border-strong underline-offset-4 hover:text-fg">Coming from another phone? Restore your saved copy</label>
+                {restoreError && <p role="alert" className="mt-2 text-danger">{restoreError}</p>}
+              </div>
             </section>
           )}
 

@@ -95,6 +95,31 @@ describe("review stops", () => {
     expect(exerciseFreshness(s, id, T0 + 3 * DAY)?.due).toBe(false);
     expect(exerciseFreshness(s, id, T0 + 13 * DAY)?.due).toBe(true);
   });
+
+  it("brings back wrong answers that were never put right, the next day and first in line", () => {
+    const s = learner("cs");
+    master(s, "pf-variables", T0);
+    const [wrong] = lessonExercises(LESSON_BY_ID["pf-conditionals"] ?? Object.values(LESSON_BY_ID)[1]).map((e) => e.exercise.id);
+    s.exercises[wrong] = { attempts: 2, correct: false, revealed: false, hintsUsed: 1, lastAttemptAt: new Date(T0).toISOString() };
+    expect(dueReviews(s, T0 + 0.5 * DAY)).not.toContain(wrong); // not the same day
+    const due = dueReviews(s, T0 + 3 * DAY);
+    expect(due[0]).toBe(wrong);
+    expect(due.length).toBeLessThanOrEqual(6);
+    expect(planTrail(s, T0 + 3 * DAY).review?.title).toMatch(/mistakes/);
+    // Once solved, it follows the normal fading schedule instead.
+    s.exercises[wrong] = { ...s.exercises[wrong], correct: true, firstCorrectAt: new Date(T0 + 3 * DAY).toISOString(), lastCorrectAt: new Date(T0 + 3 * DAY).toISOString() };
+    expect(dueReviews(s, T0 + 3.5 * DAY)).not.toContain(wrong);
+  });
+
+  it("checks the next day that an answer solved with the worked solution has stuck", () => {
+    const s = learner("cs");
+    master(s, "pf-variables", T0);
+    const id = Object.keys(s.exercises)[0];
+    s.exercises[id].revealed = true;
+    expect(exerciseFreshness(s, id, T0 + 1.2 * DAY)?.due).toBe(true);
+    s.exercises[id].practiced = 1;
+    expect(exerciseFreshness(s, id, T0 + 1.2 * DAY)?.due).toBe(false);
+  });
 });
 
 describe("stop sessions", () => {

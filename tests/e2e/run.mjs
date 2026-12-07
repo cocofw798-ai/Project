@@ -506,6 +506,21 @@ if (process.env.LETTER_KEY) await step("birthday: with her link, the cat brings 
   await page.goto(BASE + "/");
   const opened = await page.evaluate(() => JSON.parse(localStorage.getItem("pawprint.state")).birthday.openedAt);
   assert(opened === null, "a preview must not mark the letter as read");
+  // A backup made on her phone carries the key: restored on a new phone, the surprise comes with it.
+  await page.goto(BASE + "/settings");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Export my data/ }).click()]);
+  const backup = JSON.parse(await (await import("node:fs")).promises.readFile(await dl.path(), "utf8"));
+  assert(typeof backup.letterKey === "string" && backup.letterKey.length > 0, "her backup holds the key");
+  const fresh = await browser.newContext();
+  const np = await fresh.newPage();
+  await np.goto(BASE + "/");
+  await np.waitForURL("**/onboarding");
+  await np.locator("#restore").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
+  await np.waitForFunction(() => !!localStorage.getItem("pawprint.letterKey"), null, { timeout: 8000 });
+  assert(await np.evaluate(() => JSON.parse(localStorage.getItem("pawprint.state")).profile.onboarded), "the restore skips setup");
+  await np.goto(BASE + "/?birthday=preview");
+  await np.getByRole("heading", { name: /has something for you, \S/ }).waitFor();
+  await fresh.close();
   await page.goto(BASE + "/?birthday=off");
   // Leave this browser as anyone else's again.
   await page.evaluate(() => localStorage.removeItem("pawprint.letterKey"));
@@ -577,6 +592,34 @@ await step("large phone text (Android font size at 150%) still fits the screen",
     assert(width.sw <= 321, `${route} with large text is ${width.sw}px wide on a 320px screen: ${width.culprits.join("; ")}`);
   }
   await m.close();
+});
+
+await step("lessons saved for offline open with no connection, even ones never visited", async () => {
+  const raw = await page.evaluate(() => localStorage.getItem("pawprint.state"));
+  const m = await browser.newContext({ ...devices["Galaxy S9+"] });
+  await m.addInitScript((state) => localStorage.setItem("pawprint.state", state), raw);
+  const mp = await m.newPage();
+  await mp.goto(BASE + "/settings");
+  await mp.evaluate(() => navigator.serviceWorker.ready);
+  await mp.reload(); // now controlled by the service worker
+  await mp.getByRole("button", { name: /Save lessons for offline/ }).click();
+  await mp.getByText(/Saved for offline on/).waitFor({ timeout: 120000 });
+  await m.setOffline(true);
+  try {
+    const lesson = "es-mcu"; // never opened in this context
+    await mp.goto(BASE + `/lessons/${lesson}`);
+    await mp.getByRole("heading", { level: 1, name: /microcontroller/i }).waitFor({ timeout: 8000 });
+    await mp.goto(BASE + "/path/dl-gates--practice");
+    await mp.getByText(/^1 \/ \d+$/).waitFor({ timeout: 8000 });
+    // Tapping through to another page works offline too.
+    await mp.goto(BASE + "/subjects/embedded-systems");
+    await mp.locator('a[href^="/lessons/"]').first().click();
+    await mp.waitForURL(/\/lessons\//, { timeout: 8000 });
+    await mp.locator("h1").first().waitFor({ timeout: 8000 });
+    assert(!(await mp.getByText("You're offline").count()), "the offline fallback page showed instead of the lesson");
+  } finally {
+    await m.close();
+  }
 });
 
 await step("no uncaught errors in the browser console", async () => {

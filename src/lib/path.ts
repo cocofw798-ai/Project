@@ -71,20 +71,36 @@ export function exerciseFreshness(s: AppState, exerciseId: string, now = Date.no
   const r = s.exercises[exerciseId];
   const at = r?.lastCorrectAt ?? r?.firstCorrectAt;
   if (!r?.correct || !at) return null;
-  const interval = REVIEW_DAYS[Math.min(r.practiced ?? 0, REVIEW_DAYS.length - 1)];
+  // Solved only after looking at the worked solution: check the next day that it stuck.
+  const interval = r.revealed && !r.practiced ? 1 : REVIEW_DAYS[Math.min(r.practiced ?? 0, REVIEW_DAYS.length - 1)];
   const age = (now - Date.parse(at)) / DAY;
   return { due: age >= interval, overdue: age - interval, strength: Math.max(0, Math.min(1, 1 - age / (interval * 2))) };
 }
 
-/** Solved lesson exercises that are due for review, most overdue first. */
+/** Days before an exercise answered wrong, and never put right, comes back. */
+export const MISTAKE_DAYS = 1;
+
+/** Lesson exercises answered wrong and never solved, from an earlier day, oldest first. */
+export function dueMistakes(s: AppState, now = Date.now()): string[] {
+  return Object.entries(s.exercises)
+    .filter(([id, r]) => EXERCISE_INDEX[id]?.lessonId && r.attempts > 0 && !r.correct && r.lastAttemptAt && (now - Date.parse(r.lastAttemptAt)) / DAY >= MISTAKE_DAYS)
+    .sort(([, a], [, b]) => Date.parse(a.lastAttemptAt!) - Date.parse(b.lastAttemptAt!))
+    .map(([id]) => id);
+}
+
+/**
+ * What a review stop asks: up to half are past mistakes (they matter most),
+ * the rest are solved exercises that are fading, most overdue first.
+ */
 export function dueReviews(s: AppState, now = Date.now(), limit = 6): string[] {
-  return Object.keys(s.exercises)
+  const mistakes = dueMistakes(s, now).slice(0, Math.ceil(limit / 2));
+  const fading = Object.keys(s.exercises)
     .filter((id) => EXERCISE_INDEX[id]?.lessonId)
     .map((id) => ({ id, f: exerciseFreshness(s, id, now) }))
     .filter((x) => x.f?.due)
     .sort((a, b) => b.f!.overdue - a.f!.overdue)
-    .slice(0, limit)
     .map((x) => x.id);
+  return [...mistakes, ...fading].slice(0, limit);
 }
 
 /* ---------------- Stops ---------------- */
@@ -222,7 +238,7 @@ export function planTrail(s: AppState, now = Date.now()): Plan {
 
   const due = dueReviews(s, now);
   const review: Stop | null = due.length ? {
-    id: "review", kind: "review", lessonId: null, title: "Review fading skills",
+    id: "review", kind: "review", lessonId: null, title: due.some((id) => !s.exercises[id]?.correct) ? "Review: past mistakes and fading skills" : "Review fading skills",
     detail: `${due.length} exercise${due.length === 1 ? "" : "s"} from ${new Set(due.map((id) => EXERCISE_INDEX[id].lessonId)).size} lesson${new Set(due.map((id) => EXERCISE_INDEX[id].lessonId)).size === 1 ? "" : "s"}`,
     href: "/path/review", exerciseIds: due, done: false, doneAt: null,
   } : null;
@@ -245,6 +261,7 @@ export function planTrail(s: AppState, now = Date.now()): Plan {
   reasons.push(`${nWritten} of ${units.length} subjects on this trail have written lessons so far; the rest show as signposts so you can see what's ahead.`);
   reasons.push(`Prerequisites come first. Where more than one subject is open, you choose which way to go.`);
   reasons.push(`Solved exercises fade: they come back as review stops after ${REVIEW_DAYS.slice(0, -1).join(", ")} and then ${REVIEW_DAYS.at(-1)} days, each time you get them right again.`);
+  reasons.push("Questions you got wrong and haven't solved yet come back the next day, and so do ones you solved after looking at the worked answer.");
   reasons.push(`Daily goal: ${goal} stop${goal === 1 ? "" : "s"} a day, from your ${s.profile.pace} pace.`);
 
   return { sections, units, current, currentUnit, fork, review, reasons, today: { done: doneToday, goal } };

@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { setLanguage } from "@/i18n";
 import { companionBus } from "@/lib/events";
 import { startLetterLock } from "@/lib/letter-lock";
+import { askToKeepData, isInstalledApp } from "@/lib/persist";
 import { playSound, unlockAudio } from "@/lib/sound";
 import { hydrateStore, useAppState, useHydrated } from "@/lib/store";
 import { themeVars } from "@/lib/theme";
@@ -35,14 +36,19 @@ function ThemeController() {
   return null;
 }
 
-/** Answer and milestone sounds, whichever page or cat is showing. */
+/** Answer and milestone sounds (and a short buzz on phones), whichever page or cat is showing. */
 function SoundController() {
   const s = useAppState();
   const prefs = useRef(s.prefs);
   useEffect(() => { prefs.current = s.prefs; }, [s.prefs]);
+  // Android only: iPhones and laptops have no vibration API. Off in focus mode, like sound.
+  const buzz = (pattern: number[]) => {
+    if (prefs.current.sound.vibrate === false || prefs.current.focusMode) return;
+    try { navigator.vibrate?.(pattern); } catch { /* not supported */ }
+  };
   useEffect(() => companionBus.on((e) => {
-    if (e === "correct") playSound("correct", prefs.current);
-    else if (e === "wrong") playSound("wrong", prefs.current);
+    if (e === "correct") { playSound("correct", prefs.current); buzz([14]); }
+    else if (e === "wrong") { playSound("wrong", prefs.current); buzz([30, 70, 30]); }
     else if (e === "lesson-complete" || e === "mastery" || e === "project-complete" || e === "achievement") playSound("complete", prefs.current);
   }), []);
   return null;
@@ -53,6 +59,8 @@ export function Providers({ children }: { children: ReactNode }) {
     hydrateStore();
     // A visit from her personal link unlocks the birthday letter on this device.
     startLetterLock();
+    // The installed app asks the browser to keep its storage for good (Chrome grants this without a prompt).
+    if (isInstalledApp()) void askToKeepData();
     // Offline support for the installed app. Skipped in development, where a
     // cached page would hide your edits.
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {

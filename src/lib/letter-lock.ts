@@ -72,3 +72,18 @@ export function subscribeLetter(cb: () => void) {
   return () => { listeners.delete(cb); };
 }
 export const getLetter = () => letter;
+
+/** For a backup file: the secret this device holds, if any. */
+export function backupSecret(): string | null {
+  return typeof window === "undefined" ? null : storedSecret();
+}
+
+/** Restoring a backup on a new phone: the secret is kept only if it really opens the letter. */
+export async function restoreSecret(secret: string): Promise<boolean> {
+  const opened = await openSealed(SEALED_LETTER, secret);
+  if (!opened) return false;
+  try { localStorage.setItem(KEY_STORAGE, secret); } catch { return false; }
+  letter = opened;
+  notify();
+  return true;
+}
