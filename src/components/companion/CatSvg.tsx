@@ -768,8 +768,8 @@ function EffectLayer({ effect }: { effect: Effect }) {
 const GAIT_S: Record<string, number> = { black: 0.92, orange: 1.3, white: 0.62 };
 const NO_EXTRAS: CatExtras = {};
 
-/** Every cat wears a party hat on the birthday. */
-function useHatDay() {
+/** Every cat wears a party hat on the birthday (and purrs more). */
+export function useHatDay() {
   const hers = useSyncExternalStore(subscribeLetter, getLetter, () => null) !== null;
   return useSyncExternalStore(subscribeClock, () => hatDay(new Date(), readPreviewFlag()), () => false) && hers;
 }

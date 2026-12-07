@@ -1,11 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { CatSvg, DEFAULT_VIEW } from "@/components/companion/CatSvg";
 import { CAT_BY_ID, catName } from "@/components/companion/cats";
 import { useAnimationAllowed } from "@/components/companion/Companion";
 import { cx } from "@/components/ui";
 import { redeemCoupon } from "@/lib/actions";
-import { toast } from "@/lib/events";
+import { reasonOfTheDay, subscribeClock } from "@/lib/birthday";
+import { birthdayBus, toast } from "@/lib/events";
 import { playSound } from "@/lib/sound";
 import { useAppState } from "@/lib/store";
 
@@ -135,5 +136,27 @@ export function Coupon({ onClose }: { onClose: () => void }) {
       )}
       <button type="button" onClick={onClose} className="mt-6 text-sm text-subtle hover:text-fg">Close</button>
     </div>
+  );
+}
+
+/**
+ * Today's reason: from her birthday on, the cat brings one line of the note each day
+ * (Toronto days), a different one tomorrow. Shown on the dashboard, on her device only.
+ */
+export function DailyReason({ reasons }: { reasons: string[] }) {
+  const s = useAppState();
+  const cat = CAT_BY_ID[s.companion.catId];
+  const name = catName(cat.id, s.companion.names);
+  const index = useSyncExternalStore(subscribeClock, () => reasonOfTheDay(reasons)?.index ?? -1, () => -1);
+  if (index < 0) return null;
+  return (
+    <figure className="daily-reason relative mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl px-3 py-3 sm:px-4">
+      <CatSvg cat={cat} view={{ ...DEFAULT_VIEW, ears: "forward", tail: "up", pupils: "round", turn: 0 }} size={56} label={name} />
+      <div className="min-w-0">
+        <figcaption className="text-xs text-[#7a5a48]">{name} brought you today&apos;s reason</figcaption>
+        <blockquote className="mt-0.5 font-display text-lg leading-snug text-[#3b2b24]">{reasons[index]}</blockquote>
+        <button type="button" onClick={() => birthdayBus.emit("reasons")} className="mt-1 text-xs text-[#8a4a3a] underline decoration-dotted underline-offset-2 hover:decoration-solid">Read all of them</button>
+      </div>
+    </figure>
   );
 }

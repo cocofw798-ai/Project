@@ -415,6 +415,7 @@ await step("birthday: nothing shows on anyone else's device, not even with the p
   assert(!page.url().includes("for="), "the key is taken out of the address bar");
   assert(await page.evaluate(() => localStorage.getItem("pawprint.letterKey")) === null, "a wrong key is not remembered");
   assert(await page.getByRole("button", { name: /You pick tonight|Why I love you/ }).count() === 0, "no keepsakes on the dashboard");
+  assert(await page.locator(".daily-reason, .bunting").count() === 0, "no daily reason or bunting for anyone else");
   await page.goto(BASE + "/play?birthday=preview");
   await page.getByRole("heading", { name: /Play with/ }).waitFor();
   await page.waitForTimeout(800);
@@ -452,6 +453,10 @@ if (process.env.LETTER_KEY) await step("birthday: with her link, the cat brings 
   await page.waitForTimeout(3500);
   await page.screenshot({ path: `${SHOTS}/14d-reasons.png` });
   await page.getByRole("button", { name: "Close", exact: true }).first().click();
+  // On the dashboard: bunting, and the cat brings today's reason.
+  assert(await page.locator(".bunting").count() === 1, "bunting across the top on the day");
+  await page.locator(".daily-reason blockquote").waitFor();
+  assert((await page.locator(".daily-reason blockquote").innerText()).trim().length > 0, "today's reason is shown");
   // From the dashboard, any time: the coupon.
   await page.getByRole("button", { name: /You pick tonight/ }).click();
   await page.getByRole("heading", { name: "You pick tonight" }).waitFor();

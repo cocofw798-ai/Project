@@ -1,8 +1,10 @@
 "use client";
 import { BRAND } from "@/config/brand";
 import { useTrueColour } from "@/components/common/TrueColour";
+import { CakeSlice } from "@/components/birthday/CakeArt";
 
-export function LogoMark({ size = 28 }: { size?: number }) {
+/** With `party` (her birthday), a slice of cake sits on the corner of the paw. */
+export function LogoMark({ size = 28, party = false }: { size?: number; party?: boolean }) {
   // Painted in true colours where a phone browser would grey out the paw.
   const { svgRef, canvas } = useTrueColour(size, size);
   return (
@@ -18,14 +20,15 @@ export function LogoMark({ size = 28 }: { size?: number }) {
       </g>
     </svg>
     {canvas}
+    {party && <span className="absolute -bottom-1.5 -right-2.5 drop-shadow-sm"><CakeSlice size={Math.round(size * 0.68)} /></span>}
     </span>
   );
 }
 
-export function Logo() {
+export function Logo({ party = false }: { party?: boolean }) {
   return (
     <span className="flex items-center gap-2.5">
-      <LogoMark />
+      <LogoMark party={party} />
       <span className="font-display text-[1.15rem] font-semibold tracking-tight">{BRAND.name}</span>
     </span>
   );

@@ -75,3 +75,16 @@ describe("birthday", () => {
     expect(files.filter((t) => /paragraphs:\s*\[\s*"/.test(t))).toEqual([]);
   });
 });
+
+describe("reason of the day", () => {
+  const reasons = ["a", "b", "c", "end1", "end2"];
+  it("starts on the birthday, holds all day in Toronto, and leaves out the ending", async () => {
+    const { reasonOfTheDay } = await import("@/lib/birthday");
+    expect(reasonOfTheDay(reasons, utc(8, 5))?.text).toBe("a");
+    expect(reasonOfTheDay(reasons, utc(9, 4, 59))?.text).toBe("a"); // 23:59 on the 8th
+    expect(reasonOfTheDay(reasons, utc(9, 5))?.text).toBe("b");
+    expect(reasonOfTheDay(reasons, utc(10, 12))?.text).toBe("c");
+    expect(reasonOfTheDay(reasons, utc(11, 12))?.text).toBe("a"); // round again
+    expect(reasonOfTheDay(["x", "y"], utc(8, 12))).toBeNull();
+  });
+});

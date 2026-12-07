@@ -88,3 +88,16 @@ export function hatDay(now = new Date(), preview = false, hers = isHerDevice()):
   if (!hers) return false;
   return preview || isBirthday(now);
 }
+
+/**
+ * One reason a day, from the birthday on: the same one all day (Toronto days), the next one tomorrow,
+ * round and round. The last `ending` lines close the note, so they aren't used.
+ */
+export function reasonOfTheDay(reasons: readonly string[], now = new Date(), ending = 2): { text: string; index: number } | null {
+  const pool = reasons.slice(0, Math.max(0, reasons.length - ending));
+  if (!pool.length) return null;
+  const d = torontoDate(now);
+  const days = Math.floor((Date.UTC(d.year, d.month, d.day) - Date.UTC(BIRTHDAY.year, BIRTHDAY.month, BIRTHDAY.day)) / 86_400_000);
+  const index = ((days % pool.length) + pool.length) % pool.length;
+  return { text: pool[index], index };
+}

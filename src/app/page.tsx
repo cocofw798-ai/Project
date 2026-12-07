@@ -6,6 +6,7 @@ import { birthdayBus } from "@/lib/events";
 import { ButtonLink, Card, ProgressBar, StatusBadge, Tag, cx } from "@/components/ui";
 import { ToyIcon } from "@/components/play/ToyArt";
 import { useBirthday } from "@/components/birthday/useBirthday";
+import { DailyReason } from "@/components/birthday/Keepsakes";
 import { catName } from "@/components/companion/cats";
 import { TOYS, nextToy, stopsFinished, treatsLeft, unlockedToys } from "@/lib/toys";
 import { DISCIPLINE_BY_ID, LESSONS, PROJECTS, SUBJECT_BY_ID } from "@/content";
@@ -102,6 +103,7 @@ export default function Dashboard() {
               {s.prefs.streaks.show && <div><dt className="label">Streak</dt><dd className="mt-0.5 font-display text-xl">{st}<span className="text-sm text-muted"> d</span></dd></div>}
             </dl>
           </div>
+          {keepsakes && (s.birthday.openedAt || preview) && !!letter?.reasons?.length && <DailyReason reasons={letter.reasons} />}
           <div className="mt-4"><CompanionStage /></div>
         </Card>
 

@@ -91,11 +91,11 @@ function Stage() {
           <CatSvg cat={cat} view={b.view} walking={b.walking} size={CAT_W} label={name} extras={waiting ? ENVELOPE : undefined} />
         </button>
       </div>
-      <div className="mt-2 flex items-center justify-between text-xs text-subtle">
-        <span>
+      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-subtle">
+        <span className="min-w-0">
           <span className="font-medium text-muted">{name}</span> · {waiting ? <button type="button" onClick={() => birthdayBus.emit()} className="font-medium text-accent-text hover:underline">has a letter for you. Tap to open it</button> : b.stroking ? "purring…" : b.sleeping ? "asleep — tap to wake, or hold to stroke" : "tap the head, body or tail · hold to stroke"}
         </span>
-        <Link href="/settings#companion" className="hover:text-fg hover:underline">Change companion</Link>
+        <Link href="/settings#companion" className="shrink-0 hover:text-fg hover:underline">Change companion</Link>
       </div>
     </div>
   );

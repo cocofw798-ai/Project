@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { companionBus, type CompanionEvent } from "@/lib/events";
 import { playSound, unlockAudio } from "@/lib/sound";
 import type { Prefs } from "@/lib/state-types";
-import { DEFAULT_VIEW, type CatView, type Pose } from "./CatSvg";
+import { DEFAULT_VIEW, useHatDay, type CatView, type Pose } from "./CatSvg";
 import type { CatDef } from "./cats";
 import { PERSONALITIES, pick, type Actor } from "./personalities";
 import { pointInDrawing, touchZone, type TouchZone } from "./touch";
@@ -70,6 +70,10 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
   const [walking, setWalking] = useState(false);
   const [walkMs, setWalkMs] = useState(0);
   const [gait, setGait] = useState(1);
+  // On her birthday every cat is in a purring mood.
+  const party = useHatDay();
+  const partyRef = useRef(party);
+  useEffect(() => { partyRef.current = party; }, [party]);
   const playRef = useRef<PlayDriver | undefined>(opts.play);
   const playOpt = opts.play;
   useEffect(() => { playRef.current = playOpt; }, [playOpt]);
@@ -210,12 +214,21 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
         // A toy that's out wins over the usual idle life.
         const toy = playRef.current?.script();
         if (toy) { await toy(a); return; }
+        if (partyRef.current && !focus && Math.random() < 0.4) {
+          // Birthday purr: sits up tall, tail high, eyes half shut.
+          await a.goTo("sit");
+          a.set({ purr: true, eyes: "half", tail: "up", ears: "forward", turn: 0 });
+          a.sound("purr");
+          await a.wait(rand(2600, 4200));
+          a.set({ purr: false, eyes: "open", tail: "idle" });
+          return;
+        }
         const script = pick(persona.idle(a));
         if (script) await script(a);
         else await a.wait(2000);
       });
     }, playing ? 250 : rand(cat.idleGap[0], cat.idleGap[1]));
-  }, [animate, cat.idleGap, persona, runSeq, playRef]);
+  }, [animate, cat.idleGap, persona, runSeq, playRef, focus]);
   useEffect(() => { scheduleRef.current = scheduleIdle; }, [scheduleIdle]);
 
   /* ---------------- Ambient: blinking and ear twitches, independent of behaviours ---------------- */
