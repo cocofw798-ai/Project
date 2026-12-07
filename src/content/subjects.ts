@@ -190,7 +190,7 @@ export const SUBJECTS: Subject[] = [
     modules: [
       m("Microcontroller architecture", "Memory maps, registers and peripherals."),
       m("Interrupts and timers", "Interrupt handling and periodic tasks.", ["es-interrupts-timers"]),
-      m("Communication buses", "UART, SPI and I²C."),
+      m("Communication buses", "UART, SPI and I²C.", ["es-buses"]),
       m("Real-time systems", "Deadlines and scheduling for embedded software."),
     ],
   },
@@ -200,14 +200,14 @@ export const SUBJECTS: Subject[] = [
     modules: [
       m("HDL fundamentals", "Modules, signals and behavioural versus structural description.", ["hdl-verilog"]),
       m("Simulation and testbenches", "Verifying designs before synthesis."),
-      m("FPGA architecture and synthesis", "LUTs, routing and timing."),
+      m("FPGA architecture and synthesis", "LUTs, routing and timing.", ["hdl-fpga-timing"]),
     ],
   },
   {
     id: "memory-systems", title: "Memory Systems", level: 3, disciplines: ["ce"], prerequisites: ["computer-architecture"],
     description: "SRAM, DRAM, cache design, virtual memory hardware and memory performance.",
     modules: [
-      m("Memory technologies", "SRAM and DRAM cells and organisation."),
+      m("Memory technologies", "SRAM and DRAM cells and organisation.", ["ms-memory-tech"]),
       m("Cache design", "Associativity, replacement and write policies."),
       m("Virtual memory hardware", "MMUs and TLBs."),
     ],

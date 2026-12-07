@@ -97,8 +97,8 @@ export default function Onboarding() {
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-3xl flex-1 place-items-center px-5 pb-36 pt-6">
-        <div key={step} className="fade-in w-full">
+      <main className="mx-auto grid w-full max-w-3xl flex-1 grid-cols-[minmax(0,1fr)] place-items-center px-5 pb-36 pt-6">
+        <div key={step} className="fade-in w-full min-w-0">
           {step === "name" && (
             <section className="text-center">
               <div className="welcome-cats flex items-end justify-center gap-1 sm:gap-4" aria-hidden>

@@ -33,7 +33,7 @@ function Seg<T extends string>({ value, options, onChange, label }: { value: T; 
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="grid gap-2 py-3 sm:grid-cols-[14rem_1fr] sm:items-center">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2 py-3 sm:grid-cols-[14rem_minmax(0,1fr)] sm:items-center">
       <div><p className="text-sm font-medium">{label}</p>{hint && <p className="text-xs text-subtle">{hint}</p>}</div>
       <div>{children}</div>
     </div>
@@ -45,7 +45,7 @@ export default function SettingsPage() {
   return (
     <div className="fade-in">
       <PageHeader eyebrow="Settings" title="Settings">Changes save automatically.</PageHeader>
-      <nav aria-label="Settings sections" className="mb-6 flex gap-1.5 overflow-x-auto">
+      <nav aria-label="Settings sections" className="mb-6 flex flex-wrap gap-1.5">
         {SECTIONS.map(([id, l]) => <a key={id} href={`#${id}`} className="shrink-0 rounded-full bg-surface-2 px-3 py-1 text-sm text-muted hover:text-fg">{l}</a>)}
       </nav>
       <div className="space-y-6">
@@ -136,7 +136,7 @@ function Companion() {
           <span><span className="block font-medium">Your birthday letter</span><span className="text-xs text-muted">Read it again</span></span>
         </button>
       )}
-      <div className="mt-4 grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Choose your companion">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Choose your companion">
         {CATS.map((cat) => {
           const sel = s.companion.catId === cat.id;
           return (
@@ -201,7 +201,7 @@ function ProfileSection() {
       <div className="divide-y divide-border">
         <Row label="Name">
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); updateProfile({ name: name.trim().slice(0, 40) }); toast({ title: "Saved" }); }}>
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} aria-label="Name" className="h-9 w-56 rounded-lg border border-border bg-surface-2 px-3 text-sm" />
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} aria-label="Name" className="h-9 w-56 min-w-0 rounded-lg border border-border bg-surface-2 px-3 text-sm" />
             <Button type="submit" disabled={name.trim() === p.name}>Save</Button>
           </form>
         </Row>

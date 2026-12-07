@@ -479,7 +479,7 @@ function Playground() {
                       active ? "border-accent bg-accent-soft" : open ? "border-border bg-surface hover:border-border-strong" : "border-dashed border-border bg-surface-2/60 opacity-80")}>
                     <span className={cx("grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-surface-2", !open && "opacity-40 grayscale")}><ToyIcon id={toy.id} size={38} /></span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5 text-sm font-medium">
+                      <span className="flex flex-wrap items-center gap-x-1.5 text-sm font-medium">
                         {toy.name}
                         {fresh && <span className="rounded-full bg-secondary-soft px-1.5 py-px text-[0.65rem] font-semibold text-secondary-text">New</span>}
                       </span>
