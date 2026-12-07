@@ -20,7 +20,7 @@ export default function ExplorePage() {
             <li key={d.id}>
               <Link href={`/explore/${d.id}`} className="block h-full rounded-xl border border-border bg-surface p-5 transition-colors hover:border-border-strong">
                 <div className="flex items-center justify-between">
-                  <span className="grid h-10 w-10 place-items-center rounded-lg bg-accent-soft font-display text-sm font-semibold text-accent-text">{d.short}</span>
+                  <span className="grid h-10 min-w-10 place-items-center rounded-lg px-2 bg-accent-soft font-display text-sm font-semibold text-accent-text">{d.short}</span>
                   {mine && <Tag className="border-accent/40 text-accent-text">Your field</Tag>}
                 </div>
                 <h2 className="h-sub mt-3">{d.name}</h2>

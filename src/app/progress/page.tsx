@@ -39,10 +39,11 @@ export default function ProgressPage() {
         <div className="flex justify-between text-sm"><span>Level {lv.level}</span><span className="text-muted">{xp - lv.start} / {lv.next - lv.start} XP to level {lv.level + 1}</span></div>
         <ProgressBar value={lv.progress} className="mt-2" label="Level progress" />
         <p className="label mt-5">XP, last 14 days</p>
-        <div className="mt-2 flex h-24 items-end gap-1" role="img" aria-label={`XP per day: ${perDay.join(", ")}`}>
+        <div className="relative mt-2 flex h-24 gap-1" role="img" aria-label={`XP per day: ${perDay.join(", ")}`}>
+          {perDay.every((v) => v === 0) && <p className="absolute inset-x-0 top-6 text-center text-sm text-muted">No XP in the last two weeks yet. Finish a lesson or an exercise and it shows up here.</p>}
           {perDay.map((v, i) => (
             <div key={i} className="flex flex-1 flex-col items-center justify-end gap-1" title={`${days[i]}: ${v} XP`}>
-              <div className={cx("w-full rounded-t-sm", v ? "bg-accent" : "bg-surface-3")} style={{ height: `${v ? Math.max(6, (v / maxDay) * 100) : 3}%` }} />
+              <div className="flex w-full flex-1 items-end"><div className={cx("w-full rounded-t-sm", v ? "bg-accent" : "bg-surface-3")} style={{ height: v ? `${Math.max(6, (v / maxDay) * 100)}%` : "3px" }} /></div>
               <span className="text-[0.55rem] text-subtle">{days[i].slice(8)}</span>
             </div>
           ))}

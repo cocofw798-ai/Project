@@ -31,7 +31,7 @@ export default function SavedPage() {
                 </li>
               ))}
             </ul>
-          ) : <EmptyState title="Nothing saved yet">Use the Save button on lessons, subjects and projects.</EmptyState>}
+          ) : <div className="mt-3"><EmptyState title="Nothing saved yet">Use the Save button on lessons, subjects and projects.</EmptyState></div>}
         </Card>
         <Card>
           <h2 className="h-sub">Notes</h2>
@@ -45,7 +45,7 @@ export default function SavedPage() {
                 </li>
               ); })}
             </ul>
-          ) : <EmptyState title="No notes yet">Lessons and subjects have a notes box in their sidebar.</EmptyState>}
+          ) : <div className="mt-3"><EmptyState title="No notes yet">Lessons and subjects have a notes box in their sidebar.</EmptyState></div>}
         </Card>
       </div>
     </div>

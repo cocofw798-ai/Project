@@ -98,7 +98,7 @@ function Appearance() {
             <input value={accent} onChange={(e) => setAccent(e.target.value)} aria-label="Accent hex value" className="h-9 w-28 rounded-lg border border-border bg-surface-2 px-2 font-mono text-sm" />
             <Button disabled={!isHexColor(accent)} onClick={() => updatePrefs({ customAccent: accent })}>Apply</Button>
             {p.customAccent && <Button variant="ghost" onClick={() => { updatePrefs({ customAccent: null }); setAccent(getTheme(p.theme).dark.accent); }}>Use theme accent</Button>}
-            {isHexColor(accent) && <span className={cx("text-xs", cr >= 3 ? "text-subtle" : "text-warning")}>Contrast vs background {cr.toFixed(1)}:1{cr < 3 && " — may be hard to see"}</span>}
+            {isHexColor(accent) && (p.customAccent || accent !== getTheme(p.theme).dark.accent) && <span className={cx("text-xs", cr >= 3 ? "text-subtle" : "text-warning")}>Contrast vs background {cr.toFixed(1)}:1{cr < 3 && " — may be hard to see"}</span>}
           </div>
         </Row>
         <Row label="Text size">

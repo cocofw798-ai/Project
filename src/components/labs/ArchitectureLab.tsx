@@ -49,7 +49,7 @@ function CpuSimulator() {
         <span className="text-xs text-muted">{ex.about}</span>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div>
           <label htmlFor="cpu-src" className="mb-1 block text-sm font-medium">Program</label>
           <div className="flex overflow-hidden rounded-lg border border-border bg-surface-2 font-mono text-[13px] leading-6">
@@ -60,7 +60,7 @@ function CpuSimulator() {
             </div>
             <textarea id="cpu-src" value={source} spellCheck={false} wrap="off" rows={Math.max(8, source.split("\n").length)}
               onChange={(e) => { setSource(e.target.value); reset(); }}
-              className="w-full resize-y bg-transparent px-2 outline-none" />
+              className="w-full min-w-0 resize-y bg-transparent px-2 outline-none" />
           </div>
           {errors.length > 0 ? (
             <ul role="alert" className="mt-2 space-y-1 text-xs text-warning">{errors.map((e, i) => <li key={i}>Line {e.line}: {e.message}</li>)}</ul>

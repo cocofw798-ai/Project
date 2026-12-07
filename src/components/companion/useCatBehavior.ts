@@ -217,6 +217,7 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
   useEffect(() => {
     alive.current = true;
     const ts = timers.current;
+    const run = runId; // a counter that cancels running sequences, not a DOM ref
     if (animate) {
       if (focus) runSeq(persona.focus);
       else if (wasFocus.current) runSeq(async (a) => { a.set({ eyes: "half" }); await a.wait(500); await a.goTo(cat.homePose); a.set({ eyes: cat.restingEyes }); });
@@ -225,7 +226,7 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
     wasFocus.current = focus;
     return () => {
       alive.current = false;
-      runId.current++;
+      run.current++;
       if (idleTimer.current) clearTimeout(idleTimer.current);
       ts.forEach(clearTimeout);
       ts.clear();

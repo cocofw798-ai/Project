@@ -345,6 +345,12 @@ await step("mobile layout: bottom navigation and lesson", async () => {
   const overflow = await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   assert(!overflow, "page overflows horizontally on mobile");
   await mp.screenshot({ path: `${SHOTS}/10-mobile-lesson.png` });
+  for (const route of ["/path", "/curriculum", "/explore", "/coding", "/labs/architecture", "/labs/operating-systems", "/labs/networking", "/progress", "/projects", "/settings"]) {
+    await mp.goto(BASE + route);
+    await mp.waitForTimeout(400);
+    const width = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert(width <= 1, `${route} overflows horizontally on mobile by ${width}px`);
+  }
   await m.close();
 });
 
