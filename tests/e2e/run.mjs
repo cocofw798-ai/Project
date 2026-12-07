@@ -427,7 +427,17 @@ if (process.env.LETTER_KEY) await step("birthday: with her link, the cat brings 
   assert(await page.getByRole("dialog").locator("p").count() >= 4, "the whole letter is shown");
   await page.screenshot({ path: `${SHOTS}/14-birthday-letter.png` });
   assert(await page.locator(".birthday-happy.is-bouncing").count() === 1, "the cat jumps for joy");
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  // Then the cake: tap every flame out and the cat cheers.
+  await page.getByRole("button", { name: /Make a wish/ }).click();
+  await page.getByRole("heading", { name: /Make a wish/ }).waitFor();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${SHOTS}/14b-birthday-cake.png` });
+  for (let i = 0; i < 5; i++) await page.getByRole("button", { name: /Blow out candle/ }).first().click();
+  await page.getByRole("heading", { name: "Wish made." }).waitFor();
+  assert(await page.locator(".birthday-happy.is-bouncing").count() === 1, "the cat cheers once the candles are out");
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${SHOTS}/14c-birthday-wish-made.png` });
+  await page.getByRole("button", { name: "Close", exact: true }).first().click();
   const opened = await page.evaluate(() => JSON.parse(localStorage.getItem("pawprint.state")).birthday.openedAt);
   assert(opened === null, "a preview must not mark the letter as read");
   await page.goto(BASE + "/?birthday=off");
