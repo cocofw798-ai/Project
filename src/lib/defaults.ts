@@ -10,7 +10,7 @@ export function defaultState(): AppState {
     },
     prefs: {
       lookVersion: 2, theme: "inkwell", mode: "light", customAccent: null, textScale: 1, reducedMotion: "system", interfaceLanguage: "en",
-      sound: { master: true, meow: true, purr: true, effects: true, volume: 0.45 },
+      sound: { master: true, meow: true, purr: true, effects: true, voice: true, volume: 0.45 },
       companion: { visible: true, animate: true, wander: true, talk: true },
       streaks: { show: true, relaxed: true },
       focusMode: false,

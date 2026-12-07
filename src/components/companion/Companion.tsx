@@ -52,7 +52,7 @@ function Stage() {
   }, [s.prefs.companion.visible]);
 
   const focus = s.timer.phase === "focus";
-  const voice = useCatVoice(cat.id, s.prefs.companion.talk);
+  const voice = useCatVoice(cat.id, s.prefs.companion.talk, undefined, s.prefs);
   const b = useCatBehavior({
     cat, animate, wander: s.prefs.companion.wander, stageWidth: width - CAT_W, prefs: s.prefs, focus,
     onTouch: (zone, wasAsleep) => voice.say(touchMoment(zone, wasAsleep)),
@@ -130,7 +130,7 @@ function Mini({ size, talk, opening }: { size: number; talk: boolean; opening?: 
   const name = catName(cat.id, s.companion.names);
   const animate = useAnimationAllowed();
   const focus = s.prefs.focusMode || s.timer.phase === "focus";
-  const voice = useCatVoice(cat.id, talk && s.prefs.companion.talk);
+  const voice = useCatVoice(cat.id, talk && s.prefs.companion.talk, undefined, s.prefs);
   const b = useCatBehavior({
     cat, animate, wander: false, stageWidth: 0, prefs: s.prefs, focus,
     onTouch: (zone, wasAsleep) => voice.say(touchMoment(zone, wasAsleep)),

@@ -48,3 +48,25 @@ describe("cat voices", () => {
     expect(["head", "body", "tail", "stroke"].map((z) => touchMoment(z as "head", false))).toEqual(["pet", "poke", "tail", "stroke"]);
   });
 });
+
+describe("spoken voices", () => {
+  it("has a recording for every line, and no recording without a line", async () => {
+    const { existsSync, readdirSync } = await import("node:fs");
+    const { lineId } = await import("@/lib/cat-speech");
+    const { VOICE_CLIPS } = await import("@/components/companion/voice-clips");
+    for (const cat of ["black", "orange", "white"] as const) {
+      const ids = Object.values(VOICE[cat]).flat().map(lineId);
+      expect(new Set(ids).size).toBe(ids.length); // no two lines share a file
+      expect([...VOICE_CLIPS[cat]].sort()).toEqual([...ids].sort());
+      for (const id of ids) expect(existsSync(`public/voices/${cat}/${id}.mp3`)).toBe(true);
+      expect(readdirSync(`public/voices/${cat}`).length).toBe(ids.length);
+    }
+  });
+
+  it("keeps line ids stable", async () => {
+    const { lineId } = await import("@/lib/cat-speech");
+    expect(lineId("Correct.")).toBe(lineId("Correct."));
+    expect(lineId("Correct.")).not.toBe(lineId("Correct!"));
+    expect(lineId("Correct.")).toMatch(/^[0-9a-z]+$/);
+  });
+});

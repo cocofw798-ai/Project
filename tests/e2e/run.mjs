@@ -360,6 +360,33 @@ await step("theme, light mode and companion switching persist", async () => {
   await page.screenshot({ path: `${SHOTS}/08-dashboard-light.png` });
 });
 
+await step("each cat speaks its lines in its own recorded voice, and the voice can be switched off", async () => {
+  await page.goto(BASE + "/settings");
+  const clips = [];
+  const onReq = (r) => { if (r.url().includes("/voices/")) clips.push(r.url()); };
+  page.on("request", onReq);
+  try {
+    // Picking a cat plays its sample line (Quill is the third cat).
+    const picker = page.getByRole("radiogroup", { name: "Choose your companion" }).getByRole("radio");
+    const heard = page.waitForResponse((r) => r.url().includes("/voices/white/"), { timeout: 5000 });
+    await picker.nth(2).click();
+    const res = await heard;
+    assert([200, 206].includes(res.status()) && /audio\/mpeg/.test(res.headers()["content-type"] ?? ""), `clip answered ${res.status()} ${res.headers()["content-type"]}`);
+    // With spoken voices off, picking a cat stays silent.
+    const sw = page.getByRole("switch", { name: "Cats speak out loud" });
+    await sw.click();
+    const before = clips.length;
+    await picker.nth(1).click();
+    await page.waitForTimeout(800);
+    assert(clips.length === before, `a clip was fetched with voices off: ${clips.slice(before).join(", ")}`);
+    await sw.click();
+    await picker.nth(1).click(); // back to Marmalade, as the steps after this expect
+    await page.waitForTimeout(300);
+  } finally {
+    page.off("request", onReq);
+  }
+});
+
 await step("search finds lessons", async () => {
   await page.goto(BASE + "/search?q=binary%20search");
   await page.getByRole("link", { name: /Binary search/ }).first().waitFor();

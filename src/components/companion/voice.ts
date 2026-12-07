@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CompanionEvent } from "@/lib/events";
-import type { CatId } from "@/lib/state-types";
+import type { CatId, Prefs } from "@/lib/state-types";
+import { speak } from "@/lib/cat-speech";
 
 /**
  * What each cat says, in its own voice. Ink is dry and exact, Marmalade is warm
@@ -102,9 +103,11 @@ export function momentFor(e: CompanionEvent, run: { correct: number; wrong: numb
   }
 }
 
-/** A cat's current line: shown for a few seconds, then cleared. */
-export function useCatVoice(cat: CatId, enabled: boolean, ms = 4200) {
+/** A cat's current line: shown for a few seconds, then cleared, and spoken aloud when `prefs` is given. */
+export function useCatVoice(cat: CatId, enabled: boolean, ms = 4200, prefs?: Prefs) {
   const [line, setLine] = useState<string | null>(null);
+  const prefsRef = useRef(prefs);
+  useEffect(() => { prefsRef.current = prefs; }, [prefs]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const last = useRef<string | null>(null);
   const run = useRef({ correct: 0, wrong: 0 });
@@ -114,6 +117,7 @@ export function useCatVoice(cat: CatId, enabled: boolean, ms = 4200) {
     const text = pickLine(cat, m, last.current);
     last.current = text;
     setLine(text);
+    if (prefsRef.current) speak(cat, text, prefsRef.current);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setLine(null), ms);
   }, [cat, enabled, ms]);

@@ -1,7 +1,8 @@
 /*
  * Pawprint service worker: makes the installed app open and keep working offline.
  *
- * - Build assets (/_next/static, hashed) and the Python runtime are cached on first use.
+ * - Build assets (/_next/static, hashed), the Python runtime and the cats' voice clips are
+ *   cached on first use.
  * - Pages are fetched from the network first; the last copy of each page you opened
  *   is kept, so it still loads offline. Pages never opened show /offline.html.
  * - Nothing under /api is cached. Progress lives in the browser's own storage, not here.
@@ -65,7 +66,7 @@ self.addEventListener("fetch", (event) => {
 
   if (url.pathname.endsWith(".apk") || url.pathname.startsWith("/.well-known/")) return; // downloads are never cached
   if (request.mode === "navigate") return event.respondWith(page(request));
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/pyodide/")) return event.respondWith(cacheFirst(request));
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/pyodide/") || url.pathname.startsWith("/voices/")) return event.respondWith(cacheFirst(request));
   if (url.pathname.startsWith("/workers/") || url.pathname.startsWith("/icons/") || url.pathname === "/manifest.webmanifest" || url.pathname === "/favicon.ico") {
     return event.respondWith(staleWhileRevalidate(request));
   }

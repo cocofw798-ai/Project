@@ -4,6 +4,7 @@ import { EXERCISE_INDEX } from "@/content";
 import { recordHint } from "@/lib/actions";
 import { companionBus } from "@/lib/events";
 import { playSound, unlockAudio } from "@/lib/sound";
+import { speak } from "@/lib/cat-speech";
 import type { CatId } from "@/lib/state-types";
 import { getState, useAppState } from "@/lib/store";
 import { CatSvg, DEFAULT_VIEW, type CatView } from "./CatSvg";
@@ -372,7 +373,7 @@ export function RoamingCat({ catId, displayName, exerciseId = null, checkpoint =
   useEffect(() => companionBus.on((ev) => {
     if (ev !== "correct" && ev !== "wrong") return;
     const moment = momentFor(ev, runs.current);
-    if (moment && prefs.current.companion.talk) say_(pickLine(id, moment), 2800);
+    if (moment && prefs.current.companion.talk) { const line = pickLine(id, moment); say_(line, 2800); speak(id, line, prefs.current); }
     if (ev === "correct") {
       ex.current.id = null; // solved: no more hints
       unsnuggle();

@@ -9,6 +9,7 @@ import { INTERFACE_LANGUAGES } from "@/i18n";
 import { renameCat, selectCat, updateCompanionPrefs, updatePrefs, updateProfile, updateSound } from "@/lib/actions";
 import { migrate } from "@/lib/defaults";
 import { playSound, unlockAudio, type SoundKind } from "@/lib/sound";
+import { speak } from "@/lib/cat-speech";
 import type { CatId, Pace, PathType, Profile } from "@/lib/state-types";
 import { clearAllData, getState, replaceState, useAppState } from "@/lib/store";
 import { THEMES, contrastRatio, getTheme, isHexColor } from "@/lib/theme";
@@ -156,7 +157,7 @@ function Companion() {
           const sel = s.companion.catId === cat.id;
           return (
             <div key={cat.id} className={cx("rounded-xl border p-3", sel ? "border-accent bg-accent-softer" : "border-border")}>
-              <button role="radio" aria-checked={sel} onClick={() => selectCat(cat.id)} className="block w-full text-left">
+              <button role="radio" aria-checked={sel} onClick={() => { selectCat(cat.id); speak(cat.id, VOICE_SAMPLE[cat.id], s.prefs); }} className="block w-full text-left">
                 <span className="flex justify-center"><CatPreview catId={cat.id} size={120} /></span>
                 <span className="mt-1 block font-medium">{catName(cat.id, s.companion.names)}</span>
                 <span className="block text-xs text-muted">{cat.label} · {cat.traits.join(", ")}</span>
@@ -187,10 +188,11 @@ function Sound() {
   return (
     <Card>
       <h2 id="sound" className="h-section scroll-mt-20">Sound</h2>
-      <p className="mt-1 text-sm text-muted">Soft sounds made in your browser: your cat’s voice, and a gentle note when you answer. Nothing plays until you first tap or type, and everything is muted in focus mode.</p>
+      <p className="mt-1 text-sm text-muted">Your cat’s meows and spoken lines, and a gentle note when you answer. Nothing plays until you first tap or type, and everything is muted in focus mode.</p>
       <div className="mt-2 divide-y divide-border">
         <Toggle id="snd-master" label="Sounds" checked={snd.master} onChange={(v) => { unlockAudio(); updateSound({ master: v, chosen: true }); }} />
         <Toggle id="snd-meow" label="Meows, trills and chirps" description="When you greet, wake or play with your companion." checked={snd.meow} onChange={(v) => updateSound({ meow: v })} />
+        <Toggle id="snd-voice" label="Cats speak out loud" description="Your cat says its speech-bubble lines in its own voice." checked={snd.voice !== false} onChange={(v) => updateSound({ voice: v })} />
         <Toggle id="snd-purr" label="Purring and snoring" checked={snd.purr} onChange={(v) => updateSound({ purr: v })} />
         <Toggle id="snd-fx" label="Answer sounds" description="A soft note for right and wrong answers, and a short tune when you finish something." checked={snd.effects} onChange={(v) => updateSound({ effects: v })} />
         <Row label="Volume">
@@ -199,6 +201,7 @@ function Sound() {
             {([["meow", "Meow"], ["trill", "Trill"], ["purr", "Purr"], ["correct", "Right answer"], ["wrong", "Wrong answer"]] as const).map(([k, label]) => (
               <Button key={k} variant="ghost" className="h-8 text-xs" onClick={() => test(k)}>{label}</Button>
             ))}
+            <Button variant="ghost" className="h-8 text-xs" onClick={() => speak(s.companion.catId, VOICE_SAMPLE[s.companion.catId], { ...s.prefs, focusMode: false, sound: { ...snd, master: true, voice: true } })}>Voice</Button>
           </div>
         </Row>
       </div>
