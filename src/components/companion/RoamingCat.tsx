@@ -8,6 +8,7 @@ import type { CatId } from "@/lib/state-types";
 import { getState, useAppState } from "@/lib/store";
 import { CatSvg, DEFAULT_VIEW, type CatView } from "./CatSvg";
 import { CAT_BY_ID, catName } from "./cats";
+import { momentFor, pickLine } from "./voice";
 import { useAnimationAllowed } from "./Companion";
 
 /**
@@ -366,36 +367,75 @@ export function RoamingCat({ catId, displayName, exerciseId = null, checkpoint =
     return () => clearInterval(iv);
   }, [exerciseId, checkpoint, help, unsnuggle, wander]);
 
-  // React to answers.
+  // React to answers, each cat in its own way, with a line in its own voice.
+  const runs = useRef({ correct: 0, wrong: 0 });
   useEffect(() => companionBus.on((ev) => {
+    if (ev !== "correct" && ev !== "wrong") return;
+    const moment = momentFor(ev, runs.current);
+    if (moment && prefs.current.companion.talk) say_(pickLine(id, moment), 2800);
     if (ev === "correct") {
       ex.current.id = null; // solved: no more hints
       unsnuggle();
       run(async (step) => {
-        patch({ hop: true, tail: "up", ears: "forward", pupils: "round" });
-        playSound("trill", prefs.current, { pitch: cat.voice });
-        await step.wait(700);
-        patch({ hop: false, eyes: "half" });
-        await step.wait(450);
-        patch({ eyes: "open", pupils: "slit" });
-        await step.wait(500);
+        if (id === "black") {
+          // Ink doesn't bounce. A slow blink and a small nod say everything.
+          patch({ tail: "up", ears: "forward", pupils: "slit", look: 0, lookY: 0 });
+          playSound("trill", prefs.current, { pitch: cat.voice });
+          await step.wait(300);
+          patch({ eyes: "half" }); await step.wait(400);
+          patch({ eyes: "closed", nod: Date.now() }); await step.wait(800);
+          patch({ eyes: "open" }); await step.wait(600);
+        } else if (id === "orange") {
+          // Marmalade purrs and leans into it; a long run of right answers earns an actual hop.
+          patch({ purr: true, eyes: "half", tilt: 6, tail: "up", ears: "neutral" });
+          playSound("purr", prefs.current, { pitch: cat.voice });
+          if (moment === "streak") { patch({ hop: true }); await step.wait(600); patch({ hop: false }); }
+          await step.wait(1400);
+          patch({ purr: false, tilt: 0, eyes: cat.restingEyes });
+        } else {
+          // Quill can't keep still: two quick hops, eyes wide.
+          patch({ ears: "forward", pupils: "round", tail: "up" });
+          playSound("trill", prefs.current, { pitch: cat.voice });
+          for (let i = 0; i < 2; i++) {
+            patch({ hop: true }); await step.wait(380);
+            patch({ hop: false }); await step.wait(140);
+          }
+          patch({ pupils: "slit" });
+          await step.wait(500);
+        }
         patch({ tail: "idle" });
       });
-    } else if (ev === "wrong") {
+    } else {
       ex.current.wrong++;
       ex.current.shownAt = Date.now();
       run(async (step) => {
-        // An ear flicks back and the cat looks away, then washes as if nothing happened.
-        patch({ ears: "back", look: 1, turn: 1, tail: "flick" });
-        await step.wait(800);
-        patch({ look: 0, turn: null, groom: true, ears: "neutral" });
-        await step.wait(1300);
-        patch({ groom: false, tail: "idle" });
-        await step.wait(800);
+        if (id === "orange") {
+          // Marmalade's ears droop and it yawns, unbothered.
+          patch({ ears: "droop", eyes: "half", tail: "idle" });
+          await step.wait(600);
+          patch({ mouth: "yawn", eyes: "closed" }); await step.wait(1200);
+          patch({ mouth: "normal", eyes: cat.restingEyes, ears: cat.restingEars });
+          await step.wait(900);
+        } else if (id === "white") {
+          // Quill tilts its head at the puzzle, ears up: interesting, not upsetting.
+          patch({ tilt: -10, ears: "forward", pupils: "round", tail: "flick" });
+          await step.wait(1200);
+          patch({ tilt: 8 }); await step.wait(700);
+          patch({ tilt: 0, pupils: "slit", tail: "idle" });
+          await step.wait(600);
+        } else {
+          // Ink: an ear flicks back, it looks away, then washes as if nothing happened.
+          patch({ ears: "back", look: 1, turn: 1, tail: "flick" });
+          await step.wait(800);
+          patch({ look: 0, turn: null, groom: true, ears: "neutral" });
+          await step.wait(1300);
+          patch({ groom: false, tail: "idle" });
+          await step.wait(800);
+        }
         wander();
       });
     }
-  }), [cat.voice, patch, run, unsnuggle, wander]);
+  }), [cat.voice, cat.restingEars, cat.restingEyes, id, patch, run, say_, unsnuggle, wander]);
 
   // The cat repeats its new name back to you.
   // Debounced, so typing a name doesn't make the cat chatter on every key.

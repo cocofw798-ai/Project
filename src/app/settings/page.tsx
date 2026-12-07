@@ -14,6 +14,7 @@ import { THEMES, contrastRatio, getTheme, isHexColor } from "@/lib/theme";
 import { CatPreview } from "@/components/companion/Companion";
 import { useBirthday } from "@/components/birthday/useBirthday";
 import { CAT_BY_ID, CATS, catName } from "@/components/companion/cats";
+import { VOICE_SAMPLE } from "@/components/companion/voice";
 import { Button, Card, PageHeader, Toggle, cx } from "@/components/ui";
 import { InstallApp } from "@/components/shell/InstallApp";
 import { birthdayBus, toast } from "@/lib/events";
@@ -157,6 +158,7 @@ function Companion() {
                 <span className="flex justify-center"><CatPreview catId={cat.id} size={120} /></span>
                 <span className="mt-1 block font-medium">{catName(cat.id, s.companion.names)}</span>
                 <span className="block text-xs text-muted">{cat.label} · {cat.traits.join(", ")}</span>
+                <span className="mt-1 block text-xs italic">&ldquo;{VOICE_SAMPLE[cat.id]}&rdquo;</span>
               </button>
               <form className="mt-2 flex gap-1.5" onSubmit={(e) => { e.preventDefault(); renameCat(cat.id, names[cat.id] || cat.defaultName); toast({ title: "Renamed", body: names[cat.id] || cat.defaultName }); }}>
                 <input value={names[cat.id]} maxLength={30} onChange={(e) => setNames({ ...names, [cat.id]: e.target.value })} aria-label={`Name for ${cat.label}`} className="h-8 min-w-0 flex-1 rounded-md border border-border bg-surface px-2 text-sm" />
@@ -170,6 +172,7 @@ function Companion() {
         <Toggle id="cat-visible" label="Show companion" description="Hiding it changes nothing about your progress." checked={c.visible} onChange={(v) => updateCompanionPrefs({ visible: v })} />
         <Toggle id="cat-animate" label="Animate companion" description="When off, the cat stays still in a calm pose." checked={c.animate} onChange={(v) => updateCompanionPrefs({ animate: v })} />
         <Toggle id="cat-wander" label="Let it wander" description="Walk around its space on the dashboard. It never covers buttons or text." checked={c.wander} onChange={(v) => updateCompanionPrefs({ wander: v })} />
+        <Toggle id="cat-talk" label="Speech bubbles" description="Short lines in its own voice when you answer, finish a lesson or tap it." checked={c.talk} onChange={(v) => updateCompanionPrefs({ talk: v })} />
       </div>
     </Card>
   );

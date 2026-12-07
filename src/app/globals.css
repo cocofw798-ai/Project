@@ -305,8 +305,14 @@ body {
 
 /* The roaming cat and what it touches. */
 .roam-cat { background: none; border: 0; padding: 0; touch-action: manipulation; will-change: transform; }
-.roam-bubble { position: absolute; bottom: calc(100% + 4px); left: 50%; translate: -50% 0; white-space: nowrap; max-width: 70vw; overflow: hidden; text-overflow: ellipsis;
+.roam-bubble { position: absolute; bottom: calc(100% + 4px); left: 50%; translate: -50% 0; width: max-content; max-width: min(70vw, 240px); text-align: center; line-height: 1.3;
   background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 12px; padding: 5px 10px; font-size: 13px; box-shadow: var(--shadow-card); }
+/* The dashboard cat's speech bubble, with a small tail pointing back at the cat. */
+.cat-say { max-width: min(58%, 240px); background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 12px;
+  padding: 5px 10px; font-size: 13px; line-height: 1.3; box-shadow: var(--shadow-card); pointer-events: none; z-index: 1; }
+.cat-say::after { content: ""; position: absolute; bottom: 9px; width: 9px; height: 9px; background: var(--surface); border: 1px solid var(--border-strong); rotate: 45deg; }
+.cat-say.is-left::after { left: -5.5px; border-width: 0 0 1px 1px; }
+.cat-say.is-right::after { right: -5.5px; border-width: 1px 1px 0 0; }
 .cat-snuggle { border-color: var(--accent) !important; animation: cat-snuggle 900ms ease-in-out 3; box-shadow: 0 0 0 4px var(--accent-soft); }
 @keyframes cat-snuggle { 0%, 100% { transform: none; } 30% { transform: translateX(3px) rotate(.4deg); } 60% { transform: translateX(-2px); } }
 @media (prefers-reduced-motion: reduce) { .cat-snuggle { animation: none; } }

@@ -38,7 +38,7 @@ export type Prefs = {
   reducedMotion: "system" | "on" | "off";
   interfaceLanguage: "en";
   sound: { master: boolean; meow: boolean; purr: boolean; effects: boolean; volume: number; /** True once the learner has switched sound on or off themselves. */ chosen?: boolean };
-  companion: { visible: boolean; animate: boolean; wander: boolean };
+  companion: { visible: boolean; animate: boolean; wander: boolean; /** Short lines in a speech bubble. */ talk: boolean };
   streaks: { show: boolean; relaxed: boolean };
   focusMode: boolean;
 };

@@ -60,7 +60,7 @@ export type BehaviorState = {
 /** While a toy is out, the cat keeps coming back to it instead of its usual idle life. */
 export type PlayDriver = { script(): ((a: Actor) => Promise<void>) | null };
 
-export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: boolean; stageWidth: number; prefs: Prefs; react?: boolean; initial?: Pose; focus?: boolean; play?: PlayDriver; /** Narrowest stage (px of travel) the cat will walk on. */ walkMin?: number }): BehaviorState {
+export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: boolean; stageWidth: number; prefs: Prefs; react?: boolean; initial?: Pose; focus?: boolean; play?: PlayDriver; /** Narrowest stage (px of travel) the cat will walk on. */ walkMin?: number; /** Told about each tap or stroke, and whether the cat was asleep. */ onTouch?: (zone: TouchZone | "stroke", wasAsleep: boolean) => void }): BehaviorState {
   const { cat, animate, wander, stageWidth, prefs, react = true, focus = false, walkMin = 260 } = opts;
   const initial = opts.initial ?? (focus ? cat.focusPose : cat.homePose);
   const persona = PERSONALITIES[cat.id];
@@ -75,6 +75,10 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
   const partyRef = useRef(party);
   useEffect(() => { partyRef.current = party; }, [party]);
   const playRef = useRef<PlayDriver | undefined>(opts.play);
+  const onTouchRef = useRef(opts.onTouch);
+  useEffect(() => { onTouchRef.current = opts.onTouch; });
+  /** Asleep right now (curled or sprawled with eyes shut). */
+  const asleep = () => viewRef.current.eyes === "closed" && (viewRef.current.pose === "curl" || viewRef.current.pose === "sprawl");
   const playOpt = opts.play;
   useEffect(() => { playRef.current = playOpt; }, [playOpt]);
 
@@ -340,6 +344,7 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
     unlockAudio();
     const now = Date.now();
     pokes.current = [...pokes.current.filter((t) => now - t < 8000), now];
+    onTouchRef.current?.(zone, animate && asleep());
     if (!animate) { playSound(zone === "head" ? "purr" : "meow", prefsRef.current, { pitch: cat.voice }); return; }
     runSeq(async (a) => {
       const script = zone === "head" ? persona.pet(a) : zone === "tail" ? persona.tail(a) : persona.poke(a);
@@ -368,6 +373,7 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
         down.current = null;
         holding.current = true;
         setStroking(true);
+        onTouchRef.current?.("stroke", false);
         unlockAudio();
         if (!animate) { playSound("purr", prefsRef.current, { pitch: cat.voice }); return; }
         runSeq(persona.stroke);

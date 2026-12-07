@@ -140,7 +140,7 @@ export function LessonView({ id }: { id: string }) {
             <p className="label mt-4">Concepts</p>
             <div className="mt-2 flex flex-wrap gap-1.5">{lesson.concepts.map((c) => <Tag key={c}>{c}</Tag>)}</div>
           </Card>
-          <div className="hidden justify-center xl:flex"><CompanionMini size={130} /></div>
+          <div className="hidden justify-center xl:flex"><CompanionMini size={130} talk /></div>
           <Card className="p-4"><Notes noteKey={`lesson:${id}`} /></Card>
         </aside>
       )}

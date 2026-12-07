@@ -83,7 +83,7 @@ function Session({ id }: { id: string }) {
       : "Review done. These skills will stay fresh for longer now.";
     return (
       <div className="fade-in mx-auto grid min-h-[100dvh] max-w-xl place-content-center px-4 py-10 text-center">
-        <div className="flex justify-center"><CompanionMini size={150} /></div>
+        <div className="flex justify-center"><CompanionMini size={150} talk opening={solvedCount === queue.length ? (stop.kind === "checkpoint" && rec?.masteredAt ? "mastery" : "lesson-complete") : "wrongAgain"} /></div>
         <h1 className="h-page mt-2">{solvedCount === queue.length ? "Stop complete!" : "Good effort"}</h1>
         <p className="mt-2 text-muted">{verdict}</p>
         <dl className="mx-auto mt-5 grid max-w-sm grid-cols-2 gap-3">

@@ -8,6 +8,7 @@ import { useAppState } from "@/lib/store";
 import { CatSvg } from "./CatSvg";
 import { CAT_BY_ID, catName } from "./cats";
 import { useCatBehavior } from "./useCatBehavior";
+import { touchMoment, useCatVoice, type Moment } from "./voice";
 
 function subscribeMotion(cb: () => void) {
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -50,8 +51,18 @@ function Stage() {
     return () => ro.disconnect();
   }, [s.prefs.companion.visible]);
 
-  const b = useCatBehavior({ cat, animate, wander: s.prefs.companion.wander, stageWidth: width - CAT_W, prefs: s.prefs, focus: s.timer.phase === "focus" });
+  const focus = s.timer.phase === "focus";
+  const voice = useCatVoice(cat.id, s.prefs.companion.talk);
+  const b = useCatBehavior({
+    cat, animate, wander: s.prefs.companion.wander, stageWidth: width - CAT_W, prefs: s.prefs, focus,
+    onTouch: (zone, wasAsleep) => voice.say(touchMoment(zone, wasAsleep)),
+  });
   const { waiting } = useBirthday();
+  const { hear } = voice;
+  useEffect(() => companionBus.on((e) => {
+    if (focus && e !== "focus" && e !== "mastery" && e !== "project-complete") return; // quiet while you focus
+    hear(e);
+  }), [focus, hear]);
 
   // Greet after a break (12h+), once per visit.
   const greeted = useRef(false);
@@ -76,6 +87,9 @@ function Stage() {
   }
 
   const left = Math.max(0, (width - CAT_W) * b.x);
+  // The bubble sits beside the cat's head, on whichever side has more room.
+  const onLeftHalf = left + CAT_W / 2 < width / 2;
+  const bubbleAt = onLeftHalf ? { left: left + CAT_W * 0.78 } : { right: Math.max(4, width - left - CAT_W * 0.22) };
   return (
     <div className="relative">
       <div ref={stageRef} className="cat-stage relative h-[150px] overflow-hidden rounded-xl">
@@ -90,7 +104,9 @@ function Stage() {
         >
           <CatSvg cat={cat} view={b.view} walking={b.walking} size={CAT_W} label={name} extras={waiting ? ENVELOPE : undefined} />
         </button>
+        {voice.line && !waiting && <span key={voice.line} className={`cat-say pop-in absolute top-3 ${onLeftHalf ? "is-left" : "is-right"}`} style={bubbleAt} aria-hidden>{voice.line}</span>}
       </div>
+      <p className="sr-only" aria-live="polite">{voice.line ? `${name}: ${voice.line}` : ""}</p>
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-subtle">
         <span className="min-w-0">
           <span className="font-medium text-muted">{name}</span> · {waiting ? <button type="button" onClick={() => birthdayBus.emit()} className="font-medium text-accent-text hover:underline">has a letter for you. Tap to open it</button> : b.stroking ? "purring…" : b.sleeping ? "asleep — tap to wake, or hold to stroke" : "tap the head, body or tail · hold to stroke"}
@@ -102,22 +118,44 @@ function Stage() {
 }
 
 /** Compact companion for lesson and lab pages: stays put, reacts to progress, keeps quiet company in focus mode. */
-export function CompanionMini({ size = 120 }: { size?: number }) {
+export function CompanionMini({ size = 120, talk = false, opening }: { size?: number; /** Show its lines in a caption underneath. */ talk?: boolean; /** Something to say as soon as it appears. */ opening?: Moment }) {
   const s = useAppState();
   if (!s.prefs.companion.visible) return null;
-  return <Mini key={s.companion.catId} size={size} />;
+  return <Mini key={s.companion.catId} size={size} talk={talk} opening={opening} />;
 }
 
-function Mini({ size }: { size: number }) {
+function Mini({ size, talk, opening }: { size: number; talk: boolean; opening?: Moment }) {
   const s = useAppState();
   const cat = CAT_BY_ID[s.companion.catId];
   const name = catName(cat.id, s.companion.names);
   const animate = useAnimationAllowed();
-  const b = useCatBehavior({ cat, animate, wander: false, stageWidth: 0, prefs: s.prefs, focus: s.prefs.focusMode || s.timer.phase === "focus" });
-  return (
+  const focus = s.prefs.focusMode || s.timer.phase === "focus";
+  const voice = useCatVoice(cat.id, talk && s.prefs.companion.talk);
+  const b = useCatBehavior({
+    cat, animate, wander: false, stageWidth: 0, prefs: s.prefs, focus,
+    onTouch: (zone, wasAsleep) => voice.say(touchMoment(zone, wasAsleep)),
+  });
+  const { hear } = voice;
+  useEffect(() => companionBus.on((e) => { if (!focus || e === "mastery" || e === "project-complete") hear(e); }), [focus, hear]);
+  const { say } = voice;
+  useEffect(() => {
+    if (!opening) return;
+    const t = setTimeout(() => say(opening), 600);
+    return () => clearTimeout(t);
+  }, [opening, say]);
+  const button = (
     <button type="button" {...b.touch} className={`cat-touch block rounded-lg${b.stroking ? " is-stroking" : ""}`} aria-label={`${name}, your companion. Tap the head, body or tail, or hold to stroke.`} title="Tap the head, body or tail · hold to stroke">
       <CatSvg cat={cat} view={b.view} size={size} label={name} />
     </button>
+  );
+  if (!talk) return button;
+  return (
+    <div className="flex flex-col items-center" style={{ width: Math.max(size, 150) }}>
+      {button}
+      <p className="cat-caption min-h-[2.6em] text-center text-xs italic text-muted" aria-live="polite">
+        {voice.line && <span key={voice.line} className="pop-in inline-block">{voice.line}</span>}
+      </p>
+    </div>
   );
 }
 

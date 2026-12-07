@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CatPreview } from "@/components/companion/Companion";
 import { RoamingCat } from "@/components/companion/RoamingCat";
 import { CATS } from "@/components/companion/cats";
+import { VOICE_SAMPLE } from "@/components/companion/voice";
 import { LEVELS } from "@/components/path/Trail";
 import { Logo } from "@/components/shell/Logo";
 import { Button, Icon, cx } from "@/components/ui";
@@ -124,6 +125,7 @@ export default function Onboarding() {
                     <CatPreview catId={c.id} size={140} />
                     <p className="mt-2 text-lg font-medium">{c.label}</p>
                     <p className="mt-1 text-sm text-muted">{c.blurb}</p>
+                    <p className="mt-2 text-sm italic text-fg">&ldquo;{VOICE_SAMPLE[c.id]}&rdquo;</p>
                   </Choice>
                 ))}
               </div>
