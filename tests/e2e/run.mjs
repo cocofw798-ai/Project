@@ -200,6 +200,26 @@ await step("labs render and step", async () => {
   await page.getByRole("table", { name: "Circuit truth table" }).waitFor();
 });
 
+await step("systems labs: the CPU runs a program, schedulers compare, TCP retransmits", async () => {
+  await page.goto(BASE + "/labs/architecture");
+  await page.getByRole("button", { name: "Run to end" }).click();
+  await page.getByText("Halted after 6 instructions").waitFor();
+  assert((await page.getByText(/^Output:/).innerText()).includes("12"), "7 + 5 should output 12");
+  await page.getByRole("tab", { name: "Cache" }).click();
+  await page.getByRole("button", { name: "First access" }).click();
+  await page.getByText(/compulsory miss/).waitFor();
+  await page.goto(BASE + "/labs/operating-systems");
+  const avgWait = page.locator("dl > div", { hasText: "Average waiting" }).locator("dd");
+  assert((await avgWait.innerText()) === "17", "FCFS convoy: average wait 17");
+  await page.getByLabel("Scheduling algorithm").selectOption("sjf");
+  await page.waitForFunction(() => [...document.querySelectorAll("dl > div")].some((d) => d.textContent?.startsWith("Average waiting") && d.querySelector("dd")?.textContent === "3"));
+  await page.goto(BASE + "/labs/networking");
+  await page.getByRole("tab", { name: "TCP" }).click();
+  await page.getByRole("button", { name: /DATA seq=1001.*lose/ }).first().click();
+  await page.getByText(/1 retransmission/).waitFor();
+  await page.screenshot({ path: `${SHOTS}/13-tcp-lab.png` });
+});
+
 await step("circuit exercise accepts a correct XOR build", async () => {
   await page.goto(BASE + "/lessons/dl-gates");
   const sec = page.locator("section", { has: page.locator("#ex-dl-g-circuit-xor") });

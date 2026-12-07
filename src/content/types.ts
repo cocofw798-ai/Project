@@ -41,7 +41,7 @@ export type Module = {
   topics?: string[];
 };
 
-export type LabId = "data-structures" | "algorithms" | "logic";
+export type LabId = "data-structures" | "algorithms" | "logic" | "architecture" | "operating-systems" | "networking";
 
 export type Lesson = {
   id: string;

@@ -4,6 +4,9 @@ import { useState } from "react";
 import { AlgorithmsLab } from "@/components/labs/AlgorithmsLab";
 import { DataStructuresLab } from "@/components/labs/DataStructuresLab";
 import { LogicLab } from "@/components/labs/LogicLab";
+import { ArchitectureLab } from "@/components/labs/ArchitectureLab";
+import { NetworkingLab } from "@/components/labs/NetworkingLab";
+import { OsLab } from "@/components/labs/OsLab";
 import { useTutorContext } from "@/components/tutor/context";
 import { cx } from "@/components/ui";
 
@@ -11,6 +14,9 @@ const TABS = {
   "data-structures": ["Stack & queue", "Linked list", "Binary search tree", "Heap", "Hash table"],
   algorithms: ["Sorting", "Compare", "Searching", "Graph traversal"],
   logic: ["Gates", "Truth tables", "Circuit builder", "Flip-flop"],
+  architecture: ["CPU", "Number formats", "Cache"],
+  "operating-systems": ["CPU scheduling", "Page replacement", "Race condition"],
+  networking: ["Subnets", "Encapsulation", "TCP"],
 } as const;
 
 export function LabView({ lab, title }: { lab: keyof typeof TABS; title: string }) {
@@ -31,6 +37,9 @@ export function LabView({ lab, title }: { lab: keyof typeof TABS; title: string 
         {lab === "data-structures" && <DataStructuresLab tab={tab} />}
         {lab === "algorithms" && <AlgorithmsLab tab={tab} />}
         {lab === "logic" && <LogicLab tab={tab} />}
+        {lab === "architecture" && <ArchitectureLab tab={tab} />}
+        {lab === "operating-systems" && <OsLab tab={tab} />}
+        {lab === "networking" && <NetworkingLab tab={tab} />}
       </div>
     </div>
   );

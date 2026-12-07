@@ -9,7 +9,7 @@ import { SaveButton } from "@/components/common/SaveButton";
 import { useTutorContext } from "@/components/tutor/context";
 import { Button, ButtonLink, Card, Icon, ProgressBar, StatusBadge, Tag, cx } from "@/components/ui";
 
-const LAB_NAMES = { "data-structures": "Data structures lab", algorithms: "Algorithms lab", logic: "Digital logic lab" } as const;
+const LAB_NAMES = { "data-structures": "Data structures lab", algorithms: "Algorithms lab", logic: "Digital logic lab", architecture: "Computer architecture lab", "operating-systems": "Operating systems lab", networking: "Networking lab" } as const;
 
 export function SubjectView({ id }: { id: string }) {
   const s = useAppState();

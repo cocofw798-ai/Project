@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LabView } from "./LabView";
 
-const LABS = { "data-structures": "Data structures lab", algorithms: "Algorithms lab", logic: "Digital logic lab" } as const;
+const LABS = { "data-structures": "Data structures lab", algorithms: "Algorithms lab", logic: "Digital logic lab", architecture: "Computer architecture lab", "operating-systems": "Operating systems lab", networking: "Networking lab" } as const;
 
 export function generateStaticParams() { return Object.keys(LABS).map((lab) => ({ lab })); }
 

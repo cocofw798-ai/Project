@@ -98,6 +98,7 @@ export const SUBJECTS: Subject[] = [
   },
   {
     id: "operating-systems", title: "Operating Systems", level: 2, disciplines: ["cs", "ce", "cyber"], prerequisites: ["computer-architecture", "prog-fund"],
+    labs: ["operating-systems"],
     description: "How an OS shares a machine between programs: processes, scheduling, memory, virtual memory, concurrency and file systems.",
     modules: [
       m("Processes and threads", "Process state, context switches and threads.", ["os-processes"]),
@@ -109,6 +110,7 @@ export const SUBJECTS: Subject[] = [
   },
   {
     id: "computer-architecture", title: "Computer Organisation and Architecture", level: 2, disciplines: ["cs", "ce"], prerequisites: ["digital-logic"],
+    labs: ["architecture"],
     prerequisiteNote: "Registers, ALUs and control units are built from the gates and flip-flops studied in Digital Logic.",
     description: "How a processor executes instructions: data representation, instruction sets, the datapath, pipelining and the memory hierarchy.",
     modules: [
@@ -132,6 +134,7 @@ export const SUBJECTS: Subject[] = [
   },
   {
     id: "computer-networks", title: "Computer Networks", level: 2, disciplines: ["cs", "ce", "cyber"], prerequisites: ["prog-fund"],
+    labs: ["networking"],
     description: "How data moves between machines: layered models, addressing, transport protocols, DNS, HTTP and routing.",
     modules: [
       m("Layered network models", "The OSI and TCP/IP models and encapsulation.", ["net-layers"]),
