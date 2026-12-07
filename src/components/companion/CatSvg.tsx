@@ -1,5 +1,5 @@
 import { createContext, useContext, useId, useMemo, useSyncExternalStore, type ReactNode } from "react";
-import { hatDay, readPreviewFlag } from "@/lib/birthday";
+import { hatDay, readPreviewFlag, subscribeClock } from "@/lib/birthday";
 import type { CatDef, CatPalette } from "./cats";
 import { useTrueColour } from "@/components/common/TrueColour";
 
@@ -767,13 +767,9 @@ function EffectLayer({ effect }: { effect: Effect }) {
 const GAIT_S: Record<string, number> = { black: 0.92, orange: 1.3, white: 0.62 };
 const NO_EXTRAS: CatExtras = {};
 
-function subscribeMinute(cb: () => void) {
-  const id = window.setInterval(cb, 60_000);
-  return () => window.clearInterval(id);
-}
 /** Every cat wears a party hat on the birthday. */
 function useHatDay() {
-  return useSyncExternalStore(subscribeMinute, () => hatDay(new Date(), readPreviewFlag()), () => false);
+  return useSyncExternalStore(subscribeClock, () => hatDay(new Date(), readPreviewFlag()), () => false);
 }
 
 export function CatSvg({ cat, view, walking = false, size = 200, label, gait = 1, extras = NO_EXTRAS }: { cat: CatDef; view: CatView; walking?: boolean; size?: number; label?: string; /** Leg speed: above 1 trots or runs. */ gait?: number; extras?: CatExtras }) {
