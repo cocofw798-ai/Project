@@ -28,7 +28,7 @@ export function FieldView({ field }: { field: string }) {
         {d.levels.map((lv) => (
           <section key={lv.level}>
             <h2 className="h-sub mb-3">{lv.title}</h2>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {lv.subjectIds.map((id) => SUBJECT_BY_ID[id]).filter(Boolean).map((sub) => {
                 const st = subjectStats(s, sub);
                 return (

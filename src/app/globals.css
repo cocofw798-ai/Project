@@ -65,7 +65,10 @@
   --font-mono: "Recursive Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-html { background: var(--bg); }
+/* The page never scrolls sideways. On phones with large system text, something a little too wide
+   is clipped at the edge instead of making the browser zoom the whole app out. (clip, not hidden,
+   so sticky headers still stick.) */
+html { background: var(--bg); overflow-x: clip; }
 body {
   background: var(--bg);
   color: var(--text);

@@ -7,7 +7,7 @@ import {
 } from "@/lib/os";
 import { Button, cx } from "@/components/ui";
 
-const field = "h-8 rounded-lg border border-border bg-surface-2 px-2 text-sm";
+const field = "h-8 min-w-0 max-w-full rounded-lg border border-border bg-surface-2 px-2 text-sm";
 const COLORS = ["#c4502f", "#2a7f74", "#6d4fd6", "#b7791f", "#2563eb", "#be185d", "#4d7c0f", "#475569"];
 
 export function OsLab({ tab }: { tab: number }) {
@@ -87,7 +87,7 @@ function Scheduling() {
       </div>
       <Button className="h-8 text-xs" disabled={procs.length >= 8} onClick={() => { setPresetId("custom"); setProcs((ps) => [...ps, { id: `P${ps.length + 1}`, arrival: 0, burst: 3, priority: 1 }]); }}>+ Add process</Button>
 
-      <dl className="grid gap-2 sm:grid-cols-4">
+      <dl className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-4">
         {[["Average waiting", r.avgWaiting], ["Average turnaround", r.avgTurnaround], ["Average response", r.avgResponse], ["Context switches", r.contextSwitches]].map(([k, v]) => (
           <div key={k as string} className="rounded-lg bg-surface-2 p-3"><dt className="text-xs text-muted">{k}</dt><dd className="font-mono text-lg">{Number(v).toFixed(Number.isInteger(v) ? 0 : 2)}</dd></div>
         ))}
@@ -96,10 +96,10 @@ function Scheduling() {
         <p className="mb-1 text-sm font-medium">Same workload, every algorithm (average waiting time)</p>
         <ul className="space-y-1">
           {all.map((a) => (
-            <li key={a.id} className="flex items-center gap-2 text-xs">
-              <span className="w-44 shrink-0">{a.title}{a.id === "rr" ? ` (q=${quantum})` : ""}</span>
-              <span className="h-3 rounded-sm" style={{ width: `${Math.max(2, (a.avg / Math.max(...all.map((x) => x.avg), 1)) * 60)}%`, background: a.avg === best ? "var(--success)" : "var(--border-strong)" }} />
-              <span className="font-mono">{a.avg.toFixed(2)}{a.avg === best ? " · lowest" : ""}</span>
+            <li key={a.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:flex-nowrap">
+              <span className="w-full sm:w-44 sm:shrink-0">{a.title}{a.id === "rr" ? ` (q=${quantum})` : ""}</span>
+              <span className="min-w-0 flex-1"><span className="block h-3 rounded-sm" style={{ width: `${Math.max(3, (a.avg / Math.max(...all.map((x) => x.avg), 1)) * 100)}%`, background: a.avg === best ? "var(--success)" : "var(--border-strong)" }} /></span>
+              <span className="shrink-0 font-mono">{a.avg.toFixed(2)}{a.avg === best ? " · lowest" : ""}</span>
             </li>
           ))}
         </ul>
@@ -174,7 +174,7 @@ function Race() {
         <label className="flex items-center gap-2"><input type="checkbox" checked={lock} onChange={(e) => { setLock(e.target.checked); setS(raceStart(s.loops)); }} className="accent-[var(--accent)]" /> Protect the update with a lock</label>
         <Button className="h-8 text-xs" onClick={() => setS(raceStart(s.loops))}>Start over</Button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
         {([0, 1] as const).map((i) => {
           const t = s.threads[i];
           return (

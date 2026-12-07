@@ -4,7 +4,7 @@ import { recordLabUse } from "@/lib/actions";
 import { PAYLOAD, encapsulationSteps, sameSubnet, subnet, tcpConversation, type Header, type Layer } from "@/lib/net";
 import { Button, cx } from "@/components/ui";
 
-const field = "h-8 rounded-lg border border-border bg-surface-2 px-2 text-sm";
+const field = "h-8 min-w-0 max-w-full rounded-lg border border-border bg-surface-2 px-2 text-sm";
 
 export function NetworkingLab({ tab }: { tab: number }) {
   if (tab === 0) return <Subnets />;
@@ -27,7 +27,7 @@ function Subnets() {
           <input value={ip} onChange={(e) => { setIp(e.target.value); recordLabUse("net:subnet"); }} className={cx(field, "mt-1 block w-40 font-mono")} aria-invalid={!info} />
         </label>
         <label className="block">Prefix length: /{prefix}
-          <input type="range" min={0} max={32} value={prefix} onChange={(e) => { setPrefix(Number(e.target.value)); recordLabUse("net:subnet"); }} className="mt-1 block w-56 accent-[var(--accent)]" aria-label="Prefix length" />
+          <input type="range" min={0} max={32} value={prefix} onChange={(e) => { setPrefix(Number(e.target.value)); recordLabUse("net:subnet"); }} className="mt-1 block w-full max-w-56 accent-[var(--accent)]" aria-label="Prefix length" />
         </label>
       </div>
       {!info ? <p role="alert" className="text-sm text-warning">That isn’t a valid IPv4 address: four numbers from 0 to 255, separated by dots.</p> : (
@@ -45,7 +45,7 @@ function Subnets() {
             </div>
             <p className="mt-1 text-xs text-muted"><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-accent align-middle" />network part ({prefix} bits) · <span className="mx-1 inline-block h-2.5 w-2.5 rounded-sm bg-surface-3 align-middle" />host part ({32 - prefix} bits)</p>
           </div>
-          <dl className="grid gap-2 sm:grid-cols-3">
+          <dl className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-3">
             {[
               ["Subnet mask", info.mask], ["Network address", info.network], ["Broadcast address", info.broadcast],
               ["First usable host", info.firstHost ?? "—"], ["Last usable host", info.lastHost ?? "—"], ["Usable hosts", info.usableHosts.toLocaleString()],
@@ -80,7 +80,7 @@ function Encapsulation() {
         <Button variant="primary" className="h-8 text-xs" disabled={i === steps.length - 1} onClick={() => go(i + 1)}>Next →</Button>
         <span className="text-xs text-muted">Step {i + 1} of {steps.length}</span>
       </div>
-      <div className="grid gap-4 md:grid-cols-[1fr_auto_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[1fr_auto_1fr]">
         {(["sender", "receiver"] as const).map((side, k) => (
           <div key={side} className={cx(k === 1 && "md:order-3")}>
             <p className="mb-1 text-sm font-medium">{side === "sender" ? "Laptop (sender)" : "Server (receiver)"}</p>

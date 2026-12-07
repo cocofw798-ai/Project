@@ -9,7 +9,7 @@ function SearchForm({ initial, onSearch }: { initial: string; onSearch: (v: stri
   const [value, setValue] = useState(initial);
   return (
     <form role="search" onSubmit={(e) => { e.preventDefault(); onSearch(value); }} className="mb-6 flex gap-2">
-      <input autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder="Search subjects, lessons, concepts, projects…" aria-label="Search" className="h-11 flex-1 rounded-lg border border-border bg-surface-2 px-4 focus:border-accent focus:outline-none" />
+      <input autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder="Search subjects, lessons, concepts, projects…" aria-label="Search" className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface-2 px-4 focus:border-accent focus:outline-none" />
     </form>
   );
 }

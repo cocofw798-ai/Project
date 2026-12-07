@@ -78,7 +78,7 @@ export default function Dashboard() {
   const activeProjects = PROJECTS.filter((p) => { const pp = projectProgress(s, p.id); return pp.started && !pp.completed; });
 
   return (
-    <div className="fade-in grid gap-5 lg:grid-cols-3">
+    <div className="fade-in grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3">
       <div className="space-y-5 lg:col-span-2">
         {/* Welcome + companion */}
         <Card className="overflow-hidden">
@@ -112,12 +112,12 @@ export default function Dashboard() {
 
         {/* Recommended */}
         <Card>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <h2 className="h-section">Recommended next</h2>
             <Link href="/curriculum" className="text-sm text-accent-text hover:underline">Full curriculum</Link>
           </div>
           <p className="mt-1 text-xs text-subtle">Based on prerequisites and what you have actually completed. You can study anything in any order.</p>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+          <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
             {recs.map((r) => (
               <li key={r.subject.id}>
                 <Link href={r.lesson ? `/lessons/${r.lesson.id}` : `/subjects/${r.subject.id}`} className="block h-full rounded-lg border border-border bg-surface-2 p-3.5 transition-colors hover:border-border-strong">

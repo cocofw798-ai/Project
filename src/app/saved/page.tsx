@@ -19,7 +19,7 @@ export default function SavedPage() {
   return (
     <div className="fade-in">
       <PageHeader eyebrow="Saved" title="Saved items and notes" />
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
         <Card>
           <h2 className="h-sub">Saved</h2>
           {s.saved.length ? (

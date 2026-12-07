@@ -12,7 +12,7 @@ export function StackQueueWidget({ caption, bare = false }: { caption?: string; 
   const val = () => { const v = next; setNext((n) => (n * 7 + 5) % 50 + 1); return v; };
 
   const body = (
-    <div className="grid gap-5 sm:grid-cols-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
       <div>
         <p className="mb-2 text-sm font-medium">Stack <span className="text-xs font-normal text-subtle">(LIFO)</span></p>
         <div className="flex h-48 flex-col-reverse items-center gap-1 rounded-lg border border-dashed border-border p-2" role="list" aria-label={`Stack, bottom to top: ${stack.join(", ") || "empty"}`}>

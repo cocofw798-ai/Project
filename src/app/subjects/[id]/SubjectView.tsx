@@ -23,7 +23,7 @@ export function SubjectView({ id }: { id: string }) {
   useTutorContext({ page: `Subject overview: ${subject.title}` });
 
   return (
-    <div className="fade-in grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    <div className="fade-in grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="min-w-0">
         <p className="label">{subject.disciplines.map((d) => DISCIPLINE_BY_ID[d].short).join(" · ")} · Level {subject.level}</p>
         <h1 className="h-page mt-1">{subject.title}</h1>

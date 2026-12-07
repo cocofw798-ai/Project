@@ -62,7 +62,7 @@ export default function CurriculumPage() {
 
           <div className="sticky top-14 z-10 -mx-4 mb-5 border-b border-border bg-bg/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="relative min-w-52 flex-1 sm:max-w-xs">
+              <div className="relative min-w-0 flex-1 basis-52 sm:max-w-xs">
                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle"><Icon name="search" className="h-4 w-4" /></span>
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter subjects…" aria-label="Filter subjects" className="h-9 w-full rounded-lg border border-border bg-surface-2 pl-9 pr-3 text-sm focus:border-accent focus:outline-none" />
               </div>
@@ -82,7 +82,7 @@ export default function CurriculumPage() {
               return (
                 <section key={lv.level} aria-labelledby={`lv-${lv.level}`}>
                   <h2 id={`lv-${lv.level}`} className="h-sub mb-3">{lv.title}</h2>
-                  <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     {subs.map((sub) => <li key={sub.id}><SubjectCard sub={sub} added={lv.level === 99} recommended={recIds.has(sub.id)} /></li>)}
                   </ul>
                 </section>
@@ -192,7 +192,7 @@ function UniversityPanel() {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-5 lg:grid-cols-2">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
         <div>
           <p className="label">Your courses</p>
           {courses.length === 0 && <p className="mt-2 text-sm text-muted">No courses listed yet.</p>}

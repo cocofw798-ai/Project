@@ -75,7 +75,7 @@ export function LessonView({ id }: { id: string }) {
   };
 
   return (
-    <div className={cx("fade-in", !focus && "grid gap-8 xl:grid-cols-[minmax(0,1fr)_17rem]")}>
+    <div className={cx("fade-in", !focus && "grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_17rem]")}>
       <article className={cx("min-w-0", focus && "mx-auto max-w-3xl")}>
         <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-subtle">
           <Link href="/path" className="hover:text-fg hover:underline">Trail</Link>

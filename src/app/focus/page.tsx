@@ -67,7 +67,7 @@ function FocusRoom() {
         <p className="mt-1 max-w-xl text-muted">Work in a block, then take a short break. Every block you finish earns {name} a treat.</p>
       </PageHeader>
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_260px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[1fr_260px]">
         <Card className="flex flex-col items-center px-4 py-8 sm:px-8">
           <div className="relative aspect-square w-[min(300px,78vw)]">
             <svg viewBox="0 0 300 300" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden>

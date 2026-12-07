@@ -19,7 +19,7 @@ export default function LabsPage() {
   return (
     <div className="fade-in">
       <PageHeader eyebrow="Labs" title="Experiment">Hands-on simulators driven by the real algorithms, never canned animations.</PageHeader>
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-3">
         {LABS.map((l) => (
           <li key={l.id}>
             <Link href={`/labs/${l.id}`} className="block h-full rounded-xl border border-border bg-surface p-5 transition-colors hover:border-border-strong">
@@ -30,7 +30,7 @@ export default function LabsPage() {
         ))}
       </ul>
       <h2 className="h-section mt-10">Planned labs</h2>
-      <ul className="mt-3 grid gap-3 md:grid-cols-2">
+      <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
         {PLANNED.map((p) => (
           <li key={p.title} className="rounded-xl border border-dashed border-border p-4">
             <div className="flex items-center gap-2"><h3 className="font-medium">{p.title}</h3><Tag>Not built yet</Tag></div>

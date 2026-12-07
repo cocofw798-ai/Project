@@ -11,7 +11,7 @@ export default function ExplorePage() {
       <PageHeader eyebrow="Explore" title="All disciplines">
         {SUBJECTS.length} subjects across six disciplines, with {LESSONS.length} interactive lessons written so far. Mathematics lives inside the subjects that use it.
       </PageHeader>
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {DISCIPLINES.map((d) => {
           const subs = subjectsForDiscipline(d.id);
           const lessons = LESSONS.filter((l) => subs.some((x) => x.id === l.subjectId)).length;
@@ -19,7 +19,7 @@ export default function ExplorePage() {
           return (
             <li key={d.id}>
               <Link href={`/explore/${d.id}`} className="block h-full rounded-xl border border-border bg-surface p-5 transition-colors hover:border-border-strong">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <span className="grid h-10 min-w-10 place-items-center rounded-lg px-2 bg-accent-soft font-display text-sm font-semibold text-accent-text">{d.short}</span>
                   {mine && <Tag className="border-accent/40 text-accent-text">Your field</Tag>}
                 </div>

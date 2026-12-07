@@ -55,7 +55,7 @@ export function TrailView() {
         </div>
       </header>
 
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
         <details className="rounded-xl border border-border bg-surface px-4 py-3 text-sm">
           <summary className="cursor-pointer font-medium">Why this order?</summary>
           <ul className="mt-2 list-disc space-y-1.5 pl-5 text-muted">{plan.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
@@ -88,7 +88,7 @@ export function TrailView() {
           <p className="label">Fork in the trail</p>
           <h2 className="h-section mt-1">Where next?</h2>
           <p className="mt-1 text-sm text-muted">All of these are open to you now. Pick the one you fancy — the others stay on the trail.</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
             {plan.fork.map((u) => {
               const unlocks = plan.units.filter((x) => x.subject.prerequisites.includes(u.subject.id)).map((x) => x.subject.title);
               return (
@@ -254,7 +254,7 @@ export function NextStopCard() {
     <section className="rounded-[18px] bg-accent p-5 text-accent-fg">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm font-medium opacity-75">Next on your trail <span className="opacity-80">— {plan.today.done} of {plan.today.goal} stops today</span></p>
+          <p className="text-sm font-medium opacity-75">Next on your trail <span className="opacity-80">— {plan.today.done >= plan.today.goal ? `${plan.today.done} stops today, goal met` : `${plan.today.done} of ${plan.today.goal} stops today`}</span></p>
           {stop ? (
             <>
               <h2 className="h-section mt-1">{stop.title}</h2>

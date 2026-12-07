@@ -191,12 +191,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="grid grid-cols-5">
             {NAV.filter((n) => n.mobile).map((n) => (
               <Link key={n.href} href={n.href} aria-current={isActive(path, n.href) ? "page" : undefined}
-                className={cx("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.68rem]", isActive(path, n.href) ? "text-accent-text" : "text-muted")}>
-                <Icon name={n.icon} />{t(n.key).replace("My ", "")}
+                className={cx("flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 text-[0.68rem]", isActive(path, n.href) ? "text-accent-text" : "text-muted")}>
+                <Icon name={n.icon} /><span className="max-w-full truncate px-0.5">{t(n.key).replace("My ", "")}</span>
               </Link>
             ))}
-            <button onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen} className={cx("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.68rem]", moreOpen ? "text-accent-text" : "text-muted")}>
-              <Icon name="menu" />{t("nav.more")}
+            <button onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen} className={cx("flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 text-[0.68rem]", moreOpen ? "text-accent-text" : "text-muted")}>
+              <Icon name="menu" /><span className="max-w-full truncate px-0.5">{t("nav.more")}</span>
             </button>
           </div>
           {moreOpen && (

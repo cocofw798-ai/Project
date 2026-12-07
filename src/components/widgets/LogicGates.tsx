@@ -39,7 +39,7 @@ export function LogicGatesWidget({ caption, bare = false }: { caption?: string; 
           <button key={g} role="radio" aria-checked={type === g} onClick={() => setType(g)} className={cx("h-8 rounded-lg px-2.5 font-mono text-xs", type === g ? "bg-accent text-accent-fg" : "bg-surface-2 text-muted hover:text-fg")}>{g}</button>
         ))}
       </div>
-      <div className="grid items-center gap-4 sm:grid-cols-[auto_1fr_auto]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-4 sm:grid-cols-[auto_1fr_auto]">
         <div className="flex flex-col gap-2">
           <Button className="h-9 font-mono text-sm" aria-pressed={!!a} onClick={() => setA(a ^ 1)}>A = {a}</Button>
           {!unary && <Button className="h-9 font-mono text-sm" aria-pressed={!!b} onClick={() => setB(b ^ 1)}>B = {b}</Button>}

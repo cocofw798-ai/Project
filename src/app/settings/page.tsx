@@ -115,7 +115,7 @@ function Appearance() {
           <Seg label="Reduce motion" value={p.reducedMotion} onChange={(reducedMotion) => updatePrefs({ reducedMotion })} options={[{ id: "system", label: "System" }, { id: "on", label: "On" }, { id: "off", label: "Off" }]} />
         </Row>
         <Row label="Interface language" hint="More languages can be added to the translation files.">
-          <select value={p.interfaceLanguage} onChange={(e) => updatePrefs({ interfaceLanguage: e.target.value as "en" })} className="h-9 rounded-lg border border-border bg-surface-2 px-2 text-sm" aria-label="Interface language">
+          <select value={p.interfaceLanguage} onChange={(e) => updatePrefs({ interfaceLanguage: e.target.value as "en" })} className="h-9 min-w-0 max-w-full rounded-lg border border-border bg-surface-2 px-2 text-sm" aria-label="Interface language">
             {INTERFACE_LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
           </select>
         </Row>
@@ -223,7 +223,7 @@ function ProfileSection() {
           </form>
         </Row>
         <Row label="Primary field" hint="Changing it rebuilds your board. Progress is never lost.">
-          <select value={p.primaryField ?? ""} onChange={(e) => updateProfile({ primaryField: (e.target.value || null) as DisciplineId | null })} className="h-9 rounded-lg border border-border bg-surface-2 px-2 text-sm" aria-label="Primary field">
+          <select value={p.primaryField ?? ""} onChange={(e) => updateProfile({ primaryField: (e.target.value || null) as DisciplineId | null })} className="h-9 min-w-0 max-w-full rounded-lg border border-border bg-surface-2 px-2 text-sm" aria-label="Primary field">
             <option value="">None</option>
             {DISCIPLINES.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
@@ -237,13 +237,13 @@ function ProfileSection() {
           </div>
         </Row>
         <Row label="Path">
-          <select value={p.pathType ?? ""} onChange={(e) => updateProfile({ pathType: (e.target.value || null) as PathType | null })} className="h-9 rounded-lg border border-border bg-surface-2 px-2 text-sm" aria-label="Learning path">
+          <select value={p.pathType ?? ""} onChange={(e) => updateProfile({ pathType: (e.target.value || null) as PathType | null })} className="h-9 min-w-0 max-w-full rounded-lg border border-border bg-surface-2 px-2 text-sm" aria-label="Learning path">
             <option value="university">University</option><option value="independent">Independent</option><option value="pre-university">Preparing for university</option><option value="alongside">Alongside work</option>
           </select>
         </Row>
         {p.pathType === "university" && (
           <Row label="University details" hint="Used only to label your board.">
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
               <input defaultValue={uni.institution} onBlur={(e) => setUni({ institution: e.target.value.slice(0, 80) })} placeholder="Institution" aria-label="Institution" className="h-9 rounded-lg border border-border bg-surface-2 px-3 text-sm" />
               <input defaultValue={uni.degree} onBlur={(e) => setUni({ degree: e.target.value.slice(0, 80) })} placeholder="Degree" aria-label="Degree" className="h-9 rounded-lg border border-border bg-surface-2 px-3 text-sm" />
               <input defaultValue={uni.year ?? ""} type="number" min={1} max={8} onBlur={(e) => setUni({ year: e.target.value ? Number(e.target.value) : null })} placeholder="Year" aria-label="Year of study" className="h-9 rounded-lg border border-border bg-surface-2 px-3 text-sm" />
@@ -298,7 +298,7 @@ function DataSection() {
       <div className="mt-6 rounded-lg border border-danger/40 p-4">
         <p className="font-medium text-danger">Delete everything</p>
         <p className="mt-1 text-sm text-muted">Removes your profile, progress, notes and settings from this browser. This can’t be undone. Type <strong>delete</strong> to confirm.</p>
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex flex-wrap gap-2">
           <input value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-label="Type delete to confirm" className="h-9 w-32 rounded-lg border border-border bg-surface-2 px-3 text-sm" />
           <Button variant="danger" disabled={confirm.trim().toLowerCase() !== "delete"} onClick={() => {
             clearAllData();

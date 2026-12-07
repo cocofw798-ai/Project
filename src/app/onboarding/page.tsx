@@ -119,7 +119,7 @@ export default function Onboarding() {
             <section>
               <h1 className="font-display text-4xl leading-tight sm:text-5xl">Nice to meet you, {you}. Pick a study buddy.</h1>
               <p className="mt-3 text-muted">They follow you around the app, sit on your questions, and nudge you when you&apos;re stuck. Every cat suits every subject.</p>
-              <div role="radiogroup" aria-label="Companion" className="mt-8 grid gap-3 sm:grid-cols-3">
+              <div role="radiogroup" aria-label="Companion" className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
                 {CATS.map((c) => (
                   <Choice key={c.id} selected={cat === c.id} onClick={() => setCat(c.id)} className="flex flex-col items-center text-center">
                     <CatPreview catId={c.id} size={140} />
@@ -152,7 +152,7 @@ export default function Onboarding() {
             <section>
               <h1 className="font-display text-4xl leading-tight sm:text-5xl" data-perch-text>What&apos;s your major?</h1>
               <p className="mt-3 text-muted">Or the one you&apos;d like to learn. Your trail follows it, and you can change it any time.</p>
-              <div role="radiogroup" aria-label="Major" className="mt-8 grid gap-3 sm:grid-cols-2">
+              <div role="radiogroup" aria-label="Major" className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
                 {DISCIPLINES.map((d) => (
                   <Choice key={d.id} selected={major === d.id} onClick={() => setMajor(d.id)}>
                     <p className="text-lg font-medium">{d.name}</p>
@@ -167,7 +167,7 @@ export default function Onboarding() {
             <section>
               <h1 className="font-display text-4xl leading-tight sm:text-5xl" data-perch-text>How much do you already know?</h1>
               <p className="mt-3 text-muted">This decides where your trail starts. Nothing is ever locked.</p>
-              <div role="radiogroup" aria-label="Level" className="mt-8 grid gap-3 sm:grid-cols-2">
+              <div role="radiogroup" aria-label="Level" className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
                 {LEVELS.map((e) => (
                   <Choice key={e.id} selected={experience === e.id} onClick={() => setExperience(e.id)}>
                     <span className="block text-lg font-medium">{e.label}</span>

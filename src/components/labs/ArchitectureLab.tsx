@@ -7,7 +7,7 @@ import {
 } from "@/lib/cpu";
 import { Button, cx } from "@/components/ui";
 
-const field = "h-8 rounded-lg border border-border bg-surface-2 px-2 text-sm";
+const field = "h-8 min-w-0 max-w-full rounded-lg border border-border bg-surface-2 px-2 text-sm";
 
 export function ArchitectureLab({ tab }: { tab: number }) {
   if (tab === 0) return <CpuSimulator />;
@@ -89,7 +89,7 @@ function CpuSimulator() {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-[auto_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[auto_1fr]">
         <div>
           <p className="mb-1 text-sm font-medium">Registers</p>
           <table className="font-mono text-xs">
@@ -135,7 +135,7 @@ function CpuSimulator() {
 function PhaseBar({ phase, halted }: { phase: CpuState["phase"]; halted: boolean }) {
   // The phase shown is the one the next step will perform.
   return (
-    <ol className="flex items-center gap-1 text-xs" aria-label="Instruction cycle">
+    <ol className="flex flex-wrap items-center gap-1 text-xs" aria-label="Instruction cycle">
       {(["fetch", "decode", "execute"] as const).map((p, i) => (
         <li key={p} className="flex items-center gap-1">
           {i > 0 && <span aria-hidden className="text-subtle">→</span>}
@@ -205,7 +205,7 @@ function NumberFormats() {
           </button>
         ))}
       </div>
-      <dl className="grid gap-2 sm:grid-cols-4">
+      <dl className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-4">
         {[["Unsigned", String(unsigned)], ["Two's complement", String(signed)], ["Hexadecimal", `0x${hex8(signed)}`], ["Nibbles", `${bits.slice(0, 4)} ${bits.slice(4)}`]].map(([k, v]) => (
           <div key={k} className="rounded-lg bg-surface-2 p-3"><dt className="text-xs text-muted">{k}</dt><dd className="font-mono text-lg">{v}</dd></div>
         ))}
@@ -259,7 +259,7 @@ function CacheSimulator() {
         <Button className="h-8 text-xs" disabled={upto === null || upto >= addresses.length} onClick={() => setUpto(null)}>Show all</Button>
         <span className="text-xs text-muted">Direct-mapped: block = address ÷ {blockSize}, line = block mod {lines}, tag = block ÷ {lines}.</span>
       </div>
-      <div className="grid gap-4 md:grid-cols-[auto_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[auto_1fr]">
         <table className="font-mono text-xs">
           <caption className="mb-1 text-left font-sans text-sm font-medium">Cache</caption>
           <thead><tr className="text-subtle"><th className="pr-3 text-left">Line</th><th className="pr-3 text-left">Valid</th><th className="pr-3 text-left">Tag</th><th className="text-left">Holds addresses</th></tr></thead>

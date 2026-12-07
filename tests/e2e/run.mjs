@@ -497,11 +497,57 @@ await step("mobile layout: bottom navigation and lesson", async () => {
   const overflow = await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   assert(!overflow, "page overflows horizontally on mobile");
   await mp.screenshot({ path: `${SHOTS}/10-mobile-lesson.png` });
-  for (const route of ["/path", "/curriculum", "/explore", "/coding", "/labs/architecture", "/labs/operating-systems", "/labs/networking", "/progress", "/projects", "/settings", "/play", "/focus"]) {
+  for (const route of ["/", "/path", "/curriculum", "/explore", "/coding", "/labs/architecture", "/labs/operating-systems", "/labs/networking", "/progress", "/projects", "/settings", "/play", "/focus"]) {
     await mp.goto(BASE + route);
     await mp.waitForTimeout(400);
     const width = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert(width <= 1, `${route} overflows horizontally on mobile by ${width}px`);
+  }
+  await m.close();
+});
+
+await step("a long history doesn't make the phone layout wider than the screen", async () => {
+  // Long activity labels and pinned subjects are cut short with an ellipsis; they must never widen the page.
+  const raw = JSON.parse(await page.evaluate(() => localStorage.getItem("pawprint.state")));
+  const long = "Solved: Write a function that computes the discounted return of a reward sequence with a given discount factor";
+  raw.activity = Array.from({ length: 7 }, (_, i) => ({ at: new Date(Date.now() - i * 60000).toISOString(), kind: "exercise", label: `${long} (${i})`, href: "/lessons/rl-mdp" }));
+  raw.pinnedSubjects = ["embedded-systems", "hdl-fpga", "electric-circuits"];
+  for (const device of ["Galaxy S9+", "iPhone SE"]) {
+    const m = await browser.newContext({ ...devices[device] });
+    await m.addInitScript((state) => localStorage.setItem("pawprint.state", state), JSON.stringify(raw));
+    const mp = await m.newPage();
+    for (const route of ["/", "/progress", "/path", "/saved"]) {
+      await mp.goto(BASE + route);
+      await mp.waitForTimeout(500);
+      const width = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      assert(width <= 1, `${route} on ${device} overflows horizontally by ${width}px`);
+    }
+    if (device === "Galaxy S9+") await mp.screenshot({ path: `${SHOTS}/11-mobile-long-history.png`, fullPage: true });
+    await m.close();
+  }
+});
+
+await step("large phone text (Android font size at 150%) still fits the screen", async () => {
+  // A phone's system font size scales every rem. Anything that can't shrink pushes the page wider,
+  // and the browser then zooms the whole app out. Measure against the device's real width (320).
+  const raw = await page.evaluate(() => localStorage.getItem("pawprint.state"));
+  const m = await browser.newContext({ ...devices["Galaxy S9+"] });
+  await m.addInitScript((state) => localStorage.setItem("pawprint.state", state), raw);
+  const mp = await m.newPage();
+  const routes = ["/", "/path", "/play", "/progress", "/curriculum", "/settings", "/focus", "/search", "/labs/operating-systems", "/labs/architecture", "/labs/networking", "/labs/algorithms", "/lessons/tm-stride"];
+  for (const route of routes) {
+    await mp.goto(BASE + route);
+    await mp.waitForTimeout(400);
+    const width = await mp.evaluate(async () => {
+      document.documentElement.style.fontSize = "24px";
+      await new Promise((r) => setTimeout(r, 300));
+      const culprits = [...document.body.querySelectorAll("*")].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.right > 321 && r.width > 0 && getComputedStyle(el).position !== "fixed" && ![...el.children].some((k) => k.getBoundingClientRect().right > 321);
+      }).slice(0, 3).map((el) => `<${el.tagName.toLowerCase()} class="${String(el.className).slice(0, 60)}"> "${(el.textContent || "").trim().slice(0, 30)}"`);
+      return { sw: document.documentElement.scrollWidth, culprits };
+    });
+    assert(width.sw <= 321, `${route} with large text is ${width.sw}px wide on a 320px screen: ${width.culprits.join("; ")}`);
   }
   await m.close();
 });

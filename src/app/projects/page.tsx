@@ -11,7 +11,7 @@ export default function ProjectsPage() {
   return (
     <div className="fade-in">
       <PageHeader eyebrow="Projects" title="Build something real">Multi-step projects with milestones checked by real tests. Finished projects go into your portfolio.</PageHeader>
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
         {PROJECTS.map((p) => {
           const pp = projectProgress(s, p.id);
           return (
