@@ -688,6 +688,7 @@ if (boardUp) await step("leaderboard: two phones join, see each other ranked, na
     await b.getByRole("button", { name: "Leave the leaderboard" }).click();
     await b.getByRole("button", { name: "Leave", exact: true }).click();
     await b.getByRole("heading", { name: "Join the leaderboard" }).waitFor();
+    await b.locator(`[data-player="${names.a}"]`).waitFor(); // the list has reloaded
     assert(await b.locator(`[data-player="${names.b}"]`).count() === 0, "gone from the board after leaving");
   } finally {
     // Never leave test players on the board.

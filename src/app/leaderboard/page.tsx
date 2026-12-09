@@ -103,7 +103,7 @@ export default function LeaderboardPage() {
         Study time counts while a lesson, practice, lab or project is open and you&apos;re working through it, plus finished{" "}
         <Link href="/focus" className="underline underline-offset-4">focus blocks</Link>. Time with the app in the background doesn&apos;t count.
       </p>
-      {me && <YourEntry name={me.name} onChanged={load} />}
+      {me && <YourEntry name={me.name} onChanged={() => { setBoard(null); void load(); }} />}
     </div>
   );
 }
