@@ -10,6 +10,7 @@ export const en = {
   "nav.labs": "Laboratories",
   "nav.projects": "Projects",
   "nav.progress": "Progress",
+  "nav.leaderboard": "Leaderboard",
   "nav.settings": "Settings",
   "nav.saved": "Saved",
   "nav.search": "Search",

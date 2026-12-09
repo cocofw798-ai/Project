@@ -47,6 +47,8 @@ Everything works without configuration, including the built-in tutor. A host can
 | **Spoken voices** | Each cat says its speech-bubble lines out loud in its own recorded voice: Ink is dry and British, Marmalade relaxed and sleepy, Quill bright and quirky. The 131 lines were recorded once with ElevenLabs and cut into one small clip per line in `public/voices/<cat>/<id>.mp3`, where the id is a hash of the line's text (`src/lib/cat-speech.ts`), so an edited line stays silent until it is recorded again; a unit test lists any line without a clip. Clips download the first time they play and are kept for offline use. Only one cat talks at a time, nothing plays in focus mode, and *Cats speak out loud* in Settings turns it off. |
 | **Sound** | Meows, purrs and answer notes are synthesised in the browser, nothing downloaded (`src/lib/sound.ts`). Each cat has its own voice: meows shaped by a moving mouth (vowel formants and a rising, falling pitch), trills, chirps, chattering at moths, a 25 Hz purr that runs on the in- and out-breath, and snores. Answers get a soft pentatonic note (a low, gentle one when wrong, never a buzzer) and finishing something plays a short tune. On by default at a low volume, playable only after your first tap or key press, muted in focus mode, and each group can be switched off in Settings. |
 | **Installable app** | A web app manifest and service worker make it installable on phones, tablets and computers (Settings → Install as an app shows the browser's install button where one is offered, or instructions for Safari on iOS). It opens in its own window. Pages you've opened, the build assets and the Python runtime are cached, so they keep working offline; pages never opened show an offline notice. Settings → *Study offline* saves every lesson, lab and trail stop in one go (about 15 MB; `src/lib/offline.ts`, the `save-offline` message in `public/sw.js`). Progress stays in the browser either way. |
+| **Leaderboard** | `/leaderboard` (in the menu, and from Progress): who has studied most this week (weeks start on Monday, Toronto time) and of all time, ranked by study time or by lessons finished. Joining is optional: you pick a unique name (3–20 letters, numbers, dots or underscores), and only that name, your cat, your lessons finished and your study time are sent. Your entry is tied to a random token kept on the phone and in backups, so there is no password; you can rename or leave (which deletes the entry). The server stores one Postgres table (`src/server/board/`), checks every number, and won't let study time grow faster than the clock. Needs `DATABASE_URL`; without it the page says the leaderboard isn't set up. |
+| **Study time** | Counted on the phone (`src/lib/study-time.ts`): time with a lesson, practice stop, lab, project or subject open while you've touched, scrolled or typed in the last two minutes, plus finished focus blocks (counted once, even if the app was open during them). Time with the app in the background never counts. Shown on Progress and the leaderboard. |
 | **Your data** | Progress lives in the browser. The installed app asks the browser to keep it permanently (persistent storage), and Settings → Your data shows whether this device will keep it and when you last saved a copy (`src/lib/persist.ts`). A copy (JSON export) carries everything to a new phone, including a personal link's secret, so a restore brings the birthday letter with it. |
 | **Vibration** | A short tap for a right answer and a double buzz for a wrong one, on phones that vibrate; off in focus mode, and *Vibrate on answers* in Settings turns it off. |
 | **Other** | Global search with synonyms, saved items, notes per lesson and subject, JSON export/import, and delete-all-data |
@@ -60,7 +62,7 @@ Default look: the **Inkwell** theme. Cool graphite paper, ink-blue for anything 
 - **Lab not built yet** (marked as such in the app): a practical security sandbox. It would need isolated, intentionally vulnerable server-side environments, which do not exist here. Security lessons cover concepts and safe, local exercises only.
 - **Lesson coverage:** every subject has at least one lesson, but most cover some of their modules, not all; 31 subjects have a single lesson so far.
 - **Offline:** pages you have opened, or saved with *Study offline*, load offline; the tutor and anything that needs the network don't.
-- **Accounts and sync:** state is kept only in the browser's localStorage. `db/schema.sql` is a Postgres design for accounts and sync. It is **not connected** to anything.
+- **Accounts and sync:** progress is kept only in the browser's localStorage; the only thing on the server is the optional leaderboard. `db/schema.sql` is a Postgres design for full accounts and sync. It is **not connected** to anything.
 - **Server-side code runner** for languages other than Python and JS (C, Java and so on) has not been built. It would need a separate isolated execution service, never the app server.
 - **Syllabus parsing** handles plain text and Markdown only. PDF and DOCX are not supported.
 - **Translations** beyond English.
@@ -73,6 +75,7 @@ All configuration is server-side. Never prefix these with `NEXT_PUBLIC_`.
 | Variable | Required | Purpose |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | No — only for the optional cloud tutor | An API key from the Claude Console. **A Claude Pro/Max subscription does not give API access.** |
+| `DATABASE_URL` | No — only for the leaderboard | A Postgres connection string. The table is created on first use. |
 | `ANTHROPIC_MODEL` | No | Overrides the tutor model. Default: `claude-opus-5-5`. |
 | `TUTOR_RATE_PER_MINUTE` | No | Per-IP requests per minute. Default: 8. |
 | `TUTOR_RATE_PER_DAY` | No | Per-IP requests per day. Default: 150. |
@@ -130,7 +133,7 @@ The e2e suite checks:
 
 ## Deployment
 
-The app is deployed on [Ample](https://ample.computer) at **https://pawprint.ample.run** as a single Node 22 web server (`npm ci`, `npm run build`, `npm run start`). There is no database: progress lives in each visitor's browser. No API key is set, so the tutor runs its built-in rules; to turn on the cloud tutor, set `ANTHROPIC_API_KEY` as an encrypted environment variable on the deploy.
+The app is deployed on [Ample](https://ample.computer) at **https://pawprint.ample.run** as a single Node 22 web server (`npm ci`, `npm run build`, `npm run start`). Progress lives in each visitor's browser. The leaderboard uses a small managed Postgres database on Ample (`pawprint-board`), bound to the app with `ample deploy --database DATABASE_URL=pawprint-board`. No API key is set, so the tutor runs its built-in rules; to turn on the cloud tutor, set `ANTHROPIC_API_KEY` as an encrypted environment variable on the deploy.
 
 The same e2e suite runs against the live site:
 

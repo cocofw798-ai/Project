@@ -1,10 +1,13 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { setLanguage } from "@/i18n";
+import { syncBoard } from "@/lib/board";
 import { companionBus } from "@/lib/events";
 import { startLetterLock } from "@/lib/letter-lock";
 import { askToKeepData, isInstalledApp } from "@/lib/persist";
 import { playSound, unlockAudio } from "@/lib/sound";
+import { TICK_MS, tickStudy } from "@/lib/study-time";
 import { hydrateStore, useAppState, useHydrated } from "@/lib/store";
 import { themeVars } from "@/lib/theme";
 
@@ -54,6 +57,46 @@ function SoundController() {
   return null;
 }
 
+/** Counts study time while the app is on screen (see study-time.ts). */
+function StudyClock() {
+  const path = usePathname();
+  const pathRef = useRef(path);
+  useEffect(() => { pathRef.current = path; }, [path]);
+  useEffect(() => {
+    let lastActive = Date.now();
+    let last = Date.now();
+    const active = () => { lastActive = Date.now(); };
+    const events = ["pointerdown", "keydown", "scroll", "wheel", "touchstart"] as const;
+    for (const e of events) window.addEventListener(e, active, { passive: true, capture: true });
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      tickStudy((now - last) / 1000, { path: pathRef.current, activeAgoMs: now - lastActive, visible: document.visibilityState === "visible" });
+      last = now;
+    }, TICK_MS);
+    // Time away (phone locked, app in the background) never counts.
+    const onShow = () => { if (document.visibilityState === "visible") last = Date.now(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      for (const e of events) window.removeEventListener(e, active, { capture: true });
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, []);
+  return null;
+}
+
+/** Keeps your leaderboard entry up to date, if you joined: on start, every few minutes, and when you leave the app. */
+function BoardSync() {
+  useEffect(() => {
+    const first = window.setTimeout(() => void syncBoard({ force: true }), 4000);
+    const id = window.setInterval(() => { if (document.visibilityState === "visible") void syncBoard(); }, 180_000);
+    const onHide = () => { if (document.visibilityState === "hidden") void syncBoard({ force: true, keepalive: true }); };
+    document.addEventListener("visibilitychange", onHide);
+    return () => { window.clearTimeout(first); window.clearInterval(id); document.removeEventListener("visibilitychange", onHide); };
+  }, []);
+  return null;
+}
+
 export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
     hydrateStore();
@@ -76,6 +119,8 @@ export function Providers({ children }: { children: ReactNode }) {
     <>
       <ThemeController />
       <SoundController />
+      <StudyClock />
+      <BoardSync />
       {children}
     </>
   );

@@ -29,6 +29,7 @@ const NAV: { href: string; key: MessageKey; icon: IconName; mobile?: boolean }[]
   { href: "/labs", key: "nav.labs", icon: "flask" },
   { href: "/projects", key: "nav.projects", icon: "folder" },
   { href: "/progress", key: "nav.progress", icon: "chart", mobile: true },
+  { href: "/leaderboard", key: "nav.leaderboard", icon: "trophy" },
   { href: "/saved", key: "nav.saved", icon: "bookmark" },
   { href: "/settings", key: "nav.settings", icon: "gear" },
 ];

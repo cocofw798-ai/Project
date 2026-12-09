@@ -96,6 +96,12 @@ export type AppState = {
   play: { treatsEaten: number; announced: string[]; plays: Record<string, number>; lastTreats: string[] };
   /** The study timer: a focus block, then a break. Times are wall-clock, so it keeps going across pages. */
   timer: FocusTimer;
+  /**
+   * Time spent studying, in seconds per day (YYYY-MM-DD, local): active time on lessons, practice,
+   * labs and projects, plus finished focus blocks. `before` is focus time from before this was kept.
+   * `block` is what was already counted during the focus block in progress, so it isn't counted twice.
+   */
+  study: { days: Record<string, number>; before: number; block: { n: number; seconds: number } | null };
   /** The birthday letter: when it was first opened; each time the "you pick tonight" coupon was used. */
   birthday: { openedAt: string | null; couponUses: { at: string; choice: string }[]; presentOpenedAt: string | null };
 };

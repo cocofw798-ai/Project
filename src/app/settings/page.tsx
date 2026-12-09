@@ -10,6 +10,7 @@ import { renameCat, selectCat, updateCompanionPrefs, updatePrefs, updateProfile,
 import { playSound, unlockAudio, type SoundKind } from "@/lib/sound";
 import { speak } from "@/lib/cat-speech";
 import { backupSecret } from "@/lib/letter-lock";
+import { boardAccount } from "@/lib/board";
 import { offlinePages, offlineSavedAt, saveForOffline, type OfflineProgress, type OfflineResult } from "@/lib/offline";
 import { askToKeepData, lastBackupAt, markBackedUp, restoreBackup, storageSafety, type StorageSafety } from "@/lib/persist";
 import type { CatId, Pace, PathType, Profile } from "@/lib/state-types";
@@ -311,7 +312,8 @@ function DataSection() {
   const exportData = () => {
     // A secret this device holds travels with the backup, so a new phone gets everything back.
     const secret = backupSecret();
-    const blob = new Blob([JSON.stringify(secret ? { ...getState(), letterKey: secret } : getState(), null, 2)], { type: "application/json" });
+    const board = boardAccount();
+    const blob = new Blob([JSON.stringify({ ...getState(), ...(secret ? { letterKey: secret } : {}), ...(board ? { board } : {}) }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = `pawprint-data-${new Date().toISOString().slice(0, 10)}.json`; a.click();
@@ -330,7 +332,7 @@ function DataSection() {
   return (
     <Card>
       <h2 id="data" className="h-section scroll-mt-20">Your data</h2>
-      <p className="mt-1 text-sm text-muted">{BRAND.name} keeps your progress only in this browser, with no account. Clearing the browser’s site data removes it, so save a copy below if you switch phones. Nothing leaves this device except tutor messages, when the tutor is on.</p>
+      <p className="mt-1 text-sm text-muted">{BRAND.name} keeps your progress only in this browser, with no account. Clearing the browser’s site data removes it, so save a copy below if you switch phones. Nothing leaves this device except tutor messages, when the tutor is on, and your name and study totals if you join the leaderboard.</p>
       <div className="mt-3 rounded-lg bg-surface-2 p-3 text-sm" data-storage-safety={safety ?? "checking"}>
         {safety === "persistent" && <p><span aria-hidden className="mr-1.5 text-success">●</span>This device keeps your progress until you delete it.</p>}
         {safety === "best-effort" && (

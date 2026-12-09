@@ -25,6 +25,7 @@ export function defaultState(): AppState {
     play: { treatsEaten: 0, announced: [], plays: {}, lastTreats: [] },
     timer: { phase: "idle", endsAt: null, pausedLeft: null, focusMin: 25, breakMin: 5, done: 0, minutes: 0, days: {} },
     birthday: { openedAt: null, couponUses: [], presentOpenedAt: null },
+    study: { days: {}, before: 0, block: null },
   };
 }
 
@@ -54,5 +55,7 @@ export function migrate(raw: unknown): AppState {
     play: { ...base.play, ...(r.play ?? {}) },
     timer: { ...base.timer, ...(r.timer ?? {}) },
     birthday: { ...base.birthday, ...(r.birthday ?? {}) },
+    // Study time started being kept later: focus minutes from before then still count.
+    study: r.study ? { ...base.study, ...r.study } : { ...base.study, before: (r.timer?.minutes ?? 0) * 60 },
   };
 }

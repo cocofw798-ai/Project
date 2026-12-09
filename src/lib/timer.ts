@@ -1,6 +1,7 @@
 import { dayKey } from "./progress";
 import type { AppState, FocusTimer } from "./state-types";
 import { getState, update } from "./store";
+import { creditFocusBlock } from "./study-time";
 
 /** Lengths offered on the timer page, in minutes: focus, then break. */
 export const PRESETS: { focus: number; rest: number; label: string }[] = [
@@ -81,6 +82,7 @@ export function finishPhaseIfDue(now = Date.now()): "focus" | "break" | null {
   const ended = t.phase;
   update((d) => {
     if (ended === "focus") {
+      creditFocusBlock(d, d.timer.done + 1, d.timer.focusMin, new Date(now));
       d.timer.done += 1;
       d.timer.minutes += d.timer.focusMin;
       const k = dayKey(new Date(now));

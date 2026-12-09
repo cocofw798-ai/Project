@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LESSONS, PROJECTS, SUBJECTS } from "@/content";
 import { ACHIEVEMENTS, dayKey, levelInfo, streak, subjectStats, totalXp } from "@/lib/progress";
 import { useAppState } from "@/lib/store";
+import { formatStudy, totalStudySeconds } from "@/lib/study-time";
 import { Card, Icon, PageHeader, ProgressBar, cx } from "@/components/ui";
 
 export default function ProgressPage() {
@@ -26,12 +27,12 @@ export default function ProgressPage() {
     { label: "Level", value: lv.level }, { label: "Total XP", value: xp },
     { label: "Lessons completed", value: completed.length }, { label: "Lessons mastered", value: mastered.length },
     { label: "Exercises solved", value: solved }, { label: "Successful code runs", value: s.codeRuns.okPython + s.codeRuns.okJavascript },
-    { label: "Study days", value: s.studyDays.length }, ...(s.prefs.streaks.show ? [{ label: "Current streak", value: `${st} d` }] : []),
+    { label: "Time studied", value: formatStudy(totalStudySeconds(s)) }, { label: "Study days", value: s.studyDays.length }, ...(s.prefs.streaks.show ? [{ label: "Current streak", value: `${st} d` }] : []),
   ];
 
   return (
     <div className="fade-in">
-      <PageHeader eyebrow="Progress" title="Your progress">XP measures activity, mastery measures understanding. Both are earned only from real work.</PageHeader>
+      <PageHeader eyebrow="Progress" title="Your progress" actions={<Link href="/leaderboard" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-sm font-medium hover:border-border-strong"><Icon name="trophy" />Leaderboard</Link>}>XP measures activity, mastery measures understanding. Both are earned only from real work.</PageHeader>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map((x) => <div key={x.label} className="rounded-xl border border-border bg-surface p-4"><dt className="text-xs text-muted">{x.label}</dt><dd className="mt-1 font-display text-2xl">{x.value}</dd></div>)}
       </dl>

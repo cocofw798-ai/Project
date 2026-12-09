@@ -1,5 +1,6 @@
 "use client";
 import { migrate } from "./defaults";
+import { setBoardAccount } from "./board";
 import { restoreSecret } from "./letter-lock";
 import { replaceState } from "./store";
 /**
@@ -44,7 +45,10 @@ export async function restoreBackup(file: File): Promise<void> {
   try { raw = JSON.parse(await file.text()); } catch { throw new Error("This doesn’t look like a Pawprint export."); }
   const r = raw as { schema?: unknown; profile?: unknown; letterKey?: unknown } | null;
   if (!r || typeof r !== "object" || r.schema !== 1 || !r.profile) throw new Error("This doesn’t look like a Pawprint export.");
-  const { letterKey, ...data } = r;
+  const { letterKey, board, ...data } = r as typeof r & { board?: unknown };
   replaceState(migrate(data));
   if (typeof letterKey === "string") await restoreSecret(letterKey);
+  // The leaderboard entry comes back too, so the new phone carries on with the same name.
+  const b = board as { id?: unknown; token?: unknown; name?: unknown } | undefined;
+  if (b && typeof b.id === "string" && typeof b.token === "string" && typeof b.name === "string") setBoardAccount({ id: b.id, token: b.token, name: b.name });
 }

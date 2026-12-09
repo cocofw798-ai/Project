@@ -622,6 +622,85 @@ await step("lessons saved for offline open with no connection, even ones never v
   }
 });
 
+await step("study time counts while you work on a lesson, and not when you walk away", async () => {
+  await page.goto(BASE + "/lessons/es-mcu");
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  const before = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("pawprint.state")).study.days).reduce((a, b) => a + b, 0));
+  for (let i = 0; i < 9; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(2000); }
+  await page.waitForFunction((b) => Object.values(JSON.parse(localStorage.getItem("pawprint.state")).study.days).reduce((a, x) => a + x, 0) > b, before, { timeout: 15000 });
+});
+
+// The leaderboard needs a database; skip (and say so) where the server has none.
+const boardUp = await page.evaluate(async () => (await fetch("/api/board")).ok);
+if (!boardUp) console.log("- leaderboard: skipped (no database on this server)");
+if (boardUp) await step("leaderboard: two phones join, see each other ranked, names are unique, and leaving removes you", async () => {
+  const tag = Math.random().toString(36).slice(2, 7);
+  const names = { a: `e2e_a_${tag}`, b: `e2e_b_${tag}` };
+  const today = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
+  const seeded = (seconds, lessons, cat) => JSON.stringify({ schema: 1, profile: { onboarded: true, name: "Test", primaryField: "ce", experience: "some" }, companion: { catId: cat, names: {} },
+    study: { days: { [today]: seconds }, before: 0, block: null },
+    lessons: Object.fromEntries(Array.from({ length: lessons }, (_, i) => [`l${i}`, { startedAt: new Date().toISOString(), lastVisitedAt: new Date().toISOString(), completedAt: new Date().toISOString(), version: 1 }])) });
+  const phones = [];
+  const phone = async (state) => {
+    const c = await browser.newContext({ ...devices["Galaxy S9+"] });
+    await c.addInitScript((s) => { if (!localStorage.getItem("pawprint.state")) localStorage.setItem("pawprint.state", s); }, state);
+    const p = await c.newPage(); phones.push(p); return p;
+  };
+  const join = async (p, name) => {
+    await p.goto(BASE + "/leaderboard");
+    await p.getByRole("heading", { name: "Join the leaderboard" }).waitFor();
+    await p.getByLabel("Leaderboard name").fill(name);
+    await p.getByRole("button", { name: "Join", exact: true }).click();
+  };
+  try {
+    const a = await phone(seeded(3600, 2, "black"));
+    await join(a, names.a);
+    await a.locator(`[data-player="${names.a}"]`, { hasText: "you" }).waitFor();
+    assert((await a.locator(`[data-player="${names.a}"]`).innerText()).includes("1h 00m"), "an hour studied shows as 1h 00m");
+    await a.screenshot({ path: `${SHOTS}/20-leaderboard.png` });
+
+    const b = await phone(seeded(1800, 5, "white"));
+    await join(b, names.b);
+    await b.locator(`[data-player="${names.b}"]`, { hasText: "you" }).waitFor();
+    // Ranked by study time this week: a (1h) above b (30m).
+    const order = await b.locator("[data-player]").evaluateAll((els) => els.map((e) => e.getAttribute("data-player")));
+    assert(order.indexOf(names.a) >= 0 && order.indexOf(names.a) < order.indexOf(names.b), "more study time ranks higher");
+    // By lessons, b (5) goes above a (2).
+    await b.getByRole("radio", { name: "Lessons" }).click();
+    const byLessons = await b.locator("[data-player]").evaluateAll((els) => els.map((e) => e.getAttribute("data-player")));
+    assert(byLessons.indexOf(names.b) < byLessons.indexOf(names.a), "more lessons ranks higher when ranking by lessons");
+    await b.getByRole("radio", { name: "All time" }).click();
+    await b.locator(`[data-player="${names.a}"]`).waitFor();
+
+    // A name can only be used once.
+    const c = await phone(seeded(0, 0, "orange"));
+    await join(c, names.a.toUpperCase());
+    await c.getByRole("alert").filter({ hasText: /taken/ }).waitFor();
+
+    // A backup carries the entry, so a new phone carries on with the same name.
+    await a.goto(BASE + "/settings");
+    const [dl] = await Promise.all([a.waitForEvent("download"), a.getByRole("button", { name: /Export my data/ }).click()]);
+    const backup = JSON.parse(await (await import("node:fs")).promises.readFile(await dl.path(), "utf8"));
+    assert(backup.board?.name === names.a && typeof backup.board.token === "string", "the backup holds the leaderboard entry");
+
+    // Leaving deletes the entry.
+    await b.goto(BASE + "/leaderboard");
+    await b.getByRole("button", { name: "Leave the leaderboard" }).click();
+    await b.getByRole("button", { name: "Leave", exact: true }).click();
+    await b.getByRole("heading", { name: "Join the leaderboard" }).waitFor();
+    assert(await b.locator(`[data-player="${names.b}"]`).count() === 0, "gone from the board after leaving");
+  } finally {
+    // Never leave test players on the board.
+    for (const p of phones) {
+      await p.evaluate(async () => {
+        const a = JSON.parse(localStorage.getItem("pawprint.board") ?? "null");
+        if (a) await fetch("/api/board", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "leave", token: a.token }) });
+      }).catch(() => {});
+      await p.context().close();
+    }
+  }
+});
+
 await step("no uncaught errors in the browser console", async () => {
   const relevant = consoleErrors.filter((e) => !/Failed to load resource.*(503|404)/.test(e));
   assert(!relevant.length, relevant.slice(0, 5).join("\n"));
