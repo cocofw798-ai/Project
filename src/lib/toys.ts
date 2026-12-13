@@ -7,7 +7,7 @@ import type { AppState } from "./state-types";
  * (reading a lesson, its practice, its checkpoint, a review), so playing is
  * something studying earns. Nothing here is ever taken away again.
  */
-export type ToyId = "treats" | "feather" | "yarn" | "laser" | "box" | "mouse" | "cake";
+export type ToyId = "treats" | "cocoa" | "feather" | "yarn" | "laser" | "box" | "mouse" | "cake";
 
 export type Toy = {
   id: ToyId;
@@ -24,6 +24,7 @@ export type Toy = {
 
 export const TOYS: Toy[] = [
   { id: "treats", name: "Treats", unlockAt: 0, blurb: "One for every stop or focus session you finish.", howTo: "Tap the floor to drop a treat there." },
+  { id: "cocoa", name: "Hot chocolate", unlockAt: 0, blurb: "A steaming mug with marshmallows. Every cat has an opinion.", howTo: "Tap the floor to pour a fresh mug there." },
   { id: "feather", name: "Feather wand", unlockAt: 2, blurb: "A feather on a string. Hard to resist.", howTo: "Drag the feather around. Low and slow makes a cat stalk; up high makes it jump." },
   { id: "yarn", name: "Ball of yarn", unlockAt: 5, blurb: "Rolls, bounces, gets batted under things.", howTo: "Flick the ball to roll it. Your cat will bat it back." },
   { id: "laser", name: "Laser pointer", unlockAt: 10, blurb: "The red dot. Nobody has ever caught it.", howTo: "Touch and drag along the floor. Lift your finger to switch it off.", howToMouse: "Move the pointer along the floor. Move it out of the room to switch it off." },

@@ -6,6 +6,8 @@ import { birthdayBus, companionBus } from "@/lib/events";
 import { useBirthday } from "@/components/birthday/useBirthday";
 import { useAppState } from "@/lib/store";
 import { CatSvg } from "./CatSvg";
+import { useFestive } from "@/components/festive/useFestive";
+import { Tree } from "@/components/festive/Tree";
 import { CAT_BY_ID, catName } from "./cats";
 import { useCatBehavior } from "./useCatBehavior";
 import { touchMoment, useCatVoice, type Moment } from "./voice";
@@ -37,6 +39,7 @@ export function CompanionStage() {
 
 function Stage() {
   const s = useAppState();
+  const festive = useFestive().on;
   const cat = CAT_BY_ID[s.companion.catId];
   const name = catName(cat.id, s.companion.names);
   const animate = useAnimationAllowed();
@@ -94,6 +97,10 @@ function Stage() {
     <div className="relative">
       <div ref={stageRef} className="cat-stage relative h-[150px] overflow-hidden rounded-xl">
         <Sunbeam />
+        {festive && (
+          <div className="pointer-events-none absolute bottom-0 right-1" aria-hidden><Tree height={104} /></div>
+        )}
+        {festive && <div className="stage-snow pointer-events-none absolute inset-x-0 bottom-0 h-3" aria-hidden />}
         <button
           type="button"
           {...b.touch}

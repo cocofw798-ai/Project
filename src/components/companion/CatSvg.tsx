@@ -401,6 +401,7 @@ function FrontHead({ cat, v, still, yaw = 0 }: { cat: CatDef; v: CatView; still?
   return (
     <g className={`cat-head ears-${v.ears}`} style={{ transform: `rotate(${still ? 0 : v.tilt}deg) translate(${look * 1.4}px, ${ly * 1.6}px)` }}>
       <g key={v.nod} className={v.nod ? "cat-nod" : undefined}>
+        {extras.costume === "reindeer" && <g className="cat-par" style={par(yaw * 3)}><FrontAntlers /></g>}
         {ear("l")}{ear("r")}
         <g transform={`scale(${wide} 1)`}>
           <path d={DFACE.ruff} fill={p.fur} /><path d={mirror(DFACE.ruff)} fill={p.fur} />
@@ -444,13 +445,18 @@ function FrontHead({ cat, v, still, yaw = 0 }: { cat: CatDef; v: CatView; still?
             <path d={DFACE.nose} fill={p.nose} />
             <path d={DFACE.noseHi} stroke="#fff" strokeOpacity={0.45} strokeWidth={1.4 * HK} fill="none" strokeLinecap="round" />
           </g>
+          {extras.costume === "reindeer" && <RedNose cx={0} cy={zy(114)} r={3.1} />}
           <FrontMouth v={v} p={p} />
+          {extras.costume === "santa" && <g transform={`scale(${wide} 1)`}><FrontBeard /></g>}
+          {extras.costume === "reindeer" && <BellCollar y={zy(148)} w={13} />}
+          {extras.costume === "elf" && <ElfCollar y={zy(147)} />}
           <Whiskers p={p} side={-1} reach={wide * (yaw < 0 ? 1 - Math.abs(yaw) * 0.6 : 1)} />
           <Whiskers p={p} side={1} reach={wide * (yaw > 0 ? 1 - Math.abs(yaw) * 0.6 : 1)} />
           {extras.envelope && <FrontEnvelope />}
         </g>
         {extras.hat && <g className="cat-par" style={par(yaw * 3)}><g transform="translate(0 -3)"><PartyHat /></g></g>}
-        {extras.santa && !extras.hat && <g className="cat-par" style={par(yaw * 3)}><g transform="translate(0 -3)"><SantaHat /></g></g>}
+        {(extras.santa || extras.costume === "santa") && !extras.hat && <g className="cat-par" style={par(yaw * 3)}><g transform="translate(0 -3)"><SantaHat /></g></g>}
+        {extras.costume === "elf" && !extras.hat && <g className="cat-par" style={par(yaw * 3)}><g transform="translate(0 -3)"><ElfHat /></g></g>}
       </g>
     </g>
   );
@@ -460,8 +466,14 @@ function FrontHead({ cat, v, still, yaw = 0 }: { cat: CatDef; v: CatView; still?
 /*  Things a cat can carry or wear for an occasion                   */
 /* ================================================================ */
 
-/** Extras drawn on the head: an envelope held in the mouth, a party hat, a Santa hat in December. */
-export type CatExtras = { envelope?: boolean; hat?: boolean; santa?: boolean };
+/**
+ * Extras drawn on the head: an envelope held in the mouth, a party hat, a Santa hat,
+ * or a whole Christmas costume (each cat has its own).
+ */
+export type Costume = "reindeer" | "santa" | "elf";
+export type CatExtras = { envelope?: boolean; hat?: boolean; santa?: boolean; costume?: Costume };
+/** Who dresses as what at Christmas: Ink the reindeer, Marmalade as Santa, Quill the elf. */
+export const COSTUME: Record<string, Costume> = { black: "reindeer", orange: "santa", white: "elf" };
 const ExtrasContext = createContext<CatExtras>({});
 
 const PAPER = "#fbf4e6", PAPER_EDGE = "#b89d72", SEAL = "#d8384f";
@@ -512,6 +524,104 @@ function SantaHat({ profile }: { profile?: boolean }) {
   );
 }
 
+/* ---------------- Christmas costumes ---------------- */
+
+const ANTLER = "#9a6a43", ANTLER_HI = "#c99a6c", GOLD = "#f2c14e", GOLD_EDGE = "#a77d14";
+const ELF = "#2f9e5b", ELF_EDGE = "#1b6a3b", RIBBON = "#d8343f";
+
+/** One antler (the right one), as strokes: a beam sweeping up and out with three tines. */
+const ANTLER_D = "M 5 -13.6 C 6 -21 9.4 -27 14.6 -34 M 7.2 -20.6 C 4.4 -23.4 3.4 -27 4 -30.6 M 10.6 -27 C 9.2 -30.4 9.6 -34.4 11.6 -37.4 M 12.6 -29.8 C 15.8 -29.6 18.6 -31 20.2 -34.4";
+/** Ink's antlers, standing up behind the ears. */
+function FrontAntlers() {
+  return (
+    <g className="cat-antlers" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d={`${ANTLER_D} ${mirror(ANTLER_D)}`} stroke={ANTLER} strokeWidth={2.4} />
+      <path d={`${ANTLER_D} ${mirror(ANTLER_D)}`} stroke={ANTLER_HI} strokeWidth={0.8} transform="translate(-0.4 -0.3)" opacity={0.8} />
+    </g>
+  );
+}
+function ProfileAntlers() {
+  const d = "M -3 -12 C -4.6 -19 -8 -25 -13 -31 M -4.8 -18.6 C -2.2 -21.4 -1.4 -25 -2 -28.4 M -8.4 -24.6 C -7.4 -28 -8 -31.6 -9.8 -34.4 M -10.4 -27.4 C -13.6 -27.2 -16.4 -28.6 -18 -31.6";
+  return (
+    <g className="cat-antlers" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} stroke={ANTLER} strokeWidth={2.2} /><path d={d} stroke={ANTLER_HI} strokeWidth={0.7} transform="translate(0.4 -0.3)" opacity={0.8} />
+    </g>
+  );
+}
+/** A shiny red nose that glows. */
+function RedNose({ cx, cy, r }: { cx: number; cy: number; r: number }) {
+  return (
+    <g className="cat-red-nose">
+      <circle className="cat-nose-glow" cx={cx} cy={cy} r={r * 2} fill="#ff5a6a" opacity={0.28} />
+      <circle cx={cx} cy={cy} r={r} fill="#e3263b" stroke="#a3121f" strokeWidth={0.4} />
+      <circle cx={cx - r * 0.35} cy={cy - r * 0.38} r={r * 0.3} fill="#ffffff" opacity={0.85} />
+    </g>
+  );
+}
+/** A red ribbon round the neck with a little gold bell. */
+function BellCollar({ y, w }: { y: number; w: number }) {
+  return (
+    <g className="cat-collar">
+      <path d={`M ${-w} ${y - 3} Q 0 ${y + 2.6} ${w} ${y - 3}`} fill="none" stroke={RIBBON} strokeWidth={2.4} strokeLinecap="round" />
+      <g className="cat-bell" style={{ transformOrigin: `0px ${y}px` }}>
+        <circle cx={0} cy={y + 2.4} r={2.5} fill={GOLD} stroke={GOLD_EDGE} strokeWidth={0.45} />
+        <path d={`M -1.4 ${y + 2.9} L 1.4 ${y + 2.9}`} stroke={GOLD_EDGE} strokeWidth={0.5} strokeLinecap="round" />
+        <circle cx={-0.8} cy={y + 1.6} r={0.6} fill="#fff" opacity={0.8} />
+      </g>
+    </g>
+  );
+}
+/** Santa's fluffy white beard, under the muzzle (Marmalade). */
+function FrontBeard() {
+  const puffs: [number, number, number][] = [[-11, 12.2, 3.2], [-8.4, 15.6, 3.6], [-4.6, 18.4, 3.8], [0, 19.6, 4], [4.6, 18.4, 3.8], [8.4, 15.6, 3.6], [11, 12.2, 3.2], [-6, 13, 3.6], [0, 15, 4.2], [6, 13, 3.6]];
+  return (
+    <g className="cat-beard">
+      {puffs.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r + 0.5} fill={FUR_EDGE} />)}
+      {puffs.map(([x, y, r], i) => <circle key={`f${i}`} cx={x} cy={y} r={r} fill={FUR} />)}
+      <path d="M -6 11.2 C -3 12.6 3 12.6 6 11.2" fill="none" stroke={FUR_EDGE} strokeWidth={0.5} strokeLinecap="round" />
+    </g>
+  );
+}
+function ProfileBeard() {
+  const puffs: [number, number, number][] = [[14, 8.6, 2.8], [11, 11.4, 3.2], [7.4, 13.2, 3.4], [3.6, 12.4, 3], [9.4, 9, 3]];
+  return (
+    <g className="cat-beard">
+      {puffs.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r + 0.5} fill={FUR_EDGE} />)}
+      {puffs.map(([x, y, r], i) => <circle key={`f${i}`} cx={x} cy={y} r={r} fill={FUR} />)}
+    </g>
+  );
+}
+/** A pointed green elf hat with a striped cuff, its tip flopping over to a jingle bell. */
+function ElfHat({ profile }: { profile?: boolean }) {
+  return (
+    <g className="cat-elf-hat" transform={profile ? "translate(-1.5 0.5) rotate(-12 0 -13)" : "rotate(-3 0 -13)"}>
+      <path d="M -7.4 -13.6 C -5.6 -23 -1.2 -31 5 -36.4 C 9.4 -40 15 -38.6 17.6 -33.6 C 14.6 -35.2 11 -34.6 9 -31.6 C 7.6 -25.6 7.4 -19.6 7.6 -13.6 Z" fill={ELF} stroke={ELF_EDGE} strokeWidth={0.6} strokeLinejoin="round" />
+      <path d="M -3.6 -22.6 C -1.6 -27.6 1.4 -31.4 5 -34" fill="none" stroke="#ffffff" strokeWidth={0.9} strokeLinecap="round" opacity={0.3} />
+      <path d="M -9 -15.6 L 9 -15.6 L 9 -11 L -9 -11 Z" fill={RIBBON} stroke="#9e1f2a" strokeWidth={0.5} strokeLinejoin="round" />
+      <path d="M -6.6 -15.6 L -4.6 -11 M -2.2 -15.6 L -0.2 -11 M 2.2 -15.6 L 4.2 -11 M 6.6 -15.6 L 8.4 -11.6" stroke="#ffffff" strokeWidth={1.1} />
+      <g className="cat-bell" style={{ transformOrigin: "17.4px -33px" }}>
+        <circle cx={17.6} cy={-31.4} r={2.4} fill={GOLD} stroke={GOLD_EDGE} strokeWidth={0.45} />
+        <circle cx={16.9} cy={-32.2} r={0.6} fill="#fff" opacity={0.8} />
+      </g>
+    </g>
+  );
+}
+/** The elf's collar: green and red points with a bell in front. */
+function ElfCollar({ y }: { y: number }) {
+  const pts = [-12, -8, -4, 0, 4, 8, 12];
+  return (
+    <g className="cat-collar">
+      {pts.slice(0, -1).map((x, i) => (
+        <path key={x} d={`M ${x} ${y - 3 + Math.abs(x) * 0.06} L ${x + 4} ${y - 3 + Math.abs(x + 4) * 0.06} L ${x + 2} ${y + 2.6 - Math.abs(x + 2) * 0.12} Z`} fill={i % 2 ? RIBBON : ELF} stroke={i % 2 ? "#9e1f2a" : ELF_EDGE} strokeWidth={0.45} strokeLinejoin="round" />
+      ))}
+      <g className="cat-bell" style={{ transformOrigin: `0px ${y}px` }}>
+        <circle cx={0} cy={y + 3.6} r={2.2} fill={GOLD} stroke={GOLD_EDGE} strokeWidth={0.45} />
+        <circle cx={-0.7} cy={y + 2.9} r={0.55} fill="#fff" opacity={0.8} />
+      </g>
+    </g>
+  );
+}
+
 /** A face seen side-on, looking right. */
 function ProfileHead({ cat, v }: { cat: CatDef; v: CatView }) {
   const p = cat.palette;
@@ -522,6 +632,7 @@ function ProfileHead({ cat, v }: { cat: CatDef; v: CatView }) {
   return (
     <g className={`cat-head cat-head-profile ears-${v.ears}`} style={{ transform: `rotate(${v.tilt + v.lookY * 9}deg) translateY(${v.lookY * 1.4}px)` }}>
       <g key={v.nod} className={v.nod ? "cat-nod" : undefined}>
+        {extras.costume === "reindeer" && <ProfileAntlers />}
         <g className="cat-ear cat-ear-r"><path d={PROFILE.farEar} fill={p.shade} {...edge(p)} /></g>
         <g key={tw?.n} className={`cat-ear cat-ear-l${tw ? " is-twitching" : ""}`}>
           <path d={PROFILE.ear} fill={pt.headP} {...edge(p)} />
@@ -545,9 +656,13 @@ function ProfileHead({ cat, v }: { cat: CatDef; v: CatView }) {
         <g className="cat-whiskers cat-whiskers-r" stroke={p.whisker} strokeWidth={0.5} strokeLinecap="round" fill="none" opacity={0.85}>
           <path d="M 14 4.6 Q 22 1 32 1.4" /><path d="M 14 5.4 Q 23 4.6 33 6.4" /><path d="M 13.6 6.2 Q 21 8 30 11.6" />
         </g>
+        {extras.costume === "reindeer" && <><RedNose cx={18.4} cy={1.6} r={2.4} /><path d="M -6 11 Q 2 14.6 9.6 10.6" fill="none" stroke={RIBBON} strokeWidth={2.2} strokeLinecap="round" /><circle cx={3} cy={14.4} r={2.2} fill={GOLD} stroke={GOLD_EDGE} strokeWidth={0.45} /></>}
+        {extras.costume === "santa" && <ProfileBeard />}
+        {extras.costume === "elf" && <path d="M -6 10.4 L -2 10.8 L -3.6 15 Z M -2 10.8 L 2 11.4 L 0.4 15.6 Z M 2 11.4 L 6 11.4 L 4.4 15.4 Z M 6 11.4 L 9.6 10.4 L 8.4 14.4 Z" fill={ELF} stroke={ELF_EDGE} strokeWidth={0.45} strokeLinejoin="round" />}
         {extras.envelope && <ProfileEnvelope />}
         {extras.hat && <PartyHat profile />}
-        {extras.santa && !extras.hat && <SantaHat profile />}
+        {(extras.santa || extras.costume === "santa") && !extras.hat && <SantaHat profile />}
+        {extras.costume === "elf" && !extras.hat && <ElfHat profile />}
       </g>
     </g>
   );
@@ -735,6 +850,7 @@ const FS_K = 0.56;
 function fsScale(cat: CatDef) { return cat.build === "chunky" ? 1.32 : 0.92; }
 
 function Sit({ cat, v }: { cat: CatDef; v: CatView }) {
+  const santaBelt = useContext(ExtrasContext).costume === "santa";
   const p = cat.palette;
   const pt = usePaint();
   const fat = cat.build === "chunky";
@@ -784,6 +900,11 @@ function Sit({ cat, v }: { cat: CatDef; v: CatView }) {
             <path d={FS.bellyLight} fill={p.light ?? p.fur} />
             <path d="M 92 270 C 104 278 136 278 148 270" fill="none" stroke={p.shade} strokeWidth={2.6} strokeLinecap="round" opacity={0.5} />
             <path d="M 96 214 C 108 208 132 208 144 214" fill="none" stroke="#fff" strokeWidth={2.6} strokeLinecap="round" opacity={0.35} />
+            {santaBelt && (
+              <g className="cat-santa-belt">
+                <path d="M 72.6 226 C 100 236 140 236 167.4 226 L 168.6 241 C 140 251 100 251 71.4 241 Z" fill="#2b2026" stroke="#120d10" strokeWidth={1.2} strokeLinejoin="round" />
+              </g>
+            )}
           </g>
         )}
         {/* far (left) front leg */}
@@ -806,6 +927,15 @@ function Sit({ cat, v }: { cat: CatDef; v: CatView }) {
             <path d="M 125 200 C 125 230 125 252 125 270" fill="none" stroke={p.hi} strokeWidth={3} strokeLinecap="round" opacity={0.35} />
             <ellipse cx={132.5} cy={281} rx={10.6} ry={5.6} fill={p.paw ?? p.fur} />
             <path d="M 136 279 L 135.5 285 M 130 279 L 129.5 285" stroke={p.edge} strokeWidth={1.3} strokeLinecap="round" opacity={0.8} />
+          </g>
+        )}
+        {santaBelt && !v.groom && (
+          <g className="cat-santa-belt">
+            {/* the belt carries on across the front legs, with a big gold buckle */}
+            <path d="M 96 236.6 C 104 238.4 136 238.4 144 236.6 L 144 251 C 136 252.8 104 252.8 96 251 Z" fill="#2b2026" stroke="#120d10" strokeWidth={1.2} strokeLinejoin="round" />
+            <rect x={106} y={232} width={28} height={23} rx={3.4} fill="none" stroke={GOLD} strokeWidth={4.6} />
+            <rect x={106} y={232} width={28} height={23} rx={3.4} fill="none" stroke={GOLD_EDGE} strokeWidth={0.9} />
+            <path d="M 111 243.5 L 126 243.5" stroke={GOLD} strokeWidth={3.2} strokeLinecap="round" />
           </g>
         )}
         {p.stripes && <g fill="none" stroke={p.stripes} strokeWidth={3.2} strokeLinecap="round" opacity={0.7}><path d="M 98 214 L 106 216" /><path d="M 97.5 232 L 106 234" /><path d="M 97 250 L 105 252" /><path d="M 142 214 L 134 216" /><path d="M 142.5 232 L 134 234" /><path d="M 143 250 L 135 252" /></g>}
@@ -1441,12 +1571,13 @@ export function CatSvg({ cat, view: v0, walking = false, size = 200, label, gait
   // Tails and hops reach outside the drawing's box, so the true-colour canvas reaches further.
   const { svgRef, canvas } = useTrueColour(size, h, 0.3, true);
   const party = useHatDay();
-  const santa = useFestive().on;
+  const festive = useFestive().on;
   const worn = useMemo(() => {
     if (party && !extras.hat) return { ...extras, hat: true };
-    if (santa && !extras.hat && !extras.santa) return { ...extras, santa: true };
+    // At Christmas each cat dresses up: Ink the reindeer, Marmalade as Santa, Quill the elf.
+    if (festive && !extras.hat && !extras.santa && !extras.costume) return { ...extras, costume: COSTUME[cat.id] };
     return extras;
-  }, [party, santa, extras]);
+  }, [party, festive, extras, cat.id]);
   return (
     <ExtrasContext.Provider value={worn}>
     <PaintContext.Provider value={paints}>

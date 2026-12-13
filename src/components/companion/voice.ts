@@ -75,8 +75,46 @@ export const VOICE: Record<CatId, Record<Moment, string[]>> = {
   },
 };
 
+/**
+ * Extra lines for the festive season, in costume: Ink the reindeer, Marmalade
+ * as Santa, Quill the elf. Mixed in with the usual ones (no recordings: bubbles only).
+ */
+export const FESTIVE_VOICE: Record<CatId, Partial<Record<Moment, string[]>>> = {
+  black: {
+    greet: ["Merry Christmas. The antlers were not my idea.", "You're back. My nose is glowing. Don't comment."],
+    poke: ["Yes, the nose lights up. No, I can't turn it off.", "Mind the antlers.", "I am a very serious reindeer."],
+    pet: ["…festive. Acceptable.", "Careful. These antlers are borrowed."],
+    correct: ["Correct. Nice list.", "Precisely. Santa's taking notes."],
+    "lesson-complete": ["Lesson finished. That's going on the nice list."],
+    tail: ["Reindeer tails are also not buttons."],
+  },
+  orange: {
+    greet: ["Ho ho ho! Have you got snacks?", "Merry Christmas! I ate the cookies. All of them."],
+    poke: ["Ho ho… mrrp?", "Santa is napping.", "The belt's a bit tight. Long story.", "Ho ho hold on, five more minutes."],
+    pet: ["Ho ho ho. Yes. There.", "You're on the nice list. Keep scratching."],
+    correct: ["Ho ho ho! Nice list!", "Good job! Have a mince pie. I'll have two."],
+    "lesson-complete": ["Done! Present-opening nap time."],
+    tail: ["Oi! Santa's tail is off limits."],
+  },
+  white: {
+    greet: ["Merry Christmas! I've been testing the toys. For safety.", "Elf reporting for duty!"],
+    poke: ["Jingle! Did you hear my bell?", "Elf business. Very important.", "Is the workshop open yet?"],
+    pet: ["Jingle jingle! More please!", "Best boss in the workshop."],
+    correct: ["Correct! Toy approved!", "Yes! Adding you to the nice list!"],
+    "lesson-complete": ["Lesson wrapped! With a bow!"],
+    tail: ["Hey! Elf tails are delicate!"],
+  },
+};
+
+/** Is it the festive season with decorations on? Read from the page, so this file stays free of the store. */
+function festiveNow(): boolean {
+  return typeof document !== "undefined" && document.documentElement.dataset.festive === "on";
+}
+
 export function pickLine(cat: CatId, m: Moment, avoid?: string | null): string {
-  const lines = VOICE[cat][m];
+  const extra = festiveNow() ? FESTIVE_VOICE[cat][m] ?? [] : [];
+  // About half the time at Christmas, a seasonal line.
+  const lines = extra.length && Math.random() < 0.5 ? extra : VOICE[cat][m];
   const pool = lines.length > 1 ? lines.filter((l) => l !== avoid) : lines;
   return pool[Math.floor(Math.random() * pool.length)];
 }

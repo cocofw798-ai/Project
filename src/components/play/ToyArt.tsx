@@ -20,6 +20,34 @@ function Art({ w, h, viewBox, children, pad = 0.15, className }: { w: number; h:
   );
 }
 
+/** A Christmas mug of hot chocolate with marshmallows; `level` (0–1) is how full it is. */
+export function CocoaArt({ size = 40, level = 1, still = false }: { size?: number; level?: number; still?: boolean }) {
+  const top = 9 + (1 - level) * 15; // surface of the drink inside the mug (y 9 full … 24 empty)
+  return (
+    <Art w={size} h={size * 1.05} viewBox="0 0 40 42" pad={0.4}>
+      {level > 0.05 && !still && (
+        <g fill="none" stroke="#c9c2d4" strokeWidth={1.2} strokeLinecap="round" opacity={0.85}>
+          <path className="cocoa-steam" d="M 13 7 C 11 4 15 2 13 -2" /><path className="cocoa-steam" style={{ animationDelay: ".7s" }} d="M 20 6 C 18 3 22 1 20 -3" /><path className="cocoa-steam" style={{ animationDelay: "1.4s" }} d="M 27 7 C 25 4 29 2 27 -2" />
+        </g>
+      )}
+      <path d="M 33 15 C 40 15 40 27 32 27" fill="none" stroke="#b5222f" strokeWidth={3.2} strokeLinecap="round" />
+      <path d="M 6 9 L 34 9 L 32.4 36 C 32.2 38.6 30 40 27.6 40 L 12.4 40 C 10 40 7.8 38.6 7.6 36 Z" fill="#d8343f" stroke="#8e1a25" strokeWidth={0.9} strokeLinejoin="round" />
+      <ellipse cx={20} cy={9} rx={14} ry={3.2} fill="#5a2e1c" stroke="#8e1a25" strokeWidth={0.9} />
+      {level > 0.05 && (
+        <g>
+          <ellipse cx={20} cy={top} rx={13 - (1 - level) * 1.2} ry={2.7} fill="#7a4228" />
+          {level > 0.55 && <g fill="#fffaf2" stroke="#e1d6c6" strokeWidth={0.5}><rect x={11} y={top - 3.4} width={5} height={4} rx={1.2} transform={`rotate(-12 13 ${top})`} /><rect x={18} y={top - 4} width={5} height={4} rx={1.2} transform={`rotate(10 20 ${top})`} /><rect x={24} y={top - 3} width={5} height={4} rx={1.2} transform={`rotate(-6 26 ${top})`} /></g>}
+        </g>
+      )}
+      {/* a band of white with a little holly sprig */}
+      <path d="M 7.2 22 L 32.8 22 L 32.5 28 L 7.5 28 Z" fill="#fbf8f2" opacity={0.95} />
+      <path d="M 16 25 C 17.6 22.6 19 22.6 20 25 C 21 22.6 22.4 22.6 24 25 C 22.4 27.4 21 27.4 20 25 C 19 27.4 17.6 27.4 16 25 Z" fill="#2f9e5b" />
+      <circle cx={20} cy={25} r={1.3} fill="#d8343f" />
+      <path d="M 10 12 L 9 34" stroke="#ffffff" strokeWidth={1.4} strokeLinecap="round" opacity={0.3} />
+    </Art>
+  );
+}
+
 /** A fish-shaped treat. */
 export function TreatArt({ size = 22 }: { size?: number }) {
   return (
@@ -138,5 +166,6 @@ export function ToyIcon({ id, size = 40 }: { id: ToyId; size?: number }) {
     case "box": return <BoxFrontArt w={size * 0.9} />;
     case "mouse": return <MouseArt size={size * 0.85} />;
     case "cake": return <CakeSlice size={size * 0.9} />;
+    case "cocoa": return <CocoaArt size={size * 0.85} level={1} still />;
   }
 }

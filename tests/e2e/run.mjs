@@ -415,6 +415,24 @@ await step("play room: treats get eaten, locked toys show how far away they are"
   await page.getByRole("button", { name: "Put it away" }).click();
 });
 
+await step("play room: hot chocolate is out from the start, and Quill knows better", async () => {
+  await page.goto(BASE + "/settings");
+  await page.getByRole("radiogroup", { name: "Choose your companion" }).getByRole("radio").nth(2).click();
+  await page.waitForTimeout(600);
+  await page.goto(BASE + "/play");
+  await page.getByRole("heading", { name: /Play with/ }).waitFor();
+  const mug = page.locator('[data-toy="cocoa"]:visible, [data-chip="cocoa"]:visible').first();
+  assert(!(await mug.isDisabled()), "hot chocolate needs no stops");
+  await mug.click();
+  await page.locator('[data-el="cocoa"]').waitFor();
+  await page.locator('[data-el="say"]', { hasText: "chocolate kills us" }).waitFor({ timeout: 15000 });
+  await page.screenshot({ path: `${SHOTS}/11-play-cocoa.png` });
+  await page.getByRole("button", { name: "Put it away" }).click();
+  await page.goto(BASE + "/settings");
+  await page.getByRole("radiogroup", { name: "Choose your companion" }).getByRole("radio").nth(0).click();
+  await page.waitForTimeout(600);
+});
+
 await step("focus timer: the block ends, the break starts, a treat is earned", async () => {
   await page.goto(BASE + "/focus");
   await page.getByRole("button", { name: "Start focus" }).click();
@@ -458,13 +476,14 @@ await step("birthday: nothing shows on anyone else's device, not even with the p
   await page.goto(BASE + "/?birthday=off");
 });
 
-await step("festive look: lights, Santa hats, snow and a tree, and it can be switched off", async () => {
+await step("festive look: Christmas colours, costumes, lights, snow and a tree, and it can be switched off", async () => {
   // The preview flag shows the December look in any month.
   await page.goto(BASE + "/?festive=preview");
   await page.getByRole("heading", { level: 1 }).first().waitFor();
   await page.waitForTimeout(800);
   assert(await page.locator(".fairy-bulb").count() > 0, "fairy lights hang from the top bar");
-  assert(await page.locator(".cat-santa-hat").count() > 0, "the cat wears a Santa hat");
+  assert(await page.locator(".cat-antlers, .cat-santa-hat, .cat-elf-hat").count() > 0, "the cat is dressed up for Christmas");
+  assert(await page.evaluate(() => document.documentElement.dataset.festive) === "on", "the whole app wears Christmas colours");
   assert(await page.locator("canvas.festive-snow").count() === 1, "snow falls behind the page");
   await page.goto(BASE + "/play");
   await page.getByRole("heading", { name: /Play with/ }).waitFor();
@@ -475,7 +494,8 @@ await step("festive look: lights, Santa hats, snow and a tree, and it can be swi
   assert(await page.locator("canvas.festive-snow").count() === 0, "snow can be turned off on its own");
   await page.locator("#festive-look").click();
   await page.waitForTimeout(200);
-  assert(await page.locator(".fairy-bulb, .cat-santa-hat").count() === 0, "the whole look can be turned off");
+  assert(await page.locator(".fairy-bulb, .cat-santa-hat, .cat-antlers, .cat-elf-hat").count() === 0, "the whole look can be turned off");
+  assert(await page.evaluate(() => document.documentElement.dataset.festive) === undefined, "and the usual colours come back");
   await page.locator("#festive-look").click();
   await page.waitForTimeout(200);
   await page.locator("#festive-snow").click();

@@ -20,6 +20,8 @@ export type ToyState = {
   treats: { id: number; x: number; y: number; vy: number }[];
   box: { x: number; placed: boolean; catIn: boolean };
   mouse: { x: number; y: number; vy: number; placed: boolean };
+  /** A mug of hot chocolate: how full it is (0–1), and whether the cat has seen to this pour yet. */
+  cocoa: { x: number; placed: boolean; level: number; seen: boolean };
 };
 
 export function emptyToys(): ToyState {
@@ -31,6 +33,7 @@ export function emptyToys(): ToyState {
     treats: [],
     box: { x: 0, placed: false, catIn: false },
     mouse: { x: 0, y: 0, vy: 0, placed: false },
+    cocoa: { x: 0, placed: false, level: 0, seen: true },
   };
 }
 
@@ -58,6 +61,14 @@ export type PlayCtx = {
   nudgeMouse(dx: number): void;
   /** A short line under the room (said by the app, about the cat). */
   say(text: string): void;
+  /** Words in a speech bubble over the cat's head: the cat itself talking. */
+  speak(text: string): void;
+  /** Drink some of the hot chocolate (0–1 of a mug). */
+  sip(amount: number): void;
+  /** This pour has had the cat's reaction. */
+  cocoaSeen(): void;
+  /** A paw pushes the mug along the floor. */
+  nudgeCocoa(dx: number): void;
   name: string;
 };
 
@@ -485,6 +496,105 @@ function mouse(c: PlayCtx) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Hot chocolate                                                       */
+/* ------------------------------------------------------------------ */
+
+/** What Quill says, pour after pour (the first is the one that matters). */
+export const QUILL_COCOA_LINES = [
+  "You know chocolate kills us, right?",
+  "Still chocolate. Still no.",
+  "Are you trying to get rid of me?",
+  "I'll have a treat instead, thanks.",
+  "I'm telling Santa about this.",
+];
+
+/**
+ * A mug of hot chocolate. Ink gives it careful, dignified licks; Marmalade
+ * devours the lot; Quill knows better, and says so.
+ */
+function cocoa(c: PlayCtx) {
+  let refusals = 0;
+  return async (a: Actor) => {
+    const m = c.toy().cocoa;
+    if (!m.placed || m.seen) { await a.wait(300); return; }
+    c.cocoaSeen();
+    a.set({ ears: "forward", pupils: "round", tail: "up", effect: "alert" });
+    await a.goTo("sit");
+    lookToward(a, c, m.x, 0); await a.wait(c.catId === "orange" ? 500 : 800);
+    a.set({ effect: null });
+
+    if (c.catId === "white") {
+      // Trots over keen as anything, sniffs... and stops dead.
+      a.sound("chirp");
+      await goTo(a, c, m.x, { speed: 1.8, part: 0.7 });
+      a.snap("crouch");
+      a.set({ lookY: 1, peer: true }); await a.wait(700);
+      a.set({ peer: false, eyes: "wide", pupils: "wide", ears: "back", tail: "idle", effect: "alert" }); await a.wait(700);
+      a.set({ effect: null });
+      a.snap("sit");
+      a.set({ pawTap: true }); a.sound("paw"); c.nudgeCocoa(a.facing() * 46); await a.wait(380); a.set({ pawTap: false });
+      // Turns to you, unimpressed.
+      a.set({ turn: 0, look: 0, lookY: 0, eyes: "half", pupils: "slit", ears: "neutral" }); await a.wait(500);
+      const line = QUILL_COCOA_LINES[Math.min(refusals, QUILL_COCOA_LINES.length - 1)];
+      refusals++;
+      c.speak(line);
+      c.say(`${c.name} won't touch it. Fair enough: real chocolate is poisonous to cats.`);
+      a.set({ tilt: 10 }); await a.wait(1600); a.set({ tilt: 0 }); await a.wait(1400);
+      a.set({ eyes: "open" });
+      await lookAwayIdle(a);
+      return;
+    }
+
+    if (c.catId === "black") {
+      // Approaches with suspicion, sniffs at length, then licks — very small, very careful licks.
+      await goTo(a, c, m.x, { speed: 1, part: 0.72 });
+      a.snap("crouch");
+      a.set({ lookY: 1, peer: true, effect: "huh" }); await a.wait(1200);
+      a.set({ peer: false, effect: null }); await a.wait(300);
+      for (let i = 0; i < 3; i++) {
+        a.set({ mouth: "lick", nod: a.view().nod + 1 }); c.sip(0.07); await a.wait(520);
+        a.set({ mouth: "normal" }); await a.wait(i === 1 ? 900 : 420);
+        if (i === 1) { a.set({ lookY: 0, look: 0, turn: 0, eyes: "wide" }); await a.wait(700); a.set({ lookY: 1, eyes: "open" }); await a.wait(300); } // did you see that?
+      }
+      a.snap("sit");
+      a.set({ lookY: 0, turn: 0, look: 0, blush: true, effect: "sparkle" }); await a.wait(1200);
+      a.set({ effect: null, mouth: "lick" }); await a.wait(500); a.set({ mouth: "normal" });
+      a.set({ glasses: a.view().glasses + 1 }); await a.wait(500);
+      c.say(`${c.name} gives the hot chocolate a careful lick. Then another. Very dignified.`);
+      await slowBlink(a);
+      a.set({ blush: false });
+      return;
+    }
+
+    // Marmalade: hurries (for Marmalade) over and devours the whole thing.
+    a.sound("trill");
+    await goTo(a, c, m.x, { speed: 1.3, part: 0.7 });
+    a.snap("crouch");
+    a.set({ lookY: 1, effect: "hearts", tail: "thump" }); await a.wait(500);
+    a.set({ effect: null });
+    for (let i = 0; i < 8; i++) {
+      a.set({ nod: a.view().nod + 1, mouth: i % 2 ? "lick" : "normal" }); a.sound("crunch"); c.sip(0.13); await a.wait(r(260, 360));
+    }
+    c.sip(1);
+    a.set({ mouth: "normal", stuffed: true, jiggle: a.view().jiggle + 1 }); await a.wait(600);
+    a.snap("sit");
+    a.set({ lookY: 0, mouth: "lick" }); await a.wait(700); a.set({ mouth: "normal", jiggle: a.view().jiggle + 1 }); await a.wait(500);
+    c.say(`${c.name} drank the whole mug. Every drop. Tap the floor to pour another.`);
+    a.snap("sprawl");
+    a.set({ eyes: "closed", effect: "zzz", purr: true, tail: "idle" }); a.sound("purr"); await a.wait(r(4000, 6000));
+    a.set({ effect: null, purr: false, eyes: "half" }); await a.wait(1200);
+    a.set({ stuffed: false, jiggle: a.view().jiggle + 1 });
+  };
+}
+
+/** Looks off to one side for a moment, as if the whole thing never happened. */
+async function lookAwayIdle(a: Actor) {
+  const s = Math.random() < 0.5 ? -1 : 1;
+  a.set({ turn: s, look: s as -1 | 1 }); await a.wait(r(900, 1400));
+  a.set({ turn: null, look: 0 });
+}
+
+/* ------------------------------------------------------------------ */
 
 export function toyScript(kind: ToyId, c: PlayCtx): (a: Actor) => Promise<void> {
   switch (kind) {
@@ -494,6 +604,7 @@ export function toyScript(kind: ToyId, c: PlayCtx): (a: Actor) => Promise<void> 
     case "treats": case "cake": return treats(c);
     case "box": return box(c);
     case "mouse": return mouse(c);
+    case "cocoa": return cocoa(c);
   }
 }
 
@@ -504,6 +615,7 @@ export function toyWantsCat(t: ToyState): boolean {
     case "treats": case "cake": return t.treats.some((x) => x.y <= 0.5);
     case "box": return t.box.placed;
     case "mouse": return t.mouse.placed;
+    case "cocoa": return t.cocoa.placed && !t.cocoa.seen;
     default: return false;
   }
 }

@@ -67,7 +67,18 @@ export const THEMES: ThemePreset[] = [
   },
 ];
 
+/**
+ * The Christmas colours: holly red, pine green and frost by day; a pine-dark
+ * winter night with candle-red and gold after dark. Worn over whichever theme
+ * is chosen while the festive look is on (1 December to 6 January).
+ */
+export const CHRISTMAS: { dark: Palette; light: Palette } = {
+  light: { bg: "#f3f7f5", surface: "#ffffff", surface2: "#e9f2ed", surface3: "#dbe9e1", border: "#d3e2d9", borderStrong: "#a9c4b5", text: "#1a2420", muted: "#46574f", subtle: "#6c7d75", accent: "#b51f30", secondary: "#1d7a4c" },
+  dark: { bg: "#0b1511", surface: "#111f19", surface2: "#172a21", surface3: "#20382c", border: "#21392d", borderStrong: "#365646", text: "#eef6f1", muted: "#a8c2b5", subtle: "#7a9588", accent: "#ff7077", secondary: "#f2c14e" },
+};
+
 export function getTheme(id: string): ThemePreset {
+  if (id === "christmas") return { id: "inkwell", label: "Christmas", ...CHRISTMAS };
   return THEMES.find((t) => t.id === id) ?? THEMES[0];
 }
 
@@ -123,7 +134,7 @@ export function lightSurfaces(accent: string) {
 export function themeVars(themeId: string, mode: "dark" | "light", customAccent?: string | null): Record<string, string> {
   const p = getTheme(themeId)[mode];
   const accent = isHexColor(customAccent) ? customAccent : p.accent;
-  const sf = mode === "light" ? lightSurfaces(accent) : p;
+  const sf = mode === "light" && themeId !== "christmas" ? lightSurfaces(accent) : p;
   return {
     "--bg": sf.bg, "--surface": sf.surface, "--surface-2": sf.surface2, "--surface-3": sf.surface3,
     "--border": sf.border, "--border-strong": sf.borderStrong,
@@ -140,11 +151,13 @@ export function themeVars(themeId: string, mode: "dark" | "light", customAccent?
 export function themeBootScript(storageKey: string): string {
   const presets = JSON.stringify(Object.fromEntries(THEMES.map((t) => [t.id, { dark: t.dark, light: t.light }])));
   return `(function(){try{
-var P=${presets};var s=JSON.parse(localStorage.getItem(${JSON.stringify(storageKey)})||"null");
+var P=${presets};var C=${JSON.stringify(CHRISTMAS)};var s=JSON.parse(localStorage.getItem(${JSON.stringify(storageKey)})||"null");
 var pr=(s&&s.prefs)||{};var id=P[pr.theme]?pr.theme:"inkwell";var m=pr.mode||"light";
 if(m==="system"){m=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}
-var p=P[id][m];var a=/^#[0-9a-f]{6}$/i.test(pr.customAccent||"")?pr.customAccent:p.accent;
-if(m==="light"){var X=function(t){var x=parseInt(a.slice(1),16);return"#"+[16,8,0].map(function(s){var v=Math.round((x>>s&255)*t+255*(1-t));return(v<16?"0":"")+v.toString(16)}).join("")};p={bg:"#ffffff",surface:"#ffffff",surface2:X(.07),surface3:X(.13),border:X(.18),borderStrong:X(.34),text:p.text,muted:p.muted,subtle:p.subtle,secondary:p.secondary};}
+var dt=new Date(),xm=(dt.getMonth()===11||(dt.getMonth()===0&&dt.getDate()<=6))&&!(pr.festive&&pr.festive.decorations===false);
+var p=xm?C[m]:P[id][m];var a=!xm&&/^#[0-9a-f]{6}$/i.test(pr.customAccent||"")?pr.customAccent:p.accent;
+if(xm)document.documentElement.dataset.festive="on";
+if(m==="light"&&!xm){var X=function(t){var x=parseInt(a.slice(1),16);return"#"+[16,8,0].map(function(s){var v=Math.round((x>>s&255)*t+255*(1-t));return(v<16?"0":"")+v.toString(16)}).join("")};p={bg:"#ffffff",surface:"#ffffff",surface2:X(.07),surface3:X(.13),border:X(.18),borderStrong:X(.34),text:p.text,muted:p.muted,subtle:p.subtle,secondary:p.secondary};}
 var r=document.documentElement;r.dataset.mode=m;r.dataset.theme=id;
 var cs=document.querySelector('meta[name="color-scheme"]');if(cs)cs.setAttribute("content","only "+m);
 var map={"--bg":p.bg,"--surface":p.surface,"--surface-2":p.surface2,"--surface-3":p.surface3,"--border":p.border,"--border-strong":p.borderStrong,"--text":p.text,"--text-muted":p.muted,"--text-subtle":p.subtle,"--accent":a,"--secondary":p.secondary};

@@ -10,17 +10,23 @@ import { playSound, unlockAudio } from "@/lib/sound";
 import { TICK_MS, tickStudy } from "@/lib/study-time";
 import { hydrateStore, useAppState, useHydrated } from "@/lib/store";
 import { themeVars } from "@/lib/theme";
+import { setFestiveSound } from "@/lib/sound";
+import { useFestive } from "@/components/festive/useFestive";
 
 function ThemeController() {
   const s = useAppState();
   const hydrated = useHydrated();
   const { theme, mode, customAccent, textScale, reducedMotion, interfaceLanguage } = s.prefs;
+  // At Christmas the whole app wears Christmas colours, over whichever theme is chosen.
+  const festive = useFestive().on;
   useEffect(() => {
     if (!hydrated) return;
     const root = document.documentElement;
     const apply = () => {
       const resolved = mode === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : mode;
-      const vars = themeVars(theme, resolved, customAccent);
+      const vars = festive ? themeVars("christmas", resolved, null) : themeVars(theme, resolved, customAccent);
+      if (festive) root.dataset.festive = "on"; else delete root.dataset.festive;
+      setFestiveSound(festive);
       for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
       root.dataset.mode = resolved;
       root.dataset.theme = theme;
@@ -35,7 +41,7 @@ function ThemeController() {
     const mq = matchMedia("(prefers-color-scheme: light)");
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
-  }, [hydrated, theme, mode, customAccent, textScale, reducedMotion, interfaceLanguage]);
+  }, [hydrated, theme, mode, customAccent, textScale, reducedMotion, interfaceLanguage, festive]);
   return null;
 }
 
