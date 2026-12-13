@@ -166,8 +166,8 @@ function UnitBlock({ unit, currentId }: { unit: Unit; currentId: string | null }
             {unit.strength !== null && <> · <span title="How recently you've got these right">{strengthLabel(unit.strength)}</span></>}
             {unit.status === "familiar" && " · looks familiar"}
           </p>
-          {unit.note && <p className="mt-1 text-xs text-subtle">{unit.note}</p>}
-          {unit.needs.length > 0 && unit.status !== "done" && <p className="mt-1 text-xs text-subtle">Builds on {unit.needs.map((n) => n.title).join(" and ")}, which you haven&apos;t finished. You can still start.</p>}
+          {unit.note && <p className="mt-1 text-xs text-muted">{unit.note}</p>}
+          {unit.needs.length > 0 && unit.status !== "done" && <p className="mt-1 text-xs text-muted">Builds on {unit.needs.map((n) => n.title).join(" and ")}, which you haven&apos;t finished. You can still start.</p>}
         </div>
         {unit.strength !== null && (
           <div className="flex items-center gap-2" aria-label={`Strength: ${strengthLabel(unit.strength)}`}>
@@ -254,7 +254,7 @@ export function NextStopCard() {
     <section className="next-card relative rounded-[18px] bg-accent p-5 text-accent-fg">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm font-medium opacity-75">Next on your trail <span className="opacity-80">— {plan.today.done >= plan.today.goal ? `${plan.today.done} stops today, goal met` : `${plan.today.done} of ${plan.today.goal} stops today`}</span></p>
+          <p className="text-sm font-medium opacity-90">Next on your trail <span>— {plan.today.done >= plan.today.goal ? `${plan.today.done} stops today, goal met` : `${plan.today.done} of ${plan.today.goal} stops today`}</span></p>
           {stop ? (
             <>
               <h2 className="h-section mt-1">{stop.title}</h2>

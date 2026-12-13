@@ -2,7 +2,7 @@
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
 import { oneDark } from "@codemirror/theme-one-dark";
-import CodeMirror from "@uiw/react-codemirror";
+import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CodeLanguage, CodeTest } from "@/content/types";
 import { recordCodeRun } from "@/lib/actions";
@@ -70,7 +70,9 @@ export function CodeEditor({ language, initial, tests, draftKey, minHeight = "18
 
   const extensions = useMemo(() => [
     language === "python" ? python() : javascript(),
-  ], [language]);
+    // Screen readers announce the editor by name.
+    EditorView.contentAttributes.of({ "aria-label": label }),
+  ], [language, label]);
 
   const onChange = (v: string) => { codeRef.current = v; setCode(v); writeDraft(draftKey, v); };
   const reset = () => { codeRef.current = initial; setCode(initial); writeDraft(draftKey, initial); setResult(null); };

@@ -485,6 +485,12 @@ await step("festive look: Christmas colours, costumes, lights, snow and a tree, 
   assert(await page.locator(".cat-antlers, .cat-santa-hat, .cat-elf-hat").count() > 0, "the cat is dressed up for Christmas");
   assert(await page.evaluate(() => document.documentElement.dataset.festive) === "on", "the whole app wears Christmas colours");
   assert(await page.locator("canvas.festive-snow").count() === 1, "snow falls behind the page");
+  const door = page.locator(".advent-door:not(:disabled)").first();
+  await door.scrollIntoViewIfNeeded();
+  await door.click();
+  await page.locator(".advent-fact").waitFor();
+  assert(await page.locator(".advent-door.is-open").count() >= 1, "an advent door opens and stays open");
+  assert((await page.locator(".advent-fact").innerText()).includes("Door "), "and a cat tells a fact behind it");
   await page.goto(BASE + "/play");
   await page.getByRole("heading", { name: /Play with/ }).waitFor();
   assert(await page.locator(".tree-star").count() === 1, "a tree stands in the play room");
