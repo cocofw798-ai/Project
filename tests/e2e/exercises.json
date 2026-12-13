@@ -671,6 +671,708 @@
   ]
  },
  {
+  "id": "pf-lists-code-count",
+  "language": "python",
+  "starter": "def count_above(xs, t):\n    pass\n",
+  "solution": "def count_above(xs, t):\n    n = 0\n    for x in xs:\n        if x > t:\n            n += 1\n    return n\n",
+  "tests": [
+   {
+    "name": "some above",
+    "expr": "count_above([3, 8, 1, 9], 5)",
+    "expected": "2"
+   },
+   {
+    "name": "empty list",
+    "expr": "count_above([], 0)",
+    "expected": "0"
+   },
+   {
+    "name": "equal is not above",
+    "expr": "count_above([5, 5, 6], 5)",
+    "expected": "1",
+    "hidden": true
+   },
+   {
+    "name": "negatives",
+    "expr": "count_above([-3, -1, 0], -2)",
+    "expected": "2",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "pf-dicts-code-count",
+  "language": "python",
+  "starter": "def word_counts(text):\n    pass\n",
+  "solution": "def word_counts(text):\n    counts = {}\n    for w in text.lower().split():\n        counts[w] = counts.get(w, 0) + 1\n    return counts\n",
+  "tests": [
+   {
+    "name": "simple",
+    "expr": "word_counts('a b a')",
+    "expected": "{'a': 2, 'b': 1}"
+   },
+   {
+    "name": "case",
+    "expr": "word_counts('The cat the')",
+    "expected": "{'the': 2, 'cat': 1}"
+   },
+   {
+    "name": "empty",
+    "expr": "word_counts('')",
+    "expected": "{}",
+    "hidden": true
+   },
+   {
+    "name": "spaces",
+    "expr": "word_counts('  x   x ')",
+    "expected": "{'x': 2}",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "pf-err-code-safeint",
+  "language": "python",
+  "starter": "def safe_int(text, default):\n    pass\n",
+  "solution": "def safe_int(text, default):\n    try:\n        return int(text)\n    except ValueError:\n        return default\n",
+  "tests": [
+   {
+    "name": "valid",
+    "expr": "safe_int('42', 0)",
+    "expected": "42"
+   },
+   {
+    "name": "invalid",
+    "expr": "safe_int('forty', -1)",
+    "expected": "-1"
+   },
+   {
+    "name": "spaces are fine",
+    "expr": "safe_int(' 7 ', 0)",
+    "expected": "7",
+    "hidden": true
+   },
+   {
+    "name": "float text",
+    "expr": "safe_int('3.5', None)",
+    "expected": "None",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "dm-count-code-choose",
+  "language": "python",
+  "starter": "def choose(n, k):\n    pass\n",
+  "solution": "def choose(n, k):\n    if k < 0 or k > n:\n        return 0\n    result = 1\n    for i in range(1, k + 1):\n        result = result * (n - k + i) // i\n    return result\n",
+  "tests": [
+   {
+    "name": "8 choose 3",
+    "expr": "choose(8, 3)",
+    "expected": "56"
+   },
+   {
+    "name": "edges",
+    "expr": "[choose(5, 0), choose(5, 5)]",
+    "expected": "[1, 1]"
+   },
+   {
+    "name": "out of range",
+    "expr": "[choose(3, 4), choose(3, -1)]",
+    "expected": "[0, 0]",
+    "hidden": true
+   },
+   {
+    "name": "big",
+    "expr": "choose(52, 5)",
+    "expected": "2598960",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "fp-hof-code-compose",
+  "language": "python",
+  "starter": "def compose(f, g):\n    pass\n",
+  "solution": "def compose(f, g):\n    def h(x):\n        return f(g(x))\n    return h\n",
+  "tests": [
+   {
+    "name": "add after double",
+    "expr": "compose(lambda x: x + 1, lambda x: x * 2)(5)",
+    "expected": "11"
+   },
+   {
+    "name": "order matters",
+    "expr": "compose(lambda x: x * 2, lambda x: x + 1)(5)",
+    "expected": "12"
+   },
+   {
+    "name": "with builtins",
+    "expr": "compose(len, str)(12345)",
+    "expected": "5",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "oop-cls-code-account",
+  "language": "python",
+  "starter": "class Account:\n    def __init__(self, opening):\n        pass\n\n    def deposit(self, amount):\n        pass\n\n    def withdraw(self, amount):\n        pass\n",
+  "solution": "class Account:\n    def __init__(self, opening):\n        self.balance = opening\n\n    def deposit(self, amount):\n        self.balance += amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            return False\n        self.balance -= amount\n        return True\n",
+  "tests": [
+   {
+    "name": "deposit",
+    "expr": "(lambda a: (a.deposit(50), a.balance)[1])(Account(10))",
+    "expected": "60"
+   },
+   {
+    "name": "withdraw ok",
+    "expr": "(lambda a: (a.withdraw(4), a.balance))(Account(10))",
+    "expected": "(True, 6)"
+   },
+   {
+    "name": "overdraw refused",
+    "expr": "(lambda a: (a.withdraw(11), a.balance))(Account(10))",
+    "expected": "(False, 10)",
+    "hidden": true
+   },
+   {
+    "name": "separate accounts",
+    "expr": "(lambda a, b: (a.deposit(5), b.balance)[1])(Account(1), Account(2))",
+    "expected": "2",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "ds-ll-code-reverse",
+  "language": "python",
+  "starter": "class Node:\n    def __init__(self, value, next=None):\n        self.value = value\n        self.next = next\n\ndef from_list(xs):\n    head = None\n    for x in reversed(xs):\n        head = Node(x, head)\n    return head\n\ndef to_list(head):\n    out = []\n    while head is not None:\n        out.append(head.value)\n        head = head.next\n    return out\n\ndef reverse(head):\n    pass\n",
+  "solution": "class Node:\n    def __init__(self, value, next=None):\n        self.value = value\n        self.next = next\n\ndef from_list(xs):\n    head = None\n    for x in reversed(xs):\n        head = Node(x, head)\n    return head\n\ndef to_list(head):\n    out = []\n    while head is not None:\n        out.append(head.value)\n        head = head.next\n    return out\n\ndef reverse(head):\n    prev = None\n    cur = head\n    while cur is not None:\n        nxt = cur.next\n        cur.next = prev\n        prev = cur\n        cur = nxt\n    return prev\n",
+  "tests": [
+   {
+    "name": "three nodes",
+    "expr": "to_list(reverse(from_list([1, 2, 3])))",
+    "expected": "[3, 2, 1]"
+   },
+   {
+    "name": "one node",
+    "expr": "to_list(reverse(from_list([7])))",
+    "expected": "[7]"
+   },
+   {
+    "name": "empty",
+    "expr": "to_list(reverse(None))",
+    "expected": "[]",
+    "hidden": true
+   },
+   {
+    "name": "longer",
+    "expr": "to_list(reverse(from_list(list(range(6)))))",
+    "expected": "[5, 4, 3, 2, 1, 0]",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "ds-heap-code-check",
+  "language": "python",
+  "starter": "def is_min_heap(a):\n    pass\n",
+  "solution": "def is_min_heap(a):\n    n = len(a)\n    for i in range(n):\n        for c in (2 * i + 1, 2 * i + 2):\n            if c < n and a[i] > a[c]:\n                return False\n    return True\n",
+  "tests": [
+   {
+    "name": "valid",
+    "expr": "is_min_heap([1, 3, 2, 7, 4])",
+    "expected": "True"
+   },
+   {
+    "name": "invalid",
+    "expr": "is_min_heap([1, 3, 2, 0])",
+    "expected": "False"
+   },
+   {
+    "name": "empty and single",
+    "expr": "[is_min_heap([]), is_min_heap([5])]",
+    "expected": "[True, True]",
+    "hidden": true
+   },
+   {
+    "name": "right child",
+    "expr": "is_min_heap([2, 3, 1])",
+    "expected": "False",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "alg-gs-code-dist",
+  "language": "python",
+  "starter": "from collections import deque\n\ndef bfs_distance(graph, start, goal):\n    pass\n",
+  "solution": "from collections import deque\n\ndef bfs_distance(graph, start, goal):\n    dist = {start: 0}\n    q = deque([start])\n    while q:\n        v = q.popleft()\n        if v == goal:\n            return dist[v]\n        for w in graph.get(v, []):\n            if w not in dist:\n                dist[w] = dist[v] + 1\n                q.append(w)\n    return -1\n",
+  "tests": [
+   {
+    "name": "two hops",
+    "expr": "bfs_distance({'A': ['B', 'C'], 'B': ['D'], 'C': ['D'], 'D': []}, 'A', 'D')",
+    "expected": "2"
+   },
+   {
+    "name": "same vertex",
+    "expr": "bfs_distance({'A': []}, 'A', 'A')",
+    "expected": "0"
+   },
+   {
+    "name": "unreachable",
+    "expr": "bfs_distance({'A': ['B'], 'B': [], 'C': []}, 'A', 'C')",
+    "expected": "-1",
+    "hidden": true
+   },
+   {
+    "name": "shortcut",
+    "expr": "bfs_distance({1: [2, 5], 2: [3], 3: [4], 4: [], 5: [4]}, 1, 4)",
+    "expected": "2",
+    "hidden": true
+   },
+   {
+    "name": "cycle",
+    "expr": "bfs_distance({1: [2], 2: [1, 3], 3: []}, 1, 3)",
+    "expected": "2",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "alg-dp-code-ways",
+  "language": "python",
+  "starter": "def ways(n):\n    pass\n",
+  "solution": "def ways(n):\n    a, b = 1, 1\n    for _ in range(n - 1):\n        a, b = b, a + b\n    return b if n > 0 else 1\n",
+  "tests": [
+   {
+    "name": "small",
+    "expr": "[ways(1), ways(2), ways(3), ways(4)]",
+    "expected": "[1, 2, 3, 5]"
+   },
+   {
+    "name": "zero",
+    "expr": "ways(0)",
+    "expected": "1"
+   },
+   {
+    "name": "big (needs DP)",
+    "expr": "ways(80)",
+    "expected": "37889062373143906",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "alg-greedy-code-meet",
+  "language": "python",
+  "starter": "def max_meetings(intervals):\n    pass\n",
+  "solution": "def max_meetings(intervals):\n    count = 0\n    free_at = float(\"-inf\")\n    for start, end in sorted(intervals, key=lambda m: m[1]):\n        if start >= free_at:\n            count += 1\n            free_at = end\n    return count\n",
+  "tests": [
+   {
+    "name": "classic",
+    "expr": "max_meetings([(1, 4), (3, 5), (0, 6), (5, 7), (8, 9), (5, 9)])",
+    "expected": "3"
+   },
+   {
+    "name": "touching",
+    "expr": "max_meetings([(1, 2), (2, 3), (3, 4)])",
+    "expected": "3"
+   },
+   {
+    "name": "empty",
+    "expr": "max_meetings([])",
+    "expected": "0",
+    "hidden": true
+   },
+   {
+    "name": "one long trap",
+    "expr": "max_meetings([(0, 10), (1, 2), (3, 4), (5, 6)])",
+    "expected": "3",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "ca-dr-code-bin",
+  "language": "python",
+  "starter": "def to_binary(n):\n    pass\n",
+  "solution": "def to_binary(n):\n    if n == 0:\n        return \"0\"\n    digits = \"\"\n    while n > 0:\n        digits = str(n % 2) + digits\n        n //= 2\n    return digits\n",
+  "tests": [
+   {
+    "name": "six",
+    "expr": "to_binary(6)",
+    "expected": "'110'"
+   },
+   {
+    "name": "zero",
+    "expr": "to_binary(0)",
+    "expected": "'0'"
+   },
+   {
+    "name": "power of two",
+    "expr": "to_binary(64)",
+    "expected": "'1000000'",
+    "hidden": true
+   },
+   {
+    "name": "byte",
+    "expr": "to_binary(255)",
+    "expected": "'11111111'",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "dl-fsm-code-turnstile",
+  "language": "python",
+  "starter": "def turnstile(events):\n    pass\n",
+  "solution": "def turnstile(events):\n    table = {\n        (\"locked\", \"coin\"): \"unlocked\",\n        (\"locked\", \"push\"): \"locked\",\n        (\"unlocked\", \"push\"): \"locked\",\n        (\"unlocked\", \"coin\"): \"unlocked\",\n    }\n    state = \"locked\"\n    for e in events:\n        state = table[(state, e)]\n    return state\n",
+  "tests": [
+   {
+    "name": "coin then push",
+    "expr": "turnstile(['coin', 'push'])",
+    "expected": "'locked'"
+   },
+   {
+    "name": "coin",
+    "expr": "turnstile(['coin'])",
+    "expected": "'unlocked'"
+   },
+   {
+    "name": "no events",
+    "expr": "turnstile([])",
+    "expected": "'locked'",
+    "hidden": true
+   },
+   {
+    "name": "pushes while locked",
+    "expr": "turnstile(['push', 'push', 'coin', 'coin'])",
+    "expected": "'unlocked'",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "os-sched-code-avg",
+  "language": "python",
+  "starter": "def fcfs_waiting(bursts):\n    pass\n",
+  "solution": "def fcfs_waiting(bursts):\n    if not bursts:\n        return 0\n    clock = 0\n    total_wait = 0\n    for b in bursts:\n        total_wait += clock\n        clock += b\n    return total_wait / len(bursts)\n",
+  "tests": [
+   {
+    "name": "convoy",
+    "expr": "fcfs_waiting([24, 3, 3])",
+    "expected": "17"
+   },
+   {
+    "name": "short first",
+    "expr": "fcfs_waiting([3, 3, 24])",
+    "expected": "3"
+   },
+   {
+    "name": "single",
+    "expr": "fcfs_waiting([5])",
+    "expected": "0",
+    "hidden": true
+   },
+   {
+    "name": "empty",
+    "expr": "fcfs_waiting([])",
+    "expected": "0",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "net-ip-code-hosts",
+  "language": "python",
+  "starter": "def hosts_in(prefix):\n    pass\n",
+  "solution": "def hosts_in(prefix):\n    return 2 ** (32 - prefix) - 2\n",
+  "tests": [
+   {
+    "name": "/24",
+    "expr": "hosts_in(24)",
+    "expected": "254"
+   },
+   {
+    "name": "/30",
+    "expr": "hosts_in(30)",
+    "expected": "2"
+   },
+   {
+    "name": "/16",
+    "expr": "hosts_in(16)",
+    "expected": "65534",
+    "hidden": true
+   },
+   {
+    "name": "/8",
+    "expr": "hosts_in(8)",
+    "expected": "16777214",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "cr-sym-code-caesar",
+  "language": "python",
+  "starter": "def caesar(text, shift):\n    pass\n",
+  "solution": "def caesar(text, shift):\n    out = []\n    for ch in text:\n        if \"a\" <= ch <= \"z\":\n            base = ord(\"a\")\n        elif \"A\" <= ch <= \"Z\":\n            base = ord(\"A\")\n        else:\n            out.append(ch)\n            continue\n        out.append(chr((ord(ch) - base + shift) % 26 + base))\n    return \"\".join(out)\n",
+  "tests": [
+   {
+    "name": "simple",
+    "expr": "caesar('abc', 1)",
+    "expected": "'bcd'"
+   },
+   {
+    "name": "wraps",
+    "expr": "caesar('xyz', 3)",
+    "expected": "'abc'"
+   },
+   {
+    "name": "case and punctuation",
+    "expr": "caesar('Hello, World!', 13)",
+    "expected": "'Uryyb, Jbeyq!'",
+    "hidden": true
+   },
+   {
+    "name": "decrypt",
+    "expr": "caesar('Khoor', -3)",
+    "expected": "'Hello'",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "au-ac-code-rbac",
+  "language": "python",
+  "starter": "def allowed(user_roles, role_perms, perm):\n    pass\n",
+  "solution": "def allowed(user_roles, role_perms, perm):\n    for role in user_roles:\n        if perm in role_perms.get(role, []):\n            return True\n    return False\n",
+  "tests": [
+   {
+    "name": "editor can write",
+    "expr": "allowed(['editor'], {'editor': ['read', 'write'], 'viewer': ['read']}, 'write')",
+    "expected": "True"
+   },
+   {
+    "name": "viewer can't write",
+    "expr": "allowed(['viewer'], {'editor': ['read', 'write'], 'viewer': ['read']}, 'write')",
+    "expected": "False"
+   },
+   {
+    "name": "no roles",
+    "expr": "allowed([], {'admin': ['delete']}, 'delete')",
+    "expected": "False",
+    "hidden": true
+   },
+   {
+    "name": "unknown role",
+    "expr": "allowed(['ghost', 'viewer'], {'viewer': ['read']}, 'read')",
+    "expected": "True",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "ws-inj-code-escape",
+  "language": "python",
+  "starter": "def escape_html(s):\n    pass\n",
+  "solution": "def escape_html(s):\n    table = {\"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\", \"'\": \"&#x27;\"}\n    return \"\".join(table.get(ch, ch) for ch in s)\n",
+  "tests": [
+   {
+    "name": "tags",
+    "expr": "escape_html('<b>hi</b>')",
+    "expected": "'&lt;b&gt;hi&lt;/b&gt;'"
+   },
+   {
+    "name": "ampersand",
+    "expr": "escape_html('Tom & Jerry')",
+    "expected": "'Tom &amp; Jerry'"
+   },
+   {
+    "name": "quotes",
+    "expr": "escape_html('say \"hi\" it\\'s')",
+    "expected": "'say &quot;hi&quot; it&#x27;s'",
+    "hidden": true
+   },
+   {
+    "name": "no double escaping",
+    "expr": "escape_html('a < b & c')",
+    "expected": "'a &lt; b &amp; c'",
+    "hidden": true
+   },
+   {
+    "name": "plain text",
+    "expr": "escape_html('hello')",
+    "expected": "'hello'",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "la-vec-code-dot",
+  "language": "python",
+  "starter": "def dot(a, b):\n    pass\n",
+  "solution": "def dot(a, b):\n    return sum(x * y for x, y in zip(a, b))\n",
+  "tests": [
+   {
+    "name": "example",
+    "expr": "dot([1, 2, 3], [4, 5, 6])",
+    "expected": "32"
+   },
+   {
+    "name": "orthogonal",
+    "expr": "dot([1, 0], [0, 1])",
+    "expected": "0"
+   },
+   {
+    "name": "negatives and floats",
+    "expr": "dot([1.5, -2], [2, 3])",
+    "expected": "-3.0",
+    "hidden": true
+   },
+   {
+    "name": "empty",
+    "expr": "dot([], [])",
+    "expected": "0",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "la-mat-code-mv",
+  "language": "python",
+  "starter": "def mat_vec(M, v):\n    pass\n",
+  "solution": "def mat_vec(M, v):\n    return [sum(m * x for m, x in zip(row, v)) for row in M]\n",
+  "tests": [
+   {
+    "name": "2×2",
+    "expr": "mat_vec([[2, 0], [1, 3]], [4, 5])",
+    "expected": "[8, 19]"
+   },
+   {
+    "name": "identity",
+    "expr": "mat_vec([[1, 0], [0, 1]], [7, -2])",
+    "expected": "[7, -2]"
+   },
+   {
+    "name": "non-square",
+    "expr": "mat_vec([[1, 2, 3]], [1, 1, 1])",
+    "expected": "[6]",
+    "hidden": true
+   },
+   {
+    "name": "rotation",
+    "expr": "mat_vec([[0, -1], [1, 0]], [1, 0])",
+    "expected": "[0, 1]",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "ps-desc-code-median",
+  "language": "python",
+  "starter": "def median(xs):\n    pass\n",
+  "solution": "def median(xs):\n    s = sorted(xs)\n    n = len(s)\n    mid = n // 2\n    if n % 2 == 1:\n        return s[mid]\n    return (s[mid - 1] + s[mid]) / 2\n",
+  "tests": [
+   {
+    "name": "odd count",
+    "expr": "median([3, 1, 2])",
+    "expected": "2"
+   },
+   {
+    "name": "even count",
+    "expr": "median([2, 3, 5, 10])",
+    "expected": "4"
+   },
+   {
+    "name": "single",
+    "expr": "median([7])",
+    "expected": "7",
+    "hidden": true
+   },
+   {
+    "name": "unsorted even",
+    "expr": "median([10, 1, 4, 3])",
+    "expected": "3.5",
+    "hidden": true
+   },
+   {
+    "name": "input unchanged",
+    "expr": "(lambda xs: (median(xs), xs))([3, 1, 2])",
+    "expected": "(2, [3, 1, 2])",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "ml-cls-code-pr",
+  "language": "python",
+  "starter": "def precision_recall(tp, fp, fn):\n    pass\n",
+  "solution": "def precision_recall(tp, fp, fn):\n    flagged = tp + fp\n    actual = tp + fn\n    precision = tp / flagged if flagged else 0.0\n    recall = tp / actual if actual else 0.0\n    return (precision, recall)\n",
+  "tests": [
+   {
+    "name": "example",
+    "expr": "precision_recall(40, 10, 20)",
+    "expected": "(0.8, 40 / 60)"
+   },
+   {
+    "name": "perfect",
+    "expr": "precision_recall(5, 0, 0)",
+    "expected": "(1.0, 1.0)"
+   },
+   {
+    "name": "nothing flagged",
+    "expr": "precision_recall(0, 0, 7)",
+    "expected": "(0.0, 0.0)",
+    "hidden": true
+   },
+   {
+    "name": "no positives at all",
+    "expr": "precision_recall(0, 3, 0)",
+    "expected": "(0.0, 0.0)",
+    "hidden": true
+   }
+  ]
+ },
+ {
+  "id": "py-data-code-mean",
+  "language": "python",
+  "starter": "def column_mean(rows, key):\n    pass\n",
+  "solution": "def column_mean(rows, key):\n    values = [r.get(key) for r in rows]\n    values = [v for v in values if v is not None]\n    if not values:\n        return None\n    return sum(values) / len(values)\n",
+  "tests": [
+   {
+    "name": "simple",
+    "expr": "column_mean([{'t': 10}, {'t': 20}], 't')",
+    "expected": "15"
+   },
+   {
+    "name": "skips None",
+    "expr": "column_mean([{'t': 10}, {'t': None}, {'t': 20}], 't')",
+    "expected": "15"
+   },
+   {
+    "name": "missing key",
+    "expr": "column_mean([{'t': 4}, {'x': 1}], 't')",
+    "expected": "4",
+    "hidden": true
+   },
+   {
+    "name": "keeps zeros",
+    "expr": "column_mean([{'t': 0}, {'t': 6}], 't')",
+    "expected": "3",
+    "hidden": true
+   },
+   {
+    "name": "no values",
+    "expr": "column_mean([{'t': None}], 't')",
+    "expected": "None",
+    "hidden": true
+   }
+  ]
+ },
+ {
   "id": "proj-rpn-tokenize",
   "language": "python",
   "starter": "def tokenize(s):\n    tokens = []\n    # ...\n    return tokens\n",

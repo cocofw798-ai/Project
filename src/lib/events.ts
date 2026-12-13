@@ -1,6 +1,6 @@
 "use client";
 /** Tiny typed event buses: companion reactions and toast notifications. */
-export type CompanionEvent = "correct" | "wrong" | "lesson-complete" | "mastery" | "project-complete" | "achievement" | "greet" | "focus";
+export type CompanionEvent = "correct" | "wrong" | "lesson-complete" | "mastery" | "project-complete" | "achievement" | "greet" | "focus" | "celebrate";
 
 type Handler<T> = (v: T) => void;
 function bus<T>() {
@@ -12,8 +12,12 @@ function bus<T>() {
 }
 
 export const companionBus = bus<CompanionEvent>();
+/** Things she keeps from her birthday, each opened full-screen. */
+export type Keepsake = "letter" | "wish" | "reasons" | "coupon";
+/** Open a keepsake (the letter if none is named). */
+export const birthdayBus = bus<Keepsake | void>();
 
-export type Toast = { id: number; title: string; body?: string; tone?: "success" | "info" | "warn" };
+export type Toast = { id: number; title: string; body?: string; tone?: "success" | "info" | "warn" | "play"; action?: { label: string; href: string } };
 export const toastBus = bus<Toast>();
 let toastId = 0;
 export function toast(t: Omit<Toast, "id">) { toastBus.emit({ ...t, id: ++toastId }); }

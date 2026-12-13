@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "run.ample.pawprint",
+      "sha256_cert_fingerprints": ["A6:5D:5B:28:FC:87:0F:B6:12:75:CC:89:4F:9F:EE:08:A1:06:B6:0B:05:CD:16:61:14:B9:E5:43:68:E4:23:43"]
+    }
+  }
+]

@@ -62,11 +62,11 @@ export default function CurriculumPage() {
 
           <div className="sticky top-14 z-10 -mx-4 mb-5 border-b border-border bg-bg/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="relative min-w-52 flex-1 sm:max-w-xs">
+              <div className="relative min-w-0 flex-1 basis-52 sm:max-w-xs">
                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle"><Icon name="search" className="h-4 w-4" /></span>
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter subjects…" aria-label="Filter subjects" className="h-9 w-full rounded-lg border border-border bg-surface-2 pl-9 pr-3 text-sm focus:border-accent focus:outline-none" />
               </div>
-              <div className="flex gap-1.5 overflow-x-auto" role="tablist" aria-label="Status filter">
+              <div className="scroll-hint flex max-w-full gap-1.5 overflow-x-auto" role="tablist" aria-label="Status filter">
                 {FILTERS.map((f) => (
                   <button key={f.id} role="tab" aria-selected={filter === f.id} onClick={() => setFilter(f.id)}
                     className={cx("h-8 shrink-0 rounded-full px-3 text-xs font-medium", filter === f.id ? "bg-accent text-accent-fg" : "bg-surface-2 text-muted hover:text-fg")}>{f.label}</button>
@@ -82,7 +82,7 @@ export default function CurriculumPage() {
               return (
                 <section key={lv.level} aria-labelledby={`lv-${lv.level}`}>
                   <h2 id={`lv-${lv.level}`} className="h-sub mb-3">{lv.title}</h2>
-                  <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     {subs.map((sub) => <li key={sub.id}><SubjectCard sub={sub} added={lv.level === 99} recommended={recIds.has(sub.id)} /></li>)}
                   </ul>
                 </section>
@@ -91,7 +91,7 @@ export default function CurriculumPage() {
             {!anyVisible && <EmptyState title="Nothing matches">Try a different filter or search term.</EmptyState>}
           </div>
 
-          <div className="mt-10 grid gap-5 lg:grid-cols-2">
+          <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
             <Card>
               <h2 className="h-sub">Add a subject</h2>
               <p className="mt-1 text-sm text-muted">Bring in subjects from other disciplines or later years.</p>
@@ -192,7 +192,7 @@ function UniversityPanel() {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-5 lg:grid-cols-2">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
         <div>
           <p className="label">Your courses</p>
           {courses.length === 0 && <p className="mt-2 text-sm text-muted">No courses listed yet.</p>}

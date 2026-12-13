@@ -45,7 +45,7 @@ export function CircuitBuilder({ circuit, onChange, allowed, expected, maxGates 
 
 
   return (
-    <div className="grid gap-4 md:grid-cols-[1fr_auto]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[1fr_auto]">
       <div className="space-y-2">
         {circuit.gates.length === 0 && <p className="text-sm text-muted">No gates yet. Add a gate, then choose what feeds each of its inputs.</p>}
         {circuit.gates.map((g, i) => (

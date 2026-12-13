@@ -1,28 +1,68 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "@/i18n";
 import type { MessageKey } from "@/i18n/en";
 import { updatePrefs } from "@/lib/actions";
+import { tutorBus } from "@/lib/events";
 import { levelInfo, streak, totalXp } from "@/lib/progress";
 import { useAppState, useHydrated } from "@/lib/store";
 import { Icon, Spinner, cx, type IconName } from "@/components/ui";
+import { CountUp } from "@/components/ui/CountUp";
 import { Logo, LogoMark } from "./Logo";
 import { Toaster } from "./Toaster";
 import { TutorPanel } from "@/components/tutor/TutorPanel";
+import { formatClock, timeLeft } from "@/lib/timer";
+import { BirthdayHost } from "@/components/birthday/Birthday";
+import { Bunting } from "@/components/birthday/Bunting";
+import { useBirthday } from "@/components/birthday/useBirthday";
+import { useFestive } from "@/components/festive/useFestive";
+import { Lights } from "@/components/festive/Lights";
+import { Snow } from "@/components/festive/Snow";
 
 const NAV: { href: string; key: MessageKey; icon: IconName; mobile?: boolean }[] = [
   { href: "/", key: "nav.dashboard", icon: "home", mobile: true },
-  { href: "/curriculum", key: "nav.curriculum", icon: "board", mobile: true },
+  { href: "/path", key: "nav.trail", icon: "paw", mobile: true },
+  { href: "/play", key: "nav.play", icon: "yarn", mobile: true },
+  { href: "/focus", key: "nav.focus", icon: "clock" },
+  { href: "/curriculum", key: "nav.curriculum", icon: "board" },
   { href: "/explore", key: "nav.explore", icon: "compass" },
-  { href: "/coding", key: "nav.coding", icon: "code", mobile: true },
+  { href: "/coding", key: "nav.coding", icon: "code" },
   { href: "/labs", key: "nav.labs", icon: "flask" },
   { href: "/projects", key: "nav.projects", icon: "folder" },
   { href: "/progress", key: "nav.progress", icon: "chart", mobile: true },
+  { href: "/leaderboard", key: "nav.leaderboard", icon: "trophy" },
   { href: "/saved", key: "nav.saved", icon: "bookmark" },
   { href: "/settings", key: "nav.settings", icon: "gear" },
 ];
+
+/** The study timer in the top bar: a way in when idle, the time left when running. */
+function TimerPill() {
+  const s = useAppState();
+  const t = s.timer;
+  const path = usePathname();
+  const running = t.phase !== "idle" && t.pausedLeft == null;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [running]);
+  if (t.phase === "idle") {
+    if (path === "/focus") return null;
+    return <Link href="/focus" className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-surface-2" aria-label="Focus timer" title="Focus timer"><Icon name="clock" /></Link>;
+  }
+  const label = t.phase === "focus" ? "Focus" : "Break";
+  return (
+    <Link href="/focus" aria-label={`${label}: ${formatClock(timeLeft(t, now))} left${t.pausedLeft != null ? ", paused" : ""}. Open the timer.`}
+      className={cx("flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium tabular-nums",
+        t.phase === "focus" ? "border-accent/50 bg-accent-soft text-accent-text" : "border-secondary/50 bg-secondary-soft text-secondary-text")}>
+      <Icon name={t.pausedLeft != null ? "pause" : "clock"} className="h-3.5 w-3.5" />
+      {label} {formatClock(timeLeft(t, now))}
+    </Link>
+  );
+}
 
 function isActive(path: string, href: string) {
   return href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
@@ -55,10 +95,24 @@ function SidebarStats() {
   const xp = totalXp(s);
   const lv = levelInfo(xp);
   const st = streak(s.studyDays, s.prefs.streaks.relaxed);
+  const hydrated = useHydrated();
+  // Show what was just earned: "+10 XP" rises from the counter while it counts up.
+  const seen = useRef<number | null>(null);
+  const [gain, setGain] = useState<{ n: number; id: number } | null>(null);
+  useEffect(() => {
+    if (!hydrated) return;
+    const before = seen.current;
+    seen.current = xp;
+    if (before === null || xp <= before) return;
+    setGain({ n: xp - before, id: Date.now() });
+    const t = setTimeout(() => setGain(null), 1600);
+    return () => clearTimeout(t);
+  }, [xp, hydrated]);
   return (
-    <div className="rounded-xl border border-border bg-surface-2 p-3 text-xs">
-      <div className="flex justify-between text-muted"><span>Level {lv.level}</span><span>{xp} XP</span></div>
-      <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-3"><div className="h-full bg-accent" style={{ width: `${Math.round(lv.progress * 100)}%` }} /></div>
+    <div className="relative rounded-xl border border-border bg-surface-2 p-3 text-xs">
+      <div className="flex justify-between text-muted"><span>Level {lv.level}</span><span>{hydrated ? <CountUp value={xp} /> : xp} XP</span></div>
+      {gain && <span key={gain.id} className="xp-gain pointer-events-none absolute right-3 top-0 font-semibold text-secondary-text" aria-hidden>+{gain.n} XP</span>}
+      <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-3"><div className="h-full rounded-full bg-secondary transition-[width] duration-700 ease-out motion-ok" style={{ width: `${Math.round(lv.progress * 100)}%` }} /></div>
       {s.prefs.streaks.show && <p className="mt-2 text-subtle">{st > 0 ? `${st}-day study streak` : "No active streak — that's fine."}</p>}
     </div>
   );
@@ -72,8 +126,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [moreOpenAt, setMoreOpenAt] = useState<string | null>(null);
   const moreOpen = moreOpenAt === path; // closes automatically on navigation
   const setMoreOpen = (f: (o: boolean) => boolean) => setMoreOpenAt(f(moreOpen) ? path : null);
-  const bare = path.startsWith("/onboarding");
+  const bare = path.startsWith("/onboarding") || path === "/colour-test" || path === "/get-app";
   const focus = s.prefs.focusMode;
+  const { hat: party } = useBirthday();
+  const festive = useFestive();
 
   useEffect(() => {
     if (hydrated && !s.profile.onboarded && !bare) router.replace("/onboarding");
@@ -81,6 +137,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 
   if (bare) return <>{children}<Toaster /></>;
+  // Trail stops are full screen: just the question, the cat and the tutor.
+  const stage = /^\/path\/[^/]+/.test(path);
+  if (stage && hydrated && s.profile.onboarded) return <>{children}<TutorPanel /><Toaster /></>;
 
   // Learner data lives in the browser, so pages render only once it has loaded
   // (and visitors who haven't onboarded are sent to onboarding first).
@@ -90,12 +149,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen">
+      {festive.snow && !focus && <Snow key={s.prefs.reducedMotion} />}
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-fg">Skip to content</a>
 
       {/* Desktop sidebar */}
       {!focus && (
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-border bg-surface lg:flex">
-          <div className="px-5 pt-5 pb-4"><Link href="/" aria-label="Dashboard"><Logo /></Link></div>
+          <div className="px-5 pt-5 pb-4"><Link href="/" aria-label="Dashboard"><Logo party={party} festive={festive.on} /></Link></div>
           <nav aria-label="Main" className="flex-1 space-y-0.5 px-3">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} aria-current={isActive(path, n.href) ? "page" : undefined}
@@ -112,15 +172,20 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Top bar */}
         <header className="sticky top-0 z-20 border-b border-border bg-bg/85 backdrop-blur supports-[backdrop-filter]:bg-bg/70">
           <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
-            <Link href="/" className={cx(focus ? "" : "lg:hidden")} aria-label="Dashboard"><LogoMark /></Link>
+            <Link href="/" className={cx(focus ? "" : "lg:hidden")} aria-label="Dashboard"><LogoMark party={party} festive={festive.on} /></Link>
             <div className="hidden flex-1 sm:block sm:max-w-md"><SearchBox /></div>
             <div className="flex-1 sm:hidden" />
             <Link href="/search" className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-surface-2 sm:hidden" aria-label="Search"><Icon name="search" /></Link>
+            <TimerPill />
+            {!focus && (
+              <button type="button" onClick={() => tutorBus.emit({ action: "ask" })} className="grid h-9 w-9 place-items-center rounded-lg text-accent-text hover:bg-surface-2 lg:hidden" aria-label="Open tutor"><Icon name="chat" /></button>
+            )}
             {focus && (
               <button onClick={() => updatePrefs({ focusMode: false })} className="rounded-full border border-accent/50 bg-accent-soft px-3 py-1 text-xs font-medium text-accent-text">Exit focus mode</button>
             )}
             <ModeToggle />
           </div>
+          {party ? <Bunting /> : festive.on && <Lights />}
         </header>
 
         <main id="main" className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:pb-12">{children}</main>
@@ -132,12 +197,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="grid grid-cols-5">
             {NAV.filter((n) => n.mobile).map((n) => (
               <Link key={n.href} href={n.href} aria-current={isActive(path, n.href) ? "page" : undefined}
-                className={cx("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.68rem]", isActive(path, n.href) ? "text-accent-text" : "text-muted")}>
-                <Icon name={n.icon} />{t(n.key).replace("My ", "")}
+                className={cx("flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 text-[0.68rem]", isActive(path, n.href) ? "text-accent-text" : "text-muted")}>
+                <Icon name={n.icon} /><span className="max-w-full truncate px-0.5">{t(n.key).replace("My ", "")}</span>
               </Link>
             ))}
-            <button onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen} className={cx("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.68rem]", moreOpen ? "text-accent-text" : "text-muted")}>
-              <Icon name="menu" />{t("nav.more")}
+            <button onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen} className={cx("flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 text-[0.68rem]", moreOpen ? "text-accent-text" : "text-muted")}>
+              <Icon name="menu" /><span className="max-w-full truncate px-0.5">{t("nav.more")}</span>
             </button>
           </div>
           {moreOpen && (
@@ -151,6 +216,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
       <TutorPanel />
       <Toaster />
+      <BirthdayHost />
     </div>
   );
 }

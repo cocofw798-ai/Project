@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { LESSON_BY_ID, SUBJECT_BY_ID, lessonExercises, subjectLessons } from "@/content";
 import type { Block } from "@/content/types";
 import { finishLesson, updatePrefs, visitLesson } from "@/lib/actions";
@@ -21,6 +21,8 @@ const TONE_LABEL = { info: "Note", key: "Key idea", warn: "Watch out" } as const
 
 export function LessonView({ id }: { id: string }) {
   const s = useAppState();
+  /** Set when the lesson was completed just now, on this page: shows the moment, not every revisit. */
+  const [justDone, setJustDone] = useState(false);
   const lesson = LESSON_BY_ID[id];
   const subject = SUBJECT_BY_ID[lesson.subjectId];
   const mod = subject.modules.find((m) => m.id === lesson.moduleId);
@@ -73,9 +75,11 @@ export function LessonView({ id }: { id: string }) {
   };
 
   return (
-    <div className={cx("fade-in", !focus && "grid gap-8 xl:grid-cols-[minmax(0,1fr)_17rem]")}>
+    <div className={cx("fade-in", !focus && "grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_17rem]")}>
       <article className={cx("min-w-0", focus && "mx-auto max-w-3xl")}>
         <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-subtle">
+          <Link href="/path" className="hover:text-fg hover:underline">Trail</Link>
+          <span aria-hidden>/</span>
           <Link href={`/subjects/${subject.id}`} className="hover:text-fg hover:underline">{subject.title}</Link>
           <span aria-hidden>/</span><span>{mod?.title}</span>
         </nav>
@@ -100,12 +104,21 @@ export function LessonView({ id }: { id: string }) {
 
         <Card className="mt-8">
           {rec?.completedAt ? (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
+            <div className={cx("flex flex-wrap items-center justify-between gap-3", justDone && "pop-in")}>
+              {justDone && <div className="xl:hidden"><CompanionMini size={84} talk opening="lesson-complete" /></div>}
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-success-soft text-success" aria-hidden>
+                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" className={justDone ? "check-draw" : undefined} /></svg>
+                </span>
+                <div>
                 <p className="font-medium">{rec.masteredAt ? "Lesson mastered." : "Lesson completed."}</p>
                 <p className="text-sm text-muted">{rec.masteredAt ? "You solved the checkpoint without revealed solutions." : "Solve the mastery checkpoint without revealing solutions to master it."}</p>
+                </div>
               </div>
-              {next ? <ButtonLink href={`/lessons/${next.id}`} variant="primary">Next lesson <Icon name="arrowRight" className="h-4 w-4" /></ButtonLink> : <ButtonLink href={`/subjects/${subject.id}`}>Back to {subject.title}</ButtonLink>}
+              <div className="flex flex-wrap gap-2">
+                <ButtonLink href="/path">Back to the trail</ButtonLink>
+                {next ? <ButtonLink href={`/lessons/${next.id}`} variant="primary">Next lesson <Icon name="arrowRight" className="h-4 w-4" /></ButtonLink> : <ButtonLink href={`/subjects/${subject.id}`}>Back to {subject.title}</ButtonLink>}
+              </div>
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -113,7 +126,7 @@ export function LessonView({ id }: { id: string }) {
                 <p className="font-medium">Finish this lesson</p>
                 <p className="text-sm text-muted">{completable ? "You’ve solved all practice exercises." : `Solve the practice exercises to complete it (${practiceSolved}/${practice.length} done).`}</p>
               </div>
-              <Button variant="primary" disabled={!completable} onClick={() => finishLesson(id)}>Complete lesson</Button>
+              <Button variant="primary" disabled={!completable} onClick={() => { finishLesson(id); setJustDone(true); }}>Complete lesson</Button>
             </div>
           )}
         </Card>
@@ -135,7 +148,7 @@ export function LessonView({ id }: { id: string }) {
             <p className="label mt-4">Concepts</p>
             <div className="mt-2 flex flex-wrap gap-1.5">{lesson.concepts.map((c) => <Tag key={c}>{c}</Tag>)}</div>
           </Card>
-          <div className="hidden justify-center xl:flex"><CompanionMini size={130} /></div>
+          <div className="hidden justify-center xl:flex"><CompanionMini size={130} talk /></div>
           <Card className="p-4"><Notes noteKey={`lesson:${id}`} /></Card>
         </aside>
       )}

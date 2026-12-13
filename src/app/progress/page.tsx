@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LESSONS, PROJECTS, SUBJECTS } from "@/content";
 import { ACHIEVEMENTS, dayKey, levelInfo, streak, subjectStats, totalXp } from "@/lib/progress";
 import { useAppState } from "@/lib/store";
+import { formatStudy, totalStudySeconds } from "@/lib/study-time";
 import { Card, Icon, PageHeader, ProgressBar, cx } from "@/components/ui";
 
 export default function ProgressPage() {
@@ -26,12 +27,12 @@ export default function ProgressPage() {
     { label: "Level", value: lv.level }, { label: "Total XP", value: xp },
     { label: "Lessons completed", value: completed.length }, { label: "Lessons mastered", value: mastered.length },
     { label: "Exercises solved", value: solved }, { label: "Successful code runs", value: s.codeRuns.okPython + s.codeRuns.okJavascript },
-    { label: "Study days", value: s.studyDays.length }, ...(s.prefs.streaks.show ? [{ label: "Current streak", value: `${st} d` }] : []),
+    { label: "Time studied", value: formatStudy(totalStudySeconds(s)) }, { label: "Study days", value: s.studyDays.length }, ...(s.prefs.streaks.show ? [{ label: "Current streak", value: `${st} d` }] : []),
   ];
 
   return (
     <div className="fade-in">
-      <PageHeader eyebrow="Progress" title="Your progress">XP measures activity, mastery measures understanding. Both are earned only from real work.</PageHeader>
+      <PageHeader eyebrow="Progress" title="Your progress" actions={<Link href="/leaderboard" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-sm font-medium hover:border-border-strong"><Icon name="trophy" />Leaderboard</Link>}>XP measures activity, mastery measures understanding. Both are earned only from real work.</PageHeader>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map((x) => <div key={x.label} className="rounded-xl border border-border bg-surface p-4"><dt className="text-xs text-muted">{x.label}</dt><dd className="mt-1 font-display text-2xl">{x.value}</dd></div>)}
       </dl>
@@ -39,17 +40,18 @@ export default function ProgressPage() {
         <div className="flex justify-between text-sm"><span>Level {lv.level}</span><span className="text-muted">{xp - lv.start} / {lv.next - lv.start} XP to level {lv.level + 1}</span></div>
         <ProgressBar value={lv.progress} className="mt-2" label="Level progress" />
         <p className="label mt-5">XP, last 14 days</p>
-        <div className="mt-2 flex h-24 items-end gap-1" role="img" aria-label={`XP per day: ${perDay.join(", ")}`}>
+        <div className="relative mt-2 flex h-24 gap-1" role="img" aria-label={`XP per day: ${perDay.join(", ")}`}>
+          {perDay.every((v) => v === 0) && <p className="absolute inset-x-0 top-6 text-center text-sm text-muted">No XP in the last two weeks yet. Finish a lesson or an exercise and it shows up here.</p>}
           {perDay.map((v, i) => (
-            <div key={i} className="flex flex-1 flex-col items-center justify-end gap-1" title={`${days[i]}: ${v} XP`}>
-              <div className={cx("w-full rounded-t-sm", v ? "bg-accent" : "bg-surface-3")} style={{ height: `${v ? Math.max(6, (v / maxDay) * 100) : 3}%` }} />
+            <div key={i} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${days[i]}: ${v} XP`}>
+              <div className="flex w-full flex-1 items-end"><div className={cx("w-full rounded-t-sm", v ? "bg-accent" : "bg-surface-3")} style={{ height: v ? `${Math.max(6, (v / maxDay) * 100)}%` : "3px" }} /></div>
               <span className="text-[0.55rem] text-subtle">{days[i].slice(8)}</span>
             </div>
           ))}
         </div>
       </Card>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
         <Card>
           <h2 className="h-sub">Achievements</h2>
           <ul className="mt-3 space-y-2.5">
@@ -85,7 +87,7 @@ export default function ProgressPage() {
       <Card className="mt-5">
         <h2 className="h-sub">Portfolio</h2>
         {portfolio.length ? (
-          <ul className="mt-3 grid gap-3 md:grid-cols-2">
+          <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
             {portfolio.map((p) => (
               <li key={p.id} className="rounded-lg border border-border bg-surface-2 p-4">
                 <Link href={`/projects/${p.id}`} className="font-medium hover:underline">{p.title}</Link>
@@ -101,7 +103,7 @@ export default function ProgressPage() {
         <h2 className="h-sub">XP history</h2>
         {s.xp.length ? (
           <ul className="mt-2 divide-y divide-border text-sm">
-            {[...s.xp].reverse().slice(0, 25).map((e) => <li key={e.id} className="flex justify-between gap-3 py-1.5"><span>{e.reason}</span><span className="shrink-0 text-muted">+{e.amount} · {new Date(e.at).toLocaleDateString()}</span></li>)}
+            {[...s.xp].reverse().slice(0, 25).map((e) => <li key={e.id} className="flex flex-wrap justify-between gap-x-3 py-1.5"><span className="min-w-0 [overflow-wrap:anywhere]">{e.reason}</span><span className="text-muted">+{e.amount} · {new Date(e.at).toLocaleDateString()}</span></li>)}
           </ul>
         ) : <p className="mt-1 text-sm text-muted">No XP yet.</p>}
       </Card>

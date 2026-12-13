@@ -1,0 +1,865 @@
+import type { CompanionEvent } from "@/lib/events";
+import type { SoundKind } from "@/lib/sound";
+import type { CatId } from "@/lib/state-types";
+import type { CatView, Pose } from "./CatSvg";
+
+/**
+ * Behaviour scripts. Each cat has its own repertoire, its own reactions to
+ * learning events and its own response to being clicked; the shared engine in
+ * useCatBehavior only provides timing, pose transitions and cancellation.
+ *
+ * Scripts are written as plain async sequences. When a newer sequence starts
+ * (a reaction, a click), `wait` and `set` throw and the old script just stops.
+ */
+export type Actor = {
+  set(p: Partial<CatView>): void;
+  wait(ms: number): Promise<void>;
+  goTo(pose: Pose): Promise<void>;
+  /** Jump straight to a pose with no in-between steps (a flop, a pounce). */
+  snap(pose: Pose): void;
+  sound(k: SoundKind): void;
+  view(): CatView;
+  /** The view just before this sequence started (to carry on what the cat was doing). */
+  before: CatView;
+  /**
+   * Walk to x in 0..1 (random when omitted). Resolves false if wandering is off.
+   * `speed` above 1 trots or runs (straight into the stride, legs quicker);
+   * `stopAt` ends partway, still in the walking pose.
+   */
+  walk(to?: number, opts?: { stopAt?: number; speed?: number }): Promise<boolean>;
+  /** Which way the cat faces on screen (1 = right). */
+  facing(): 1 | -1;
+  /** Turn to face a direction without moving. */
+  face(dir: 1 | -1): void;
+  x(): number;
+  canWalk: boolean;
+  /** Minutes since the page was opened: cats get sleepier over a long session. */
+  minutes(): number;
+  twitch(side?: "l" | "r"): void;
+  rand(a: number, b: number): number;
+  chance(p: number): boolean;
+  /** Times the cat has been poked recently (for "five more minutes"). */
+  pokes(): number;
+  /** True while the learner is holding a finger or the mouse button on the cat. */
+  held(): boolean;
+  /**
+   * Where your pointer was in the last few seconds, relative to the cat's head
+   * (dx −1 = well behind it, 1 = well in front; dy −1 = above, 1 = below), or
+   * null if it hasn't moved lately.
+   */
+  pointer(): { dx: number; dy: number; near: boolean } | null;
+};
+
+type Script = (a: Actor) => Promise<void>;
+type Weighted = [number, Script][];
+
+export type Personality = {
+  /** Weighted idle behaviours for the current pose. */
+  idle(a: Actor): Weighted;
+  react(e: CompanionEvent, a: Actor): Script | null;
+  /** A tap on the body (or a click with the keyboard). */
+  poke(a: Actor): Script;
+  /** A tap on the head: a little scratch behind the ears. */
+  pet(a: Actor): Script;
+  /** A tap on the tail. Cats have opinions about this. */
+  tail(a: Actor): Script;
+  /** Press and hold: stroking. Runs while `a.held()`, then finishes in character. */
+  stroke: Script;
+  /** What to do in focus mode — a long, quiet loop. */
+  focus: Script;
+  /** You've come back to the tab after a while: the cat notices. */
+  notice: Script;
+};
+
+const r = (a: number, b: number) => a + Math.random() * (b - a);
+const oneOf = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
+
+/* ---------------- Shared cat things ---------------- */
+
+/** The slow blink: how cats tell someone they trust them. */
+async function slowBlink(a: Actor) {
+  a.set({ look: 0, lookY: 0, pupils: "slit" });
+  await a.wait(250);
+  a.set({ eyes: "half" }); await a.wait(500);
+  a.set({ eyes: "closed" }); await a.wait(r(700, 1100));
+  a.set({ eyes: "half" }); await a.wait(400);
+  a.set({ eyes: "open" });
+}
+
+/** Licks a paw and washes over the ear: a few strokes, then a lick of the lips. */
+async function groom(a: Actor, strokes = Math.round(r(3, 6))) {
+  await a.goTo("sit");
+  a.set({ groom: true, ears: "neutral" });
+  await a.wait(strokes * 620);
+  a.set({ groom: false });
+  await a.wait(200);
+  a.set({ mouth: "lick" }); await a.wait(420);
+  a.set({ mouth: "normal" });
+}
+
+async function yawn(a: Actor) {
+  a.set({ mouth: "yawn", eyes: "closed", ears: "back", tilt: -6 }); await a.wait(1500);
+  a.set({ mouth: "lick", tilt: -2 }); await a.wait(320);
+  a.set({ mouth: "normal", tilt: 0, eyes: "half", ears: "neutral" }); await a.wait(500);
+}
+
+async function stretchOut(a: Actor) {
+  await a.goTo("sit");
+  await a.goTo("stretch");
+  a.set({ eyes: "closed", ears: "back", mouth: "yawn" });
+  await a.wait(r(1500, 2200));
+  a.set({ eyes: "half", mouth: "normal", ears: "neutral" });
+  await a.wait(500);
+  await a.goTo("sit");
+  a.set({ eyes: "open" });
+}
+
+/** Rubs its head into your hand: a small dip and a lean, purring. */
+async function headBonk(a: Actor, times = 2) {
+  a.set({ eyes: "half", ears: "neutral", purr: true, look: 0, lookY: 0 });
+  a.sound("purr");
+  for (let i = 0; i < times; i++) {
+    a.set({ nod: a.view().nod + 1, tilt: i % 2 ? -8 : 8 }); await a.wait(650);
+  }
+  a.set({ tilt: 0, purr: false, eyes: "open" });
+}
+
+async function napCurled(a: Actor) {
+  await a.goTo("curl");
+  a.set({ eyes: "closed" });
+  const rounds = Math.round(r(4, 8));
+  for (let i = 0; i < rounds; i++) {
+    await a.wait(r(5000, 7000));
+    if (i % 2 === 1) a.sound("snore");
+    else if (a.chance(0.4)) a.twitch(); // dreaming
+  }
+  await wakeUp(a);
+}
+
+async function wakeUp(a: Actor) {
+  a.set({ eyes: "half" }); await a.wait(700);
+  await a.goTo("lie");
+  await yawn(a);
+  a.set({ eyes: "open" }); await a.wait(400);
+  await a.goTo("sit");
+}
+
+/** Watches something move across the room with its eyes, head perfectly still. */
+async function watch(a: Actor, ms = r(3000, 5000)) {
+  a.set({ ears: "forward", pupils: "round" });
+  for (let i = Math.max(2, Math.round(ms / 1000)); i > 0; i--) {
+    const look = oneOf([-1, 0, 1] as const);
+    // Mostly the eyes; now and then the head follows.
+    a.set({ look, turn: a.chance(0.4) ? look * 0.5 : null });
+    await a.wait(r(700, 1400));
+    if (a.chance(0.3)) a.twitch();
+  }
+  a.set({ look: 0, turn: null, pupils: "slit" });
+}
+
+/* ---------------- Looking: at you, away, around ---------------- */
+
+type Side = -1 | 1;
+const side = (): Side => (Math.random() < 0.5 ? -1 : 1);
+
+/**
+ * Turns its head and looks straight at you: ears come up, pupils soften. Holds
+ * your gaze for a moment, maybe gives a slow blink, then — politely, the way
+ * cats do — looks away.
+ */
+async function lookAtYou(a: Actor, o: { hold?: [number, number]; blink?: number; away?: boolean; sleepy?: boolean } = {}) {
+  a.set({ turn: 0, look: 0, lookY: 0, ears: o.sleepy ? "neutral" : "forward", pupils: "round", eyes: o.sleepy ? "half" : "open" });
+  await a.wait(r(...(o.hold ?? [1400, 2600])));
+  if (a.chance(o.blink ?? 0.4)) await slowBlink(a);
+  if (o.away !== false) await lookAway(a);
+  a.set({ ears: "neutral", pupils: "slit" });
+}
+
+/** Breaks eye contact: the head turns off to one side for a while, then comes back. */
+async function lookAway(a: Actor, s: Side = side(), ms = r(1400, 3000)) {
+  a.set({ turn: s * (a.chance(0.6) ? 1 : 0.5), look: s, pupils: "slit", ears: "neutral" });
+  await a.wait(ms);
+  if (a.chance(0.3)) { a.twitch(s > 0 ? "r" : "l"); await a.wait(300); }
+  a.set({ turn: null, look: 0 });
+}
+
+/** A slow look round the room with the whole head: left, right, back to you. */
+async function lookAround(a: Actor, stops = Math.round(r(3, 5)), pace: [number, number] = [700, 1400]) {
+  a.set({ ears: "forward" });
+  const turns = [-1, -0.5, 0, 0.5, 1];
+  let last = 0;
+  for (let i = 0; i < stops; i++) {
+    const t = oneOf(turns.filter((x) => x !== last));
+    last = t;
+    a.set({ turn: t, look: t === 0 ? 0 : (Math.sign(t) as Side), lookY: a.chance(0.2) ? -1 : 0 });
+    await a.wait(r(...pace));
+    if (a.chance(0.25)) a.twitch();
+  }
+  a.set({ turn: null, look: 0, lookY: 0, ears: "neutral" });
+}
+
+/** Something flies past the window: the head follows it all the way across, up high. */
+async function followBird(a: Actor, o: { chatter?: boolean } = {}) {
+  const s = side();
+  a.set({ ears: "forward", pupils: "round", lookY: -1, turn: -s, look: -s as Side });
+  await a.wait(500);
+  for (const t of [-0.5, 0, 0.5, 1]) { a.set({ turn: t * s, look: (t === 0 ? 0 : Math.sign(t * s)) as -1 | 0 | 1 }); await a.wait(r(380, 620)); }
+  if (o.chatter) { a.set({ mouth: "chatter" }); a.sound("chatter"); await a.wait(900); a.set({ mouth: "normal" }); }
+  await a.wait(r(600, 1100));
+  a.set({ lookY: 0, pupils: "slit" }); await a.wait(400);
+  a.set({ turn: null, look: 0, ears: "neutral" });
+}
+
+/** Stares, utterly still, at an empty patch of wall… then startles at nothing and pretends it didn't. */
+async function stareAtNothing(a: Actor) {
+  const s = side();
+  a.set({ turn: s * 0.5, look: s, lookY: a.chance(0.5) ? -1 : 0, ears: "forward", pupils: "wide" });
+  await a.wait(r(2600, 4600));
+  a.set({ hop: true, ears: "back", eyes: "wide", turn: -s, look: -s as Side, lookY: 0 }); a.sound("paw");
+  await a.wait(450);
+  a.set({ hop: false }); await a.wait(r(500, 900));
+  a.set({ eyes: "open", pupils: "round", turn: 0, look: 0 }); await a.wait(600);
+  a.set({ ears: "neutral", pupils: "slit", turn: null });
+  await groom(a, 2); // nothing happened
+}
+
+/** A sneeze: eyes squeeze shut, a little dip, then a shake and a lick of the nose. */
+async function sneeze(a: Actor) {
+  a.set({ turn: 0, eyes: "half", lookY: -1 }); await a.wait(350);
+  a.set({ eyes: "closed", ears: "back" }); await a.wait(250);
+  a.sound("sneeze");
+  a.set({ nod: a.view().nod + 1, lookY: 1 }); await a.wait(520);
+  a.set({ lookY: 0, eyes: "open" }); await a.wait(200);
+  await headShake(a);
+  a.set({ mouth: "lick" }); await a.wait(420);
+  a.set({ mouth: "normal", ears: "neutral", turn: null });
+}
+
+async function headShake(a: Actor) {
+  a.set({ shake: a.view().shake + 1, eyes: "half" }); a.sound("shake");
+  await a.wait(520);
+  a.set({ eyes: "open" });
+}
+
+/** Nods off sitting up: the eyes close, the head sinks… and jerks back up. */
+async function dozeOff(a: Actor) {
+  await a.goTo("sit");
+  a.set({ turn: 0, eyes: "half", ears: "neutral" }); await a.wait(r(1200, 2000));
+  a.set({ eyes: "closed", lookY: 1, ears: "droop" }); await a.wait(r(1800, 3200));
+  a.set({ tilt: 6 }); await a.wait(r(600, 1200));
+  // Head jerks up. Was anyone watching?
+  a.set({ lookY: 0, tilt: 0, eyes: "wide", ears: "forward" }); a.twitch(); await a.wait(500);
+  a.set({ eyes: "open" });
+  await lookAround(a, 2, [500, 800]);
+}
+
+/** The tip of the tongue, left out and forgotten. */
+async function blep(a: Actor, ms = r(3000, 6000)) {
+  a.set({ mouth: "blep", turn: 0, look: 0 }); await a.wait(ms);
+  a.set({ mouth: "lick" }); await a.wait(380);
+  a.set({ mouth: "normal" });
+}
+
+/** Looks at you and opens its mouth to meow… with no sound at all. Cats save this for people they like. */
+async function silentMeow(a: Actor) {
+  a.set({ turn: 0, look: 0, lookY: 0, ears: "forward", pupils: "round" }); await a.wait(r(700, 1200));
+  a.set({ mouth: "open" }); await a.wait(550);
+  a.set({ mouth: "normal" }); await a.wait(r(800, 1400));
+  a.set({ ears: "neutral", pupils: "slit" });
+}
+
+/** Leans in close to get a proper look at you. */
+async function peerAtYou(a: Actor, ms = r(1600, 2600)) {
+  a.set({ turn: 0, look: 0, peer: true, ears: "forward", pupils: "round", lookY: 0 });
+  await a.wait(ms);
+  a.set({ peer: false, pupils: "slit", ears: "neutral" }); await a.wait(400);
+}
+
+/**
+ * Watches your pointer: the head follows it, the pupils widen when it comes
+ * close. Returns true if the pointer ended up near the cat (a hunter might pounce).
+ */
+async function followPointer(a: Actor, ms = r(4000, 7000), o: { lazy?: boolean } = {}) {
+  const until = ms;
+  let t = 0, near = false;
+  a.set({ ears: o.lazy ? "neutral" : "forward", pupils: "round" });
+  while (t < until) {
+    const p = a.pointer();
+    if (!p) break;
+    const turn = Math.round(Math.max(-1, Math.min(1, p.dx * 1.6)) * 2) / 2;
+    near = p.near;
+    a.set({
+      turn, look: (turn === 0 ? 0 : Math.sign(turn)) as -1 | 0 | 1,
+      lookY: p.dy < -0.35 ? -1 : p.dy > 0.35 ? 1 : 0,
+      pupils: !o.lazy && near ? "wide" : "round",
+    });
+    await a.wait(o.lazy ? 600 : 220); t += o.lazy ? 600 : 220;
+  }
+  a.set({ turn: null, look: 0, lookY: 0, pupils: "slit", ears: "neutral" });
+  return near;
+}
+
+/** Where the patch of sun falls on the dashboard floor (as a walking position). */
+const SUNBEAM = 0.6;
+
+/** Ink's habit: a paw comes up and pushes the glasses back up its nose. */
+async function pushGlasses(a: Actor) {
+  if (a.view().pose === "sit") { a.set({ pawUp: true }); await a.wait(260); }
+  a.set({ glasses: a.view().glasses + 1 }); await a.wait(420);
+  a.set({ pawUp: false }); await a.wait(200);
+}
+
+/* ================================================================== */
+/*  Ink — the black cat. Watchful, composed, a little particular.     */
+/* ================================================================== */
+
+const INK: Personality = {
+  idle(a) {
+    const pose = a.view().pose;
+    const sleepy = a.minutes() > 30 ? 3 : 1;
+    const ptr = a.pointer() ? 1 : 0;
+    if (pose === "curl") return [[1, async (b) => { await b.wait(r(8000, 14000)); }], [1, wakeUp]];
+    if (pose === "lie") {
+      return [
+        [3, async (b) => { b.set({ eyes: "half" }); await b.wait(r(4000, 8000)); await slowBlink(b); }],
+        // Loafing, it opens one eye at you — well, both — then settles again.
+        [3, async (b) => { await lookAtYou(b, { sleepy: true, blink: 0.8, away: b.chance(0.5) }); b.set({ eyes: "half" }); }],
+        [2, async (b) => { await lookAround(b, 2, [1200, 2000]); b.set({ eyes: "half" }); }],
+        [ptr * 3, async (b) => { await followPointer(b, r(3000, 5000), { lazy: true }); }],
+        [2, async (b) => { await b.goTo("sit"); }],
+      ];
+    }
+    if (pose !== "sit") return [[1, async (b) => { await b.goTo("sit"); }]];
+    return [
+      [4, async (b) => { await watch(b); b.set({ ears: "neutral" }); if (b.chance(0.5)) { b.set({ tail: "flick" }); await b.wait(1300); } }],
+      // The signature: a long level look at you, a slow blink, then a dignified look away.
+      [5, (b) => lookAtYou(b, { hold: [1800, 3200], blink: 0.6 })],
+      // Peers at you over the top of its glasses, then pushes them back up.
+      [3, async (b) => { b.set({ lookY: 1 }); await peerAtYou(b); b.set({ lookY: 0 }); await pushGlasses(b); }],
+      [2, silentMeow],
+      [3, (b) => lookAround(b)],
+      [2, (b) => followBird(b)],
+      [1, stareAtNothing],
+      [ptr * 6, async (b) => { await followPointer(b); if (b.chance(0.5)) await slowBlink(b); }],
+      [2, slowBlink],
+      [3, (b) => groom(b)],
+      [2, async (b) => { await b.goTo("lie"); b.set({ eyes: "half" }); await b.wait(r(5000, 9000)); await slowBlink(b); }],
+      [2, async (b) => { b.set({ tail: "flick" }); await b.wait(r(1500, 2500)); }],
+      [3, async (b) => { b.set({ lookY: 1 }); await b.wait(r(900, 1500)); await pushGlasses(b); b.set({ lookY: 0 }); }],
+      [1, sneeze],
+      [1, headShake],
+      [a.canWalk ? 1 : 0, async (b) => { if (await b.walk(SUNBEAM)) { await b.goTo("lie"); b.set({ eyes: "half" }); await b.wait(r(5000, 9000)); await slowBlink(b); } }],
+      [1, yawn],
+      [1, stretchOut],
+      // Walks off, stops, and looks back over its shoulder at you.
+      [a.canWalk ? 2 : 0, async (b) => {
+        if (!(await b.walk(undefined, { stopAt: 0.7 }))) return;
+        b.set({ turn: 0, ears: "forward" }); await b.wait(r(900, 1500));
+        b.set({ turn: null }); await b.wait(300);
+        await b.goTo("sit");
+        if (b.chance(0.5)) await groom(b, 3);
+      }],
+      [sleepy, dozeOff],
+      [sleepy - 1, napCurled],
+    ];
+  },
+  react(e, a) {
+    const loafing = a.before.pose === "lie";
+    switch (e) {
+      case "correct":
+        // The quiet approval of a cat: ears forward, a slow blink, the tail tip lifts.
+        return async (b) => {
+          if (!loafing) await b.goTo("sit");
+          b.set({ ears: "forward", tail: loafing ? "flick" : "up" });
+          await slowBlink(b);
+          await b.wait(600);
+          b.set({ ears: "neutral" });
+        };
+      case "wrong":
+        // Looks away and washes: displacement grooming, as if nothing happened.
+        return async (b) => {
+          await b.goTo("sit");
+          b.set({ look: 1, turn: 1, ears: "neutral" }); b.twitch("r"); await b.wait(900);
+          b.set({ look: 0, turn: null });
+          await pushGlasses(b);
+          await groom(b, 2);
+        };
+      case "greet":
+        return async (b) => { await b.goTo("sit"); b.set({ tail: "up", ears: "forward", mouth: "open" }); b.sound("trill"); await b.wait(500); b.set({ mouth: "normal" }); await slowBlink(b); };
+      case "focus": return INK.focus;
+      default:
+        // A big moment: stands, tail straight up and quivering, and trills.
+        return async (b) => {
+          await b.goTo("sit");
+          await b.goTo("walk");
+          b.set({ tail: "up", ears: "forward", eyes: "open", mouth: "open", pupils: "round" });
+          b.sound("trill");
+          await b.wait(500);
+          b.set({ mouth: "normal" }); await b.wait(1200);
+          await b.goTo("sit");
+          await slowBlink(b);
+        };
+    }
+  },
+  poke(a) {
+    if (a.view().pose === "curl") return wakeUp;
+    return oneOf<Script>([
+      // An ear flicks at the touch, then a long, level stare.
+      async (b) => { b.twitch("l"); b.set({ pupils: "round", look: 0, turn: 0, ears: "forward" }); await b.wait(1400); b.set({ pupils: "slit", ears: "neutral" }); await slowBlink(b); },
+      async (b) => { b.set({ mouth: "open" }); b.sound("meow"); await b.wait(500); b.set({ mouth: "normal" }); await b.wait(400); },
+      async (b) => { b.twitch("r"); await b.wait(300); await groom(b, 2); },
+      // Peers at you over the top of its glasses, then pushes them back up.
+      async (b) => { b.set({ lookY: 1, pupils: "round" }); await b.wait(900); b.set({ lookY: 0 }); await pushGlasses(b); b.set({ pupils: "slit" }); },
+    ]);
+  },
+  pet(a) {
+    if (a.view().pose === "curl") return async (b) => { b.set({ purr: true }); b.sound("purr"); await b.wait(1600); b.set({ purr: false }); };
+    return async (b) => { await headBonk(b, 2); await b.wait(300); };
+  },
+  tail() {
+    // Particular about its tail: ears go flat, the tail lashes, a hard look, then a pointed wash.
+    return async (b) => {
+      await b.goTo("sit");
+      // A hard look back over its shoulder at the offending hand, then at you.
+      b.set({ ears: "back", tail: "lash", look: -1, turn: -1, pupils: "round" });
+      await b.wait(1500);
+      b.set({ look: 0, turn: 0 }); await b.wait(700);
+      b.set({ turn: null });
+      b.set({ tail: "flick", ears: "neutral", pupils: "slit" });
+      await pushGlasses(b);
+      await groom(b, 2);
+    };
+  },
+  async stroke(a) {
+    const asleep = a.view().pose === "curl";
+    a.set({ purr: true, eyes: asleep ? "closed" : "half", ears: "neutral", tilt: asleep ? 0 : 6 });
+    a.sound("purr");
+    let t = 0;
+    while (a.held()) {
+      await a.wait(250); t += 250;
+      if (t % 3000 === 0) a.sound("purr");
+      if (t === 2000 && !asleep) a.set({ eyes: "closed" });
+    }
+    a.set({ purr: false, tilt: 0 });
+    if (!asleep) await slowBlink(a);
+  },
+  async focus(a) {
+    // Loafs beside you, slow-blinking now and then.
+    await a.goTo("lie");
+    a.set({ eyes: "half" });
+    for (;;) { await a.wait(r(6000, 10000)); await slowBlink(a); a.set({ eyes: "half" }); if (a.chance(0.3)) a.twitch(); }
+  },
+  async notice(a) {
+    // You're back. An ear turns first, then the head; a slow blink.
+    if (a.view().pose === "curl") { a.twitch("l"); await a.wait(600); await wakeUp(a); }
+    a.twitch("r"); await a.wait(400);
+    await lookAtYou(a, { hold: [1200, 1800], blink: 1, away: false });
+  },
+};
+
+/* ================================================================== */
+/*  Marmalade — the orange tabby. Relaxed, soft, mostly horizontal.   */
+/* ================================================================== */
+
+const mar = {
+  async flop(a: Actor) {
+    // No lying down gracefully: one moment upright, the next a puddle of cat, belly up.
+    if (a.view().pose !== "sit" && a.view().pose !== "lie") await a.goTo("lie");
+    a.set({ eyes: "half", ears: "droop" }); await a.wait(r(400, 900));
+    a.snap("sprawl"); a.sound("paw");
+    a.set({ eyes: "closed" }); await a.wait(600);
+    a.set({ eyes: "half" }); await a.wait(r(4000, 9000));
+  },
+  async knead(a: Actor, ms = r(3000, 5000)) {
+    const p = a.view().pose;
+    if (p !== "sit" && p !== "lie") await a.goTo("lie");
+    a.set({ knead: true, purr: true, eyes: "half", ears: "neutral" });
+    a.sound("purr");
+    await a.wait(ms);
+    a.set({ knead: false, purr: false });
+  },
+  async swat(a: Actor) {
+    // A dust mote drifts past. Marmalade tracks it, one lazy swipe, misses, loses interest.
+    if (a.view().pose !== "sprawl") a.snap("sprawl");
+    a.set({ effect: "mote", eyes: "open", look: -1, ears: "forward", pupils: "round" }); await a.wait(1000);
+    a.set({ look: 0 }); await a.wait(700);
+    a.set({ pawTap: true }); await a.wait(400);
+    a.set({ pawTap: false, look: 1 }); await a.wait(900);
+    a.set({ effect: null, eyes: "half", look: 0, ears: "droop", pupils: "slit" }); await a.wait(400);
+  },
+  async thump(a: Actor) {
+    a.set({ tail: "thump" }); await a.wait(r(2500, 4000)); a.set({ tail: "idle" });
+  },
+  async snooze(a: Actor) {
+    const pose = a.view().pose;
+    if (pose === "sit") await a.goTo("lie");
+    if (pose !== "sprawl" && a.chance(0.6)) await a.goTo("curl");
+    a.set({ eyes: "closed", ears: "droop" });
+    // Naps get longer the longer you study.
+    const rounds = Math.round(a.minutes() < 10 ? r(2, 4) : r(4, 9));
+    for (let i = 0; i < rounds; i++) { await a.wait(r(5000, 8000)); if (i % 2 === 1) a.sound("snore"); }
+    await mar.stir(a);
+  },
+  async stir(a: Actor) {
+    a.set({ eyes: "half" }); await a.wait(900);
+    if (a.view().pose === "curl") await a.goTo("lie");
+    await yawn(a);
+    a.set({ ears: "droop", eyes: "half" });
+  },
+  async wander(a: Actor) {
+    // Half the time it's going to the patch of sun, to flop in it and purr.
+    if (a.chance(0.5)) {
+      if (!(await a.walk(SUNBEAM))) return;
+      await mar.flop(a);
+      a.set({ purr: true, eyes: "closed" }); a.sound("purr"); await a.wait(2400); a.set({ purr: false });
+      return;
+    }
+    // Otherwise it sets off somewhere… and often gives up halfway.
+    const giveUp = a.chance(0.45);
+    const moved = await a.walk(undefined, giveUp ? { stopAt: 0.5 } : undefined);
+    if (!moved) return;
+    if (giveUp) await mar.flop(a);
+  },
+};
+
+const MARMALADE: Personality = {
+  idle(a) {
+    const pose = a.view().pose;
+    const m = a.minutes();
+    const sleepy = m < 5 ? 0.5 : m > 20 ? 2 : 1;
+    const ptr = a.pointer() ? 1 : 0;
+    // A long, heavy-lidded look at you, a slow blink, and back to doing nothing.
+    const fondLook = (b: Actor) => lookAtYou(b, { sleepy: true, hold: [1800, 3000], blink: 0.8, away: b.chance(0.4) });
+    if (pose === "curl") return [[3, async (b) => { await b.wait(r(9000, 16000)); }], [1, mar.stir]];
+    if (pose === "sprawl") {
+      return [
+        [3 * sleepy, mar.snooze], [2, mar.swat], [2, mar.thump],
+        [2, async (b) => { await blep(b, r(4000, 7000)); }],
+        // Upside down, it rolls its head to look at you.
+        [2, fondLook],
+        [ptr * 2, async (b) => { await followPointer(b, r(3000, 5000), { lazy: true }); }],
+        [1, async (b) => { await b.goTo("lie"); await b.wait(r(3000, 6000)); }],
+      ];
+    }
+    if (pose === "lie") {
+      return [
+        [4 * sleepy, mar.snooze], [3, mar.flop], [3, (b) => mar.knead(b)], [2, mar.thump], [2, yawn],
+        [3, fondLook],
+        [2, async (b) => { b.set({ eyes: "half" }); await blep(b); }],
+        [1, async (b) => { await lookAround(b, 2, [1600, 2400]); b.set({ eyes: "half" }); }],
+        [ptr * 3, async (b) => { await followPointer(b, r(3000, 5000), { lazy: true }); }],
+        [1, async (b) => { await b.goTo("sit"); await b.wait(r(2000, 4000)); }],
+      ];
+    }
+    return [
+      [4, mar.flop], [3, async (b) => { await b.goTo("lie"); b.set({ eyes: "half" }); await b.wait(r(4000, 8000)); }],
+      [2, (b) => mar.knead(b)], [2, yawn], [1, (b) => groom(b, 3)], [a.canWalk ? 2 : 0, mar.wander], [1, stretchOut],
+      [4, fondLook],
+      [3, (b) => blep(b)],
+      [3 * sleepy, dozeOff],
+      [2, (b) => followBird(b)],
+      [1, sneeze],
+      [1, headShake],
+      [1, silentMeow],
+      // Stares at you expectantly. Is it dinner? It is not dinner.
+      [2, async (b) => { await peerAtYou(b, r(2000, 3000)); b.set({ mouth: "open" }); b.sound("meow"); await b.wait(600); b.set({ mouth: "normal" }); await lookAway(b); }],
+      [ptr * 3, async (b) => { await followPointer(b, r(3000, 5000), { lazy: true }); }],
+    ];
+  },
+  react(e, a) {
+    const pose = a.before.pose;
+    const asleep = (pose === "curl" || pose === "sprawl") && a.before.eyes === "closed";
+    switch (e) {
+      case "correct":
+        // Doesn't get up. An ear swivels toward you and the tail thumps once.
+        if (asleep) return async (b) => { b.twitch("l"); await b.wait(400); };
+        return async (b) => { b.twitch("r"); b.set({ eyes: "open", tail: "thump" }); await b.wait(1100); b.set({ eyes: "half", tail: "idle" }); };
+      case "wrong":
+        if (asleep) return null;
+        return yawn; // not bothered in the slightest
+      case "greet":
+        return async (b) => { if (b.view().pose === "curl") await b.goTo("lie"); b.set({ eyes: "open", mouth: "open" }); b.sound("chirp"); await b.wait(500); b.set({ mouth: "normal" }); await yawn(b); };
+      case "focus": return MARMALADE.focus;
+      default:
+        // A big moment is the one thing that gets Marmalade up — briefly.
+        return async (b) => {
+          if (b.view().pose === "curl") { b.set({ eyes: "half" }); await b.wait(400); }
+          await stretchOut(b);
+          b.set({ tail: "up", ears: "forward", mouth: "open" });
+          b.sound("trill");
+          await b.wait(900);
+          b.set({ mouth: "normal" }); await b.wait(500);
+          await mar.flop(b);
+        };
+    }
+  },
+  poke(a) {
+    const v = a.view();
+    if (v.pose === "curl" || (v.pose === "sprawl" && v.eyes === "closed")) {
+      // First poke: "five more minutes". Second poke soon after: fine, awake.
+      if (a.pokes() < 2) return async (b) => { b.twitch("r"); b.set({ eyes: "half" }); await b.wait(1100); b.set({ eyes: "closed" }); await b.wait(r(6000, 9000)); };
+      return mar.stir;
+    }
+    if (v.pose === "sprawl") return async (b) => { b.set({ pawTap: true, eyes: "open" }); b.sound("chirp"); await b.wait(400); b.set({ pawTap: false, eyes: "half" }); await b.wait(800); };
+    return oneOf<Script>([
+      async (b) => { b.set({ mouth: "open", eyes: "open" }); b.sound("chirp"); await b.wait(500); b.set({ mouth: "normal", eyes: "half" }); await mar.flop(b); },
+      async (b) => { b.sound("meow"); b.set({ mouth: "open" }); await b.wait(600); b.set({ mouth: "normal" }); },
+      mar.flop,
+    ]);
+  },
+  pet(a) {
+    const v = a.view();
+    if (v.pose === "curl" || v.pose === "sprawl") return async (b) => { b.set({ purr: true, eyes: "closed" }); b.sound("purr"); await b.wait(2000); b.set({ purr: false }); };
+    return async (b) => { await headBonk(b, 1); await mar.knead(b, 2600); };
+  },
+  tail(a) {
+    const asleep = a.view().eyes === "closed";
+    return async (b) => {
+      // A couple of thumps of mild protest; doesn't bother opening more than halfway.
+      b.set({ tail: "thump", ears: "back", eyes: "half" });
+      await b.wait(1800);
+      b.set({ tail: "idle", ears: "droop", eyes: asleep ? "closed" : "half" });
+      await b.wait(400);
+    };
+  },
+  async stroke(a) {
+    // Melts: lies down, then flops belly-up, purring and treading the air.
+    const p = a.view().pose;
+    if (p === "sit" || p === "walk" || p === "stretch" || p === "crouch") await a.goTo("lie");
+    a.set({ purr: true, eyes: "closed", ears: "droop", knead: true });
+    a.sound("purr");
+    let t = 0;
+    while (a.held()) {
+      await a.wait(250);
+      t += 250;
+      if (t === 2000 && a.view().pose === "lie") { a.snap("sprawl"); a.set({ eyes: "closed", purr: true }); }
+      if (t % 3000 === 0) a.sound("purr");
+    }
+    a.set({ purr: false, knead: false, eyes: "closed" });
+    await a.wait(r(4000, 7000));
+  },
+  async focus(a) {
+    await a.goTo("curl");
+    a.set({ eyes: "closed" });
+    for (;;) { await a.wait(r(7000, 10000)); a.sound("snore"); }
+  },
+  async notice(a) {
+    const v = a.view();
+    // Asleep: an ear swivels toward you, and that's all you get.
+    if (v.eyes === "closed") { a.twitch("r"); await a.wait(800); return; }
+    a.twitch("l"); await a.wait(500);
+    a.set({ mouth: "open" }); a.sound("chirp"); await a.wait(400); a.set({ mouth: "normal" });
+    await lookAtYou(a, { sleepy: true, blink: 1, away: false });
+  },
+};
+
+/* ================================================================== */
+/*  Quill — the white cat. Young, curious, always hunting something.  */
+/* ================================================================== */
+
+const quill = {
+  /** A moth: watch it, chatter at it, crouch, wiggle, pounce. Usually misses. */
+  async hunt(a: Actor) {
+    await a.goTo("sit");
+    a.set({ effect: "moth", ears: "forward", pupils: "round", tail: "flick" });
+    for (let i = 0; i < 3; i++) { a.set({ look: oneOf([-1, 0, 1] as const), lookY: 0 }); await a.wait(r(500, 900)); }
+    if (a.chance(0.6)) { a.set({ mouth: "chatter" }); a.sound("chatter"); await a.wait(900); a.set({ mouth: "normal" }); }
+    await a.goTo("crouch");
+    a.set({ pupils: "wide", tail: "flick", look: 0 });
+    await a.wait(r(700, 1300));
+    a.set({ wiggle: true }); await a.wait(r(800, 1400));
+    a.set({ wiggle: false, hop: true }); a.sound("paw"); await a.wait(500);
+    a.set({ hop: false, effect: null });
+    a.snap("sit");
+    a.set({ pupils: "round", ears: "forward", tilt: 10, look: 1 }); await a.wait(900); // where did it go?
+    a.set({ tilt: 0, look: 0, pupils: "slit", ears: "neutral" });
+  },
+  async tilt(a: Actor) {
+    a.twitch(a.chance(0.5) ? "l" : "r");
+    a.set({ tilt: 14, ears: "forward", pupils: "round" }); await a.wait(r(500, 800));
+    a.set({ tilt: -10 }); await a.wait(r(400, 700));
+    a.set({ tilt: 0, pupils: "slit" });
+  },
+  async zoomies(a: Actor) {
+    if (!a.canWalk) return quill.tilt(a);
+    a.set({ pupils: "wide", ears: "forward", tail: "up" });
+    await a.walk(a.x() < 0.5 ? r(0.75, 0.92) : r(0.08, 0.25));
+    a.set({ hop: true }); await a.wait(450); a.set({ hop: false });
+    await a.walk(r(0.3, 0.7));
+    a.set({ pupils: "slit" });
+    await groom(a, 2); // nothing happened
+  },
+  /** Pats at the inside of the screen, as if it could reach you. */
+  async tapGlass(a: Actor) {
+    await a.goTo("sit");
+    a.set({ turn: 0, look: 0, peer: true, ears: "forward", pupils: "round" }); await a.wait(r(700, 1100));
+    for (let i = 0; i < 2; i++) { a.set({ pawTap: true }); a.sound("tap"); await a.wait(380); a.set({ pawTap: false }); await a.wait(r(250, 500)); }
+    a.set({ peer: false }); await a.wait(300);
+    await quill.tilt(a);
+  },
+  /** Your pointer is prey: tracked with the whole head, and pounced on if it comes close. */
+  async huntPointer(a: Actor) {
+    await a.goTo("sit");
+    const near = await followPointer(a, r(5000, 8000));
+    if (!near) return;
+    await a.goTo("crouch");
+    a.set({ pupils: "wide", ears: "forward", turn: 0 }); await a.wait(r(500, 900));
+    a.set({ wiggle: true }); await a.wait(r(700, 1100));
+    a.set({ wiggle: false, hop: true }); a.sound("paw"); await a.wait(500);
+    a.set({ hop: false }); a.snap("sit");
+    a.set({ pupils: "round", tilt: 10 }); await a.wait(700);
+    a.set({ tilt: 0, pupils: "slit" });
+  },
+  async sniffAround(a: Actor) {
+    const target = a.x() < 0.5 ? r(0.65, 0.92) : r(0.08, 0.35);
+    if (!(await a.walk(target, { stopAt: 0.5 }))) return quill.tilt(a);
+    a.set({ lookY: 1, ears: "forward" }); await a.wait(r(900, 1400));
+    a.twitch("r"); await a.wait(300);
+    a.set({ lookY: 0 });
+    await a.walk(target);
+  },
+};
+
+const QUILL: Personality = {
+  idle(a) {
+    const pose = a.view().pose;
+    const sleepy = a.minutes() > 35 ? 2 : 1;
+    const ptr = a.pointer() ? 1 : 0;
+    if (pose === "curl") return [[1, async (b) => { await b.wait(r(7000, 12000)); }], [1, wakeUp]];
+    if (pose !== "sit") return [[1, async (b) => { await b.goTo("sit"); }]];
+    return [
+      [5, quill.hunt],
+      [3, async (b) => { await watch(b, r(2000, 3500)); }],
+      [3, quill.tilt],
+      [2, (b) => groom(b, 3)],
+      [a.canWalk ? 3 : 0, quill.sniffAround],
+      [a.canWalk ? 1 : 0, quill.zoomies],
+      [1, async (b) => { b.set({ tail: "up" }); await b.wait(r(2000, 3500)); }],
+      [1, stretchOut],
+      // Looks straight at you, head cocked: what are *you* doing?
+      [4, async (b) => { b.set({ tail: "up" }); await lookAtYou(b, { hold: [900, 1600], blink: 0.2, away: false }); await quill.tilt(b); if (b.chance(0.5)) { b.set({ mouth: "open" }); b.sound("chirp"); await b.wait(350); b.set({ mouth: "normal" }); } await lookAway(b, side(), r(900, 1600)); }],
+      // Studies you up close, like a specimen.
+      [3, async (b) => { await peerAtYou(b, r(1200, 2000)); await quill.tilt(b); }],
+      [2, quill.tapGlass],
+      [3, (b) => followBird(b, { chatter: b.chance(0.7) })],
+      [3, (b) => lookAround(b, Math.round(r(4, 6)), [400, 800])],
+      [2, stareAtNothing],
+      [1, sneeze],
+      [2, headShake],
+      [1, (b) => blep(b, r(1500, 2500))],
+      [ptr * 8, quill.huntPointer],
+      [sleepy - 1, napCurled],
+    ];
+  },
+  react(e) {
+    switch (e) {
+      case "correct":
+        return async (b) => {
+          await b.goTo("sit");
+          b.set({ tail: "up", ears: "forward", pupils: "round", mouth: "open" }); b.sound("trill");
+          await b.wait(400);
+          b.set({ mouth: "normal" }); await b.wait(1100);
+          b.set({ pupils: "slit" });
+        };
+      case "wrong":
+        // Drops low and stares hard at the problem, then cocks its head.
+        return async (b) => {
+          await b.goTo("crouch");
+          b.set({ pupils: "wide", look: 0 }); await b.wait(1100);
+          await b.goTo("sit");
+          await quill.tilt(b);
+        };
+      case "greet":
+        return async (b) => { await b.goTo("sit"); b.set({ tail: "up", ears: "forward", mouth: "open" }); b.sound("chirp"); await b.wait(400); b.set({ mouth: "normal" }); await quill.tilt(b); };
+      case "focus": return QUILL.focus;
+      default:
+        return async (b) => {
+          await b.goTo("sit");
+          b.sound("trill");
+          for (let i = 0; i < 2; i++) { b.set({ hop: true, tail: "up", pupils: "wide", ears: "forward" }); await b.wait(520); b.set({ hop: false }); await b.wait(150); }
+          if (b.canWalk) await quill.zoomies(b);
+          b.set({ pupils: "slit", tail: "idle" });
+        };
+    }
+  },
+  poke(a) {
+    if (a.view().pose === "curl") return wakeUp;
+    return oneOf<Script>([
+      // Your finger is prey: crouch, wiggle, pounce.
+      async (b) => {
+        await b.goTo("crouch");
+        b.set({ pupils: "wide", ears: "forward" }); await b.wait(500);
+        b.set({ wiggle: true }); await b.wait(700);
+        b.set({ wiggle: false, hop: true }); b.sound("paw"); await b.wait(500);
+        b.set({ hop: false }); b.snap("sit"); b.set({ pupils: "round" }); await b.wait(600);
+        b.set({ pupils: "slit" });
+      },
+      quill.tilt,
+      async (b) => { b.set({ mouth: "open", tail: "up" }); b.sound("chirp"); await b.wait(400); b.set({ mouth: "normal" }); await b.wait(600); },
+    ]);
+  },
+  pet(a) {
+    if (a.view().pose === "curl") return wakeUp;
+    return async (b) => { await b.goTo("sit"); await headBonk(b, 3); b.set({ tail: "up" }); await b.wait(1200); };
+  },
+  tail() {
+    return async (b) => {
+      // Whirls round to see what touched it, and swats at it.
+      await b.goTo("sit");
+      b.set({ ears: "back", look: -1, turn: -1, pupils: "wide", hop: true, tail: "lash" });
+      await b.wait(450);
+      b.set({ hop: false, pawTap: true }); b.sound("paw"); await b.wait(400);
+      b.set({ pawTap: false, look: 0, turn: 0, ears: "forward" }); await b.wait(700);
+      b.set({ turn: null });
+      b.set({ tail: "flick", pupils: "round" }); await quill.tilt(b);
+    };
+  },
+  async stroke(a) {
+    // Loves it… for a while. Then the ears go back, the tail starts lashing, and that's enough.
+    if (a.view().pose !== "curl") await a.goTo("sit");
+    const asleep = a.view().pose === "curl";
+    a.set({ eyes: asleep ? "closed" : "half", purr: true, ears: "neutral" });
+    a.sound("purr");
+    let t = 0;
+    let fedUp = false;
+    while (a.held()) {
+      await a.wait(300);
+      t += 300;
+      if (!asleep && t % 600 === 0) a.set({ nod: a.view().nod + 1 });
+      if (t % 3000 === 0) a.sound("purr");
+      if (!asleep && t >= 4200 && !fedUp) { fedUp = true; a.set({ purr: false, eyes: "open", ears: "back", tail: "lash" }); }
+    }
+    a.set({ purr: false });
+    if (asleep) return;
+    if (fedUp) { a.set({ pawTap: true }); await a.wait(400); a.set({ pawTap: false, tail: "idle", ears: "neutral" }); await groom(a, 2); }
+    else { a.set({ eyes: "open" }); }
+  },
+  async focus(a) {
+    // Sits by you and watches the room; the odd ear twitch and slow blink.
+    await a.goTo("sit");
+    for (;;) {
+      await a.wait(r(4000, 7000));
+      if (a.chance(0.5)) await slowBlink(a); else { a.set({ look: oneOf([-1, 1] as const) }); a.twitch(); await a.wait(1200); a.set({ look: 0 }); }
+    }
+  },
+  async notice(a) {
+    if (a.view().pose === "curl") await wakeUp(a);
+    // Head whips round, a chirp, and a tail straight up: you're back!
+    a.set({ turn: 0, ears: "forward", pupils: "round", tail: "up", mouth: "open" }); a.sound("chirp");
+    await a.wait(400);
+    a.set({ mouth: "normal" });
+    await quill.tilt(a);
+  },
+};
+
+export const PERSONALITIES: Record<CatId, Personality> = { black: INK, orange: MARMALADE, white: QUILL };
+
+/** Pick from weighted options (weights ≤ 0 are skipped). */
+export function pick<T>(options: [number, T][]): T | null {
+  const live = options.filter(([w]) => w > 0);
+  const total = live.reduce((s, [w]) => s + w, 0);
+  if (!total) return null;
+  let x = Math.random() * total;
+  for (const [w, v] of live) { x -= w; if (x <= 0) return v; }
+  return live[live.length - 1][1];
+}

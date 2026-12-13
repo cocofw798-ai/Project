@@ -15,5 +15,5 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function LessonPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!LESSON_BY_ID[id]) notFound();
-  return <LessonView id={id} />;
+  return <LessonView key={id} id={id} />;
 }

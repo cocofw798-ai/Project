@@ -20,7 +20,7 @@ function useInput() {
   const regen = (p = preset, size = n) => setInput(PRESETS[p](size));
   const controls = (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      <select aria-label="Input shape" value={preset} onChange={(e) => { setPreset(e.target.value); regen(e.target.value); }} className="h-8 rounded-lg border border-border bg-surface-2 px-2 text-sm">
+      <select aria-label="Input shape" value={preset} onChange={(e) => { setPreset(e.target.value); regen(e.target.value); }} className="h-8 min-w-0 max-w-full rounded-lg border border-border bg-surface-2 px-2 text-sm">
         {Object.keys(PRESETS).map((p) => <option key={p}>{p}</option>)}
       </select>
       <label className="flex items-center gap-2 text-xs text-muted">n = {n}<input type="range" min={4} max={24} value={n} onChange={(e) => { const v = Number(e.target.value); setN(v); regen(preset, v); }} className="w-24 accent-[var(--accent)]" aria-label="Array size" /></label>
@@ -70,7 +70,7 @@ function CompareLab() {
   const p = useFramePlayer(steps, 200);
   const pick = (f: typeof fa) => f[Math.min(p.index, f.length - 1)];
   const sel = (v: SortAlgorithm, set: (x: SortAlgorithm) => void, label: string) => (
-    <select aria-label={label} value={v} onChange={(e) => { set(e.target.value as SortAlgorithm); p.reset(); }} className="h-8 rounded-lg border border-border bg-surface-2 px-2 text-sm">
+    <select aria-label={label} value={v} onChange={(e) => { set(e.target.value as SortAlgorithm); p.reset(); }} className="h-8 min-w-0 max-w-full rounded-lg border border-border bg-surface-2 px-2 text-sm">
       {SORTS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
     </select>
   );
@@ -78,7 +78,7 @@ function CompareLab() {
     <div>
       <div className="mb-3">{controls}</div>
       <p className="mb-3 text-xs text-muted">Both run on the same input, one recorded step per tick. The one that finishes first did fewer steps.</p>
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2">
         {([[a, setA, fa, "Algorithm A"], [b, setB, fb, "Algorithm B"]] as const).map(([v, set, f, label]) => {
           const fr = pick(f);
           const done = p.index >= f.length - 1;
@@ -143,7 +143,7 @@ function GraphLab() {
         <Button variant={kind === "bfs" ? "primary" : "secondary"} className="h-8 text-xs" onClick={() => { setKind("bfs"); p.reset(); recordLabUse("algo:bfs"); }}>Breadth-first (queue)</Button>
         <Button variant={kind === "dfs" ? "primary" : "secondary"} className="h-8 text-xs" onClick={() => { setKind("dfs"); p.reset(); recordLabUse("algo:dfs"); }}>Depth-first (stack)</Button>
         <label className="ml-2 flex items-center gap-1.5 text-sm">Start
-          <select value={start} onChange={(e) => { setStart(e.target.value); p.reset(); }} className="h-8 rounded-lg border border-border bg-surface-2 px-2 text-sm">{SAMPLE_GRAPH.nodes.map((n) => <option key={n.id}>{n.id}</option>)}</select>
+          <select value={start} onChange={(e) => { setStart(e.target.value); p.reset(); }} className="h-8 min-w-0 max-w-full rounded-lg border border-border bg-surface-2 px-2 text-sm">{SAMPLE_GRAPH.nodes.map((n) => <option key={n.id}>{n.id}</option>)}</select>
         </label>
       </div>
       <svg viewBox="0 0 480 210" className="w-full max-w-xl" role="img" aria-label={`Graph traversal; visited so far: ${f.order.join(", ") || "none"}`}>

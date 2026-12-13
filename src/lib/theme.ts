@@ -3,7 +3,7 @@
  * one of these CSS variables (see globals.css for the Tailwind mapping), so a
  * theme switch never requires touching component code.
  */
-export type ThemeId = "midnight" | "ocean" | "sakura" | "emerald" | "crimson" | "arctic" | "solar";
+export type ThemeId = "inkwell" | "sunroom" | "midnight" | "ocean" | "sakura" | "emerald" | "crimson" | "arctic" | "solar";
 export type ColorMode = "dark" | "light" | "system";
 
 type Palette = {
@@ -18,6 +18,18 @@ export type ThemePreset = { id: ThemeId; label: string; dark: Palette; light: Pa
 const lightBase = { text: "#1c1a22", muted: "#585466", subtle: "#7f7a8d", surface: "#ffffff" };
 
 export const THEMES: ThemePreset[] = [
+  {
+    // The default: cool graphite paper, ink-blue for anything you can press, and
+    // marmalade kept for progress and celebration. At night, ink and lamplight.
+    id: "inkwell", label: "Inkwell",
+    dark: { bg: "#12142a", surface: "#181b35", surface2: "#1f2341", surface3: "#292e52", border: "#2a2f50", borderStrong: "#41476f", text: "#eceef9", muted: "#aeb2cf", subtle: "#8086aa", accent: "#9ea9ff", secondary: "#f2a65a" },
+    light: { bg: "#eef0f4", surface: "#fbfbfd", surface2: "#e6e9f0", surface3: "#dadfe9", border: "#d9dde7", borderStrong: "#b9bfd0", text: "#1b1f3b", muted: "#4f5573", subtle: "#71778f", accent: "#2e3a9e", secondary: "#b55f0c" },
+  },
+  {
+    id: "sunroom", label: "Sunroom",
+    dark: { bg: "#1c1715", surface: "#241e1b", surface2: "#2d2622", surface3: "#3a302b", border: "#3b322d", borderStrong: "#57493f", text: "#f5ece4", muted: "#c4b4a6", subtle: "#97877c", accent: "#f08a6c", secondary: "#6cc7b8" },
+    light: { bg: "#fbf6ef", surface: "#ffffff", surface2: "#f6eee4", surface3: "#efe3d5", border: "#eadccb", borderStrong: "#d9c4ad", text: "#2b2320", muted: "#6b5d55", subtle: "#8a7a6f", accent: "#c4502f", secondary: "#2a7f74" },
+  },
   {
     id: "midnight", label: "Midnight Violet",
     dark: { bg: "#0f0d15", surface: "#16131e", surface2: "#1e1a29", surface3: "#282236", border: "#2c263b", borderStrong: "#433a59", text: "#ece8f5", muted: "#a9a1bd", subtle: "#7d7592", accent: "#a78bfa", secondary: "#5fd4dc" },
@@ -106,10 +118,11 @@ export function themeBootScript(storageKey: string): string {
   const presets = JSON.stringify(Object.fromEntries(THEMES.map((t) => [t.id, { dark: t.dark, light: t.light }])));
   return `(function(){try{
 var P=${presets};var s=JSON.parse(localStorage.getItem(${JSON.stringify(storageKey)})||"null");
-var pr=(s&&s.prefs)||{};var id=P[pr.theme]?pr.theme:"midnight";var m=pr.mode||"dark";
+var pr=(s&&s.prefs)||{};var id=P[pr.theme]?pr.theme:"inkwell";var m=pr.mode||"light";
 if(m==="system"){m=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}
 var p=P[id][m];var a=/^#[0-9a-f]{6}$/i.test(pr.customAccent||"")?pr.customAccent:p.accent;
 var r=document.documentElement;r.dataset.mode=m;r.dataset.theme=id;
+var cs=document.querySelector('meta[name="color-scheme"]');if(cs)cs.setAttribute("content","only "+m);
 var map={"--bg":p.bg,"--surface":p.surface,"--surface-2":p.surface2,"--surface-3":p.surface3,"--border":p.border,"--border-strong":p.borderStrong,"--text":p.text,"--text-muted":p.muted,"--text-subtle":p.subtle,"--accent":a,"--secondary":p.secondary};
 for(var k in map)r.style.setProperty(k,map[k]);
 var n=parseInt(a.slice(1),16),L=[n>>16&255,n>>8&255,n&255].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});

@@ -1,7 +1,13 @@
 "use client";
-import { useEffect, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, type ReactNode } from "react";
 import { setLanguage } from "@/i18n";
-import { unlockAudio } from "@/lib/sound";
+import { syncBoard } from "@/lib/board";
+import { companionBus } from "@/lib/events";
+import { startLetterLock } from "@/lib/letter-lock";
+import { askToKeepData, isInstalledApp } from "@/lib/persist";
+import { playSound, unlockAudio } from "@/lib/sound";
+import { TICK_MS, tickStudy } from "@/lib/study-time";
 import { hydrateStore, useAppState, useHydrated } from "@/lib/store";
 import { themeVars } from "@/lib/theme";
 
@@ -18,6 +24,8 @@ function ThemeController() {
       for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
       root.dataset.mode = resolved;
       root.dataset.theme = theme;
+      // Keep the browser's view of our colour scheme in step, so it never recolours the page.
+      document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", `only ${resolved}`);
       root.style.fontSize = `${16 * textScale}px`;
       if (reducedMotion === "on") root.dataset.reducedMotion = "on"; else delete root.dataset.reducedMotion;
     };
@@ -31,9 +39,76 @@ function ThemeController() {
   return null;
 }
 
+/** Answer and milestone sounds (and a short buzz on phones), whichever page or cat is showing. */
+function SoundController() {
+  const s = useAppState();
+  const prefs = useRef(s.prefs);
+  useEffect(() => { prefs.current = s.prefs; }, [s.prefs]);
+  // Android only: iPhones and laptops have no vibration API. Off in focus mode, like sound.
+  const buzz = (pattern: number[]) => {
+    if (prefs.current.sound.vibrate === false || prefs.current.focusMode) return;
+    try { navigator.vibrate?.(pattern); } catch { /* not supported */ }
+  };
+  useEffect(() => companionBus.on((e) => {
+    if (e === "correct") { playSound("correct", prefs.current); buzz([14]); }
+    else if (e === "wrong") { playSound("wrong", prefs.current); buzz([30, 70, 30]); }
+    else if (e === "lesson-complete" || e === "mastery" || e === "project-complete" || e === "achievement") playSound("complete", prefs.current);
+  }), []);
+  return null;
+}
+
+/** Counts study time while the app is on screen (see study-time.ts). */
+function StudyClock() {
+  const path = usePathname();
+  const pathRef = useRef(path);
+  useEffect(() => { pathRef.current = path; }, [path]);
+  useEffect(() => {
+    let lastActive = Date.now();
+    let last = Date.now();
+    const active = () => { lastActive = Date.now(); };
+    const events = ["pointerdown", "keydown", "scroll", "wheel", "touchstart"] as const;
+    for (const e of events) window.addEventListener(e, active, { passive: true, capture: true });
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      tickStudy((now - last) / 1000, { path: pathRef.current, activeAgoMs: now - lastActive, visible: document.visibilityState === "visible" });
+      last = now;
+    }, TICK_MS);
+    // Time away (phone locked, app in the background) never counts.
+    const onShow = () => { if (document.visibilityState === "visible") last = Date.now(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      for (const e of events) window.removeEventListener(e, active, { capture: true });
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, []);
+  return null;
+}
+
+/** Keeps your leaderboard entry up to date, if you joined: on start, every few minutes, and when you leave the app. */
+function BoardSync() {
+  useEffect(() => {
+    const first = window.setTimeout(() => void syncBoard({ force: true }), 4000);
+    const id = window.setInterval(() => { if (document.visibilityState === "visible") void syncBoard(); }, 180_000);
+    const onHide = () => { if (document.visibilityState === "hidden") void syncBoard({ force: true, keepalive: true }); };
+    document.addEventListener("visibilitychange", onHide);
+    return () => { window.clearTimeout(first); window.clearInterval(id); document.removeEventListener("visibilitychange", onHide); };
+  }, []);
+  return null;
+}
+
 export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
     hydrateStore();
+    // A visit from her personal link unlocks the birthday letter on this device.
+    startLetterLock();
+    // The installed app asks the browser to keep its storage for good (Chrome grants this without a prompt).
+    if (isInstalledApp()) void askToKeepData();
+    // Offline support for the installed app. Skipped in development, where a
+    // cached page would hide your edits.
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => undefined);
+    }
     // Audio may only start after a user gesture.
     const unlock = () => unlockAudio();
     window.addEventListener("pointerdown", unlock, { once: true });
@@ -43,6 +118,9 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <>
       <ThemeController />
+      <SoundController />
+      <StudyClock />
+      <BoardSync />
       {children}
     </>
   );

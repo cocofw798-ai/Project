@@ -1,29 +1,34 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { companionBus, type CompanionEvent } from "@/lib/events";
-import { playSound, unlockAudio, type SoundKind } from "@/lib/sound";
+import { playSound, unlockAudio } from "@/lib/sound";
 import type { Prefs } from "@/lib/state-types";
-import { DEFAULT_VIEW, type CatView, type Pose } from "./CatSvg";
-import type { Behavior, CatDef } from "./cats";
+import { DEFAULT_VIEW, useHatDay, type CatView, type Pose } from "./CatSvg";
+import type { CatDef } from "./cats";
+import { PERSONALITIES, pick, type Actor } from "./personalities";
+import { pointInDrawing, touchZone, type TouchZone } from "./touch";
 
 const SESSION_START = typeof window !== "undefined" ? Date.now() : 0;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
+const CANCEL = Symbol("cancelled");
 
 /** Allowed pose transitions: a sleeping cat never jumps straight to standing. */
 const ROUTES: Record<Pose, Partial<Record<Pose, Pose[]>>> = {
-  sit: { lie: ["lie"], curl: ["lie", "curl"], stretch: ["stretch"], walk: ["walk"] },
-  lie: { sit: ["sit"], curl: ["curl"], stretch: ["sit", "stretch"], walk: ["sit", "walk"] },
-  curl: { lie: ["lie"], sit: ["lie", "sit"], stretch: ["lie", "sit", "stretch"], walk: ["lie", "sit", "walk"] },
-  stretch: { sit: ["sit"], lie: ["sit", "lie"], curl: ["sit", "lie", "curl"], walk: ["sit", "walk"] },
-  walk: { sit: ["sit"], lie: ["sit", "lie"], curl: ["sit", "lie", "curl"], stretch: ["sit", "stretch"] },
+  sit: { lie: ["lie"], curl: ["lie", "curl"], stretch: ["stretch"], walk: ["walk"], sprawl: ["lie", "sprawl"], crouch: ["crouch"] },
+  lie: { sit: ["sit"], curl: ["curl"], stretch: ["sit", "stretch"], walk: ["sit", "walk"], sprawl: ["sprawl"], crouch: ["sit", "crouch"] },
+  curl: { lie: ["lie"], sit: ["lie", "sit"], stretch: ["lie", "sit", "stretch"], walk: ["lie", "sit", "walk"], sprawl: ["lie", "sprawl"], crouch: ["lie", "sit", "crouch"] },
+  stretch: { sit: ["sit"], lie: ["sit", "lie"], curl: ["sit", "lie", "curl"], walk: ["sit", "walk"], sprawl: ["sit", "lie", "sprawl"], crouch: ["sit", "crouch"] },
+  walk: { sit: ["sit"], lie: ["sit", "lie"], curl: ["sit", "lie", "curl"], stretch: ["sit", "stretch"], sprawl: ["sit", "lie", "sprawl"], crouch: ["crouch"] },
+  sprawl: { lie: ["lie"], sit: ["lie", "sit"], curl: ["lie", "curl"], stretch: ["lie", "sit", "stretch"], walk: ["lie", "sit", "walk"], crouch: ["lie", "sit", "crouch"] },
+  crouch: { sit: ["sit"], lie: ["sit", "lie"], curl: ["sit", "lie", "curl"], stretch: ["sit", "stretch"], walk: ["walk"], sprawl: ["sit", "lie", "sprawl"] },
 };
 
-type Helpers = {
-  set: (p: Partial<CatView>) => void;
-  wait: (ms: number) => Promise<boolean>;
-  goTo: (pose: Pose) => Promise<boolean>;
-  sound: (k: SoundKind) => void;
-};
+/** Fields that belong to one activity and are cleared when the cat changes pose. */
+const TRANSIENT: Partial<CatView> = { pawUp: false, pawTap: false, groom: false, knead: false, wiggle: false, tilt: 0, look: 0, lookY: 0, tail: "idle", turn: null, peer: false };
+
+export function restingView(cat: CatDef, pose: Pose = cat.homePose): CatView {
+  return { ...DEFAULT_VIEW, pose, eyes: pose === "curl" ? "closed" : cat.restingEyes, ears: cat.restingEars };
+}
 
 export type BehaviorState = {
   view: CatView;
@@ -32,255 +37,364 @@ export type BehaviorState = {
   walking: boolean;
   walkMs: number;
   sleeping: boolean;
-  interact: () => void;
+  interact: (zone?: TouchZone) => void;
+  /** Pointer and keyboard handlers for the element wrapping the cat: tap the head, body or tail, or press and hold to stroke. */
+  touch: {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
+    onPointerUp: (e: React.PointerEvent<HTMLElement>) => void;
+    onPointerLeave: () => void;
+    onPointerCancel: () => void;
+    onClick: (e: React.MouseEvent<HTMLElement>) => void;
+    onContextMenu: (e: React.MouseEvent) => void;
+    /** Lets the cat know where it is on screen, so it can look toward your pointer. */
+    ref: (el: HTMLElement | null) => void;
+  };
+  /** True while the cat is being stroked. */
+  stroking: boolean;
+  /** How fast the legs are going (1 = an ordinary walk). */
+  gait: number;
+  /** Start a behaviour now, cancelling whatever the cat was doing. */
+  run: (fn: (a: Actor) => Promise<void>) => void;
 };
 
-export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: boolean; stageWidth: number; prefs: Prefs; react?: boolean; initial?: Pose }): BehaviorState {
-  const { cat, animate, wander, stageWidth, prefs, react = true, initial = "sit" } = opts;
-  const [view, setView] = useState<CatView>({ ...DEFAULT_VIEW, pose: initial });
+/** While a toy is out, the cat keeps coming back to it instead of its usual idle life. */
+export type PlayDriver = { script(): ((a: Actor) => Promise<void>) | null };
+
+export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: boolean; stageWidth: number; prefs: Prefs; react?: boolean; initial?: Pose; focus?: boolean; play?: PlayDriver; /** Narrowest stage (px of travel) the cat will walk on. */ walkMin?: number; /** Told about each tap or stroke, and whether the cat was asleep. */ onTouch?: (zone: TouchZone | "stroke", wasAsleep: boolean) => void }): BehaviorState {
+  const { cat, animate, wander, stageWidth, prefs, react = true, focus = false, walkMin = 260 } = opts;
+  const initial = opts.initial ?? (focus ? cat.focusPose : cat.homePose);
+  const persona = PERSONALITIES[cat.id];
+  const [view, setView] = useState<CatView>(() => restingView(cat, initial));
   const [x, setX] = useState(0.5);
   const [facing, setFacing] = useState<1 | -1>(1);
   const [walking, setWalking] = useState(false);
   const [walkMs, setWalkMs] = useState(0);
+  const [gait, setGait] = useState(1);
+  // On her birthday every cat is in a purring mood.
+  const party = useHatDay();
+  const partyRef = useRef(party);
+  useEffect(() => { partyRef.current = party; }, [party]);
+  const playRef = useRef<PlayDriver | undefined>(opts.play);
+  const onTouchRef = useRef(opts.onTouch);
+  useEffect(() => { onTouchRef.current = opts.onTouch; });
+  /** Asleep right now (curled or sprawled with eyes shut). */
+  const asleep = () => viewRef.current.eyes === "closed" && (viewRef.current.pose === "curl" || viewRef.current.pose === "sprawl");
+  const playOpt = opts.play;
+  useEffect(() => { playRef.current = playOpt; }, [playOpt]);
 
   const viewRef = useRef(view);
-  viewRef.current = view;
   const xRef = useRef(x);
-  xRef.current = x;
   const prefsRef = useRef(prefs);
-  prefsRef.current = prefs;
+  const envRef = useRef({ wander, stageWidth, walkMin });
+  useEffect(() => { viewRef.current = view; }, [view]);
+  useEffect(() => { xRef.current = x; }, [x]);
+  useEffect(() => { prefsRef.current = prefs; envRef.current = { wander, stageWidth, walkMin }; }, [prefs, wander, stageWidth, walkMin]);
+
   const runId = useRef(0);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const alive = useRef(true);
+  const pokes = useRef<number[]>([]);
+  const twitchN = useRef(0);
+  const holding = useRef(false);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [stroking, setStroking] = useState(false);
+  const el = useRef<HTMLElement | null>(null);
+  const facingRef = useRef<1 | -1>(1);
+  useEffect(() => { facingRef.current = facing; }, [facing]);
+  const lastPointer = useRef<{ x: number; y: number; at: number } | null>(null);
+  useEffect(() => {
+    if (!animate) return;
+    const move = (e: PointerEvent) => { lastPointer.current = { x: e.clientX, y: e.clientY, at: Date.now() }; };
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerdown", move, { passive: true });
+    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerdown", move); };
+  }, [animate]);
 
-  const later = (fn: () => void, ms: number) => {
+  const later = useCallback((fn: () => void, ms: number) => {
     const id = setTimeout(() => { timers.current.delete(id); fn(); }, ms);
     timers.current.add(id);
-    return id;
-  };
+  }, []);
 
-  const runSeq = useCallback((fn: (h: Helpers) => Promise<void>) => {
+  // Keep the latest view in the ref synchronously too, so scripts read what they just set.
+  const patch = useCallback((p: Partial<CatView>) => {
+    setView((v) => { const n = { ...v, ...p }; viewRef.current = n; return n; });
+  }, []);
+
+  const scheduleRef = useRef<() => void>(() => {});
+
+  const runSeq = useCallback((fn: (a: Actor) => Promise<void>) => {
     const token = ++runId.current;
     if (idleTimer.current) clearTimeout(idleTimer.current);
     const ok = () => alive.current && token === runId.current;
-    const h: Helpers = {
-      set: (p) => { if (ok()) setView((v) => ({ ...v, ...p })); },
-      wait: (ms) => new Promise((res) => later(() => res(ok()), ms)),
+    const guard = () => { if (!ok()) throw CANCEL; };
+    const before = viewRef.current;
+    // A new activity starts clean: nothing left over from an interrupted one.
+    patch({ effect: null, hop: false, purr: false, pawTap: false, pawUp: false, groom: false, knead: false, wiggle: false, tail: "idle", lookY: 0, look: 0, tilt: 0, pupils: "slit", turn: null, peer: false });
+    const pace = cat.id === "orange" ? 1.3 : cat.id === "white" ? 0.85 : 1;
+
+    const a: Actor = {
+      before,
+      set: (p) => { guard(); patch(p); },
+      wait: (ms) => new Promise((res, rej) => later(() => (ok() ? res() : rej(CANCEL)), ms)),
+      snap: (pose) => { guard(); patch({ ...TRANSIENT, pose }); },
       goTo: async (target) => {
+        guard();
         const from = viewRef.current.pose;
-        if (from === target) return ok();
+        if (from === target) return;
         for (const step of ROUTES[from][target] ?? [target]) {
-          if (!ok()) return false;
-          setView((v) => ({ ...v, pose: step, eyes: step === "curl" ? "closed" : v.eyes === "closed" ? "half" : v.eyes, mouth: "normal", pawUp: false, tilt: 0 }));
-          if (!(await h.wait(620))) return false;
+          guard();
+          const eyes = step === "curl" ? "closed" : viewRef.current.eyes === "closed" ? "half" : viewRef.current.eyes;
+          patch({ ...TRANSIENT, pose: step, eyes, mouth: "normal" });
+          await a.wait(620 * pace);
         }
-        return ok();
       },
-      sound: (k) => playSound(k, prefsRef.current, { pitch: cat.voice }),
+      sound: (k) => { if (ok()) playSound(k, prefsRef.current, { pitch: cat.voice }); },
+      view: () => viewRef.current,
+      x: () => xRef.current,
+      facing: () => facingRef.current,
+      face: (dir) => { guard(); facingRef.current = dir; setFacing(dir); },
+      canWalk: envRef.current.wander && envRef.current.stageWidth >= envRef.current.walkMin,
+      walk: async (to, o) => {
+        const env = envRef.current;
+        if (!env.wander || env.stageWidth < env.walkMin) return false;
+        const speed = Math.max(0.5, o?.speed ?? 1);
+        if (speed > 1) { if (viewRef.current.pose !== "walk") a.snap("walk"); }
+        else { await a.goTo("sit"); await a.goTo("walk"); }
+        const from = xRef.current;
+        let target = to ?? rand(0.08, 0.92);
+        if (to === undefined && Math.abs(target - from) < 0.25) target = from > 0.5 ? rand(0.08, 0.35) : rand(0.65, 0.92);
+        const dest = o?.stopAt !== undefined ? from + (target - from) * o.stopAt : target;
+        const ms = Math.max(speed > 1 ? 220 : 600, (Math.abs(dest - from) * env.stageWidth / (cat.walkSpeed * speed)) * 1000);
+        const started = Date.now();
+        if (Math.abs(dest - from) > 0.002) setFacing(dest > from ? 1 : -1);
+        setGait(speed);
+        setWalkMs(ms);
+        setWalking(true);
+        setX(dest); xRef.current = dest;
+        try {
+          await a.wait(ms);
+        } catch (e) {
+          // Interrupted mid-stride: stop where the cat actually is.
+          const f = Math.min(1, (Date.now() - started) / ms);
+          const here = from + (dest - from) * f;
+          setWalkMs(0); setX(here); xRef.current = here;
+          throw e;
+        } finally {
+          setWalking(false);
+          setGait(1);
+        }
+        if (o?.stopAt === undefined) await a.goTo("sit");
+        return true;
+      },
+      minutes: () => (Date.now() - SESSION_START) / 60000,
+      twitch: (side) => { if (ok()) patch({ earTwitch: { side: side ?? (Math.random() < 0.5 ? "l" : "r"), n: ++twitchN.current } }); },
+      rand,
+      chance: (p) => Math.random() < p,
+      pokes: () => pokes.current.length,
+      held: () => holding.current,
+      pointer: () => {
+        const p = lastPointer.current, box = el.current?.getBoundingClientRect();
+        if (!p || !box || !box.width || Date.now() - p.at > 4000) return null;
+        // The head is in the upper middle of the drawing.
+        const hx = box.left + box.width * 0.56, hy = box.top + box.height * 0.35;
+        const reach = Math.max(160, box.width * 1.4);
+        const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+        return { dx: clamp(((p.x - hx) / reach) * facingRef.current), dy: clamp((p.y - hy) / reach), near: Math.hypot(p.x - hx, p.y - hy) < box.width * 0.7 };
+      },
     };
-    void fn(h).finally(() => { if (ok()) scheduleIdle(); });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cat.voice]);
 
-  /* ---------------- Behaviours ---------------- */
+    fn(a)
+      .catch((e) => { if (e !== CANCEL) console.error(e); })
+      .finally(() => { if (ok()) scheduleRef.current(); });
+  }, [cat, later, patch]);
 
-  const behaviors: Record<Behavior, (h: Helpers) => Promise<void>> = {
-    sitStill: async (h) => { await h.wait(rand(1500, 3000)); },
-    look: async (h) => {
-      h.set({ look: -1 }); if (!(await h.wait(rand(900, 1500)))) return;
-      h.set({ look: 1 }); if (!(await h.wait(rand(900, 1500)))) return;
-      h.set({ look: 0 });
-    },
-    tailFlick: async (h) => { h.set({ tailFlick: true }); if (!(await h.wait(1900))) return; h.set({ tailFlick: false }); },
-    stretch: async (h) => {
-      if (!(await h.goTo("sit"))) return;
-      if (!(await h.goTo("stretch"))) return;
-      h.set({ eyes: "half" });
-      if (!(await h.wait(rand(1800, 2600)))) return;
-      h.set({ eyes: "open" });
-      await h.goTo("sit");
-    },
-    yawn: async (h) => {
-      h.set({ mouth: "yawn", eyes: "closed", tilt: -6 });
-      if (!(await h.wait(1300))) return;
-      h.set({ mouth: "normal", eyes: "half", tilt: 0 });
-      if (!(await h.wait(700))) return;
-      h.set({ eyes: "open" });
-    },
-    lickPaw: async (h) => {
-      if (!(await h.goTo("sit"))) return;
-      for (let i = 0; i < 2; i++) {
-        h.set({ pawUp: true, mouth: "lick", eyes: "half" }); if (!(await h.wait(900))) return;
-        h.set({ mouth: "normal" }); if (!(await h.wait(400))) return;
-      }
-      h.set({ pawUp: false, eyes: "open", mouth: "normal" });
-    },
-    adjustGlasses: async (h) => {
-      if (!(await h.goTo("sit"))) return;
-      h.set({ pawUp: true }); if (!(await h.wait(450))) return;
-      h.set({ glassesUp: true }); if (!(await h.wait(350))) return;
-      h.set({ glassesUp: false }); if (!(await h.wait(300))) return;
-      h.set({ pawUp: false });
-    },
-    inspect: async (h) => {
-      h.set({ tilt: 12, look: 1, effect: "question" }); if (!(await h.wait(1600))) return;
-      h.set({ tilt: -6, look: -1 }); if (!(await h.wait(1100))) return;
-      h.set({ tilt: 0, look: 0, effect: null });
-    },
-    lie: async (h) => {
-      if (!(await h.goTo("lie"))) return;
-      await h.wait(rand(6000, 12000));
-    },
-    sleep: async (h) => {
-      if (!(await h.goTo("curl"))) return;
-      h.set({ eyes: "closed" });
-      const rounds = Math.round(rand(5, 10));
-      for (let i = 0; i < rounds; i++) {
-        if (!(await h.wait(rand(5000, 7000)))) return;
-        if (i % 2 === 1) h.sound("snore");
-      }
-      await wake(h);
-    },
-    walk: async (h) => {
-      if (!wander || stageWidth < 260) { await behaviors.look(h); return; }
-      if (!(await h.goTo("sit"))) return;
-      if (!(await h.goTo("walk"))) return;
-      let target = rand(0.08, 0.92);
-      if (Math.abs(target - xRef.current) < 0.25) target = xRef.current > 0.5 ? rand(0.08, 0.35) : rand(0.65, 0.92);
-      const dist = Math.abs(target - xRef.current) * stageWidth;
-      const ms = Math.max(800, (dist / 46) * 1000);
-      setFacing(target > xRef.current ? 1 : -1);
-      setWalkMs(ms);
-      setWalking(true);
-      setX(target);
-      const done = await h.wait(ms);
-      setWalking(false);
-      if (!done) return;
-      await h.goTo("sit");
-    },
-  };
-
-  async function wake(h: Helpers) {
-    h.set({ eyes: "half" });
-    if (!(await h.wait(700))) return false;
-    if (!(await h.goTo("lie"))) return false;
-    h.set({ eyes: "open" });
-    if (!(await h.wait(500))) return false;
-    if (!(await h.goTo("sit"))) return false;
-    h.set({ mouth: "yawn", eyes: "closed" });
-    if (!(await h.wait(900))) return false;
-    h.set({ mouth: "normal", eyes: "open" });
-    return true;
-  }
-
-  function pickBehavior(): Behavior {
-    const pose = viewRef.current.pose;
-    const minutes = (Date.now() - SESSION_START) / 60000;
-    const sleepy = minutes > 25 ? 3 : 1;
-    let pool: Partial<Record<Behavior, number>>;
-    if (pose === "lie") pool = { look: 2, tailFlick: 1, sleep: 2 * sleepy, sitStill: 1, yawn: 1, stretch: 1 };
-    else pool = { ...cat.weights, sleep: (cat.weights.sleep ?? 1) * sleepy, yawn: (cat.weights.yawn ?? 1) * (minutes > 25 ? 2 : 1) };
-    if (!wander || stageWidth < 260) delete pool.walk;
-    const entries = Object.entries(pool).filter(([, w]) => (w ?? 0) > 0) as [Behavior, number][];
-    const total = entries.reduce((a, [, w]) => a + w, 0);
-    let r = Math.random() * total;
-    for (const [b, w] of entries) { r -= w; if (r <= 0) return b; }
-    return "sitStill";
-  }
-
-  function scheduleIdle() {
+  const scheduleIdle = useCallback(() => {
     if (!alive.current || !animate) return;
     if (idleTimer.current) clearTimeout(idleTimer.current);
+    const playing = playRef.current?.script();
     idleTimer.current = setTimeout(() => {
-      const b = pickBehavior();
-      runSeq(behaviors[b]);
-    }, rand(2500, 6500));
-  }
+      runSeq(async (a) => {
+        // A toy that's out wins over the usual idle life.
+        const toy = playRef.current?.script();
+        if (toy) { await toy(a); return; }
+        if (partyRef.current && !focus && Math.random() < 0.4) {
+          // Birthday purr: sits up tall, tail high, eyes half shut.
+          await a.goTo("sit");
+          a.set({ purr: true, eyes: "half", tail: "up", ears: "forward", turn: 0 });
+          a.sound("purr");
+          await a.wait(rand(2600, 4200));
+          a.set({ purr: false, eyes: "open", tail: "idle" });
+          return;
+        }
+        const script = pick(persona.idle(a));
+        if (script) await script(a);
+        else await a.wait(2000);
+      });
+    }, playing ? 250 : rand(cat.idleGap[0], cat.idleGap[1]));
+  }, [animate, cat.idleGap, persona, runSeq, playRef, focus]);
+  useEffect(() => { scheduleRef.current = scheduleIdle; }, [scheduleIdle]);
 
-  /* ---------------- Blinking (independent of behaviours) ---------------- */
+  /* ---------------- Ambient: blinking and ear twitches, independent of behaviours ---------------- */
   useEffect(() => {
     if (!animate) return;
     let id: ReturnType<typeof setTimeout>;
+    const blinkOnce = (after: () => void) => {
+      const prev = viewRef.current.eyes;
+      if (prev !== "open" && prev !== "half") return after();
+      patch({ eyes: "blink" });
+      setTimeout(() => { setView((v) => (v.eyes === "blink" ? { ...v, eyes: prev } : v)); after(); }, cat.blink.ms);
+    };
     const tick = () => {
       id = setTimeout(() => {
-        if (viewRef.current.eyes === "open") {
-          setView((v) => (v.eyes === "open" ? { ...v, eyes: "blink" } : v));
-          setTimeout(() => setView((v) => (v.eyes === "blink" ? { ...v, eyes: "open" } : v)), 140);
-        }
+        blinkOnce(() => {
+          if (Math.random() < cat.blink.double) setTimeout(() => blinkOnce(() => {}), 160);
+        });
         tick();
-      }, rand(2400, 6000));
+      }, rand(cat.blink.every[0], cat.blink.every[1]));
     };
     tick();
     return () => clearTimeout(id);
-  }, [animate]);
+  }, [animate, cat.blink, patch]);
 
-  /* ---------------- Lifecycle ---------------- */
+  useEffect(() => {
+    if (!animate || !cat.earTwitch) return;
+    const range = cat.earTwitch;
+    let id: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      id = setTimeout(() => {
+        const v = viewRef.current;
+        if (v.eyes !== "closed" && v.pose !== "curl") patch({ earTwitch: { side: Math.random() < 0.5 ? "l" : "r", n: ++twitchN.current } });
+        tick();
+      }, rand(range[0], range[1]));
+    };
+    tick();
+    return () => clearTimeout(id);
+  }, [animate, cat.earTwitch, patch]);
+
+  /* ---------------- Lifecycle and focus mode ---------------- */
+  const wasFocus = useRef(focus);
   useEffect(() => {
     alive.current = true;
     const ts = timers.current;
-    if (animate) scheduleIdle();
+    const run = runId; // a counter that cancels running sequences, not a DOM ref
+    if (animate) {
+      if (focus) runSeq(persona.focus);
+      else if (wasFocus.current) runSeq(async (a) => { a.set({ eyes: "half" }); await a.wait(500); await a.goTo(cat.homePose); a.set({ eyes: cat.restingEyes }); });
+      else scheduleIdle();
+    }
+    wasFocus.current = focus;
     return () => {
       alive.current = false;
-      runId.current++;
+      run.current++;
       if (idleTimer.current) clearTimeout(idleTimer.current);
       ts.forEach(clearTimeout);
       ts.clear();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animate, cat.id]);
+  }, [animate, focus, cat.homePose, cat.restingEyes, persona, runSeq, scheduleIdle]);
+
+  /* ---------------- Coming back to the tab: the cat notices you ---------------- */
+  useEffect(() => {
+    if (!animate || focus) return;
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (hiddenAt && Date.now() - hiddenAt > 15000) setTimeout(() => runSeq(persona.notice), 500);
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [animate, focus, persona, runSeq]);
 
   /* ---------------- Reactions to learning events ---------------- */
-  const reactTo = useCallback((e: CompanionEvent) => {
-    if (!animate) {
-      if (e === "mastery" || e === "project-complete" || e === "achievement") playSound("success", prefsRef.current);
-      return;
-    }
-    if (e === "wrong") {
-      if (cat.id === "white") runSeq(async (h) => { h.set({ tilt: 10 }); if (await h.wait(900)) h.set({ tilt: 0 }); });
-      return;
-    }
-    if (e === "focus") { runSeq(behaviors.sleep); return; }
-    const big = e === "mastery" || e === "project-complete" || e === "achievement" || e === "lesson-complete";
-    runSeq(async (h) => {
-      if (viewRef.current.pose === "curl" || viewRef.current.pose === "lie") { if (!(await h.goTo("sit"))) return; }
-      else if (viewRef.current.pose !== "sit") { if (!(await h.goTo("sit"))) return; }
-      h.set({ eyes: "happy", hop: true, effect: big ? "hearts" : "sparkle", mouth: e === "greet" ? "open" : "normal" });
-      if (big) h.sound("success");
-      if (e === "correct" || e === "greet" || big) h.sound("meow");
-      if (!(await h.wait(big ? 1300 : 1100))) return;
-      h.set({ hop: false, eyes: "open", mouth: "normal" });
-      if (!(await h.wait(500))) return;
-      h.set({ effect: null });
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animate, cat.id, runSeq]);
-
   useEffect(() => {
     if (!react) return;
-    return companionBus.on(reactTo);
-  }, [react, reactTo]);
+    return companionBus.on((e: CompanionEvent) => {
+      if (!animate) return;
+      if (e === "celebrate") {
+        // Pure joy, whatever the cat's usual temperament: up on its feet, bouncing, tail high.
+        runSeq(async (a) => {
+          await a.goTo("sit");
+          a.set({ ears: "forward", tail: "up", pupils: "round", eyes: "open", turn: 0 });
+          a.sound("trill");
+          for (let i = 0; i < 6; i++) {
+            a.set({ hop: true, mouth: "open" });
+            await a.wait(560);
+            a.set({ hop: false, mouth: "normal" });
+            await a.wait(140);
+          }
+          a.set({ purr: true, eyes: "half" });
+          a.sound("purr");
+          await a.wait(2400);
+          a.set({ purr: false, eyes: "open", pupils: "slit", tail: "idle" });
+        });
+        return;
+      }
+      if (focus && e !== "mastery" && e !== "project-complete") return; // stays quiet while you focus
+      runSeq(async (a) => {
+        const script = persona.react(e, a);
+        if (script) await script(a);
+        // Without a reaction, carry on resting where it was.
+        else { a.set({ eyes: a.before.eyes }); await a.wait(300); }
+      });
+    });
+  }, [react, animate, focus, persona, runSeq]);
 
   /* ---------------- Direct interaction ---------------- */
-  const interact = useCallback(() => {
+  const interact = useCallback((zone: TouchZone = "body") => {
     unlockAudio();
-    const p = prefsRef.current;
-    if (!animate) { playSound("meow", p, { pitch: cat.voice }); return; }
-    const pose = viewRef.current.pose;
-    if (pose === "curl") { runSeq(async (h) => { await wake(h); }); return; }
-    const special: Behavior = cat.id === "black" ? "adjustGlasses" : cat.id === "orange" ? "lickPaw" : "inspect";
-    const options = [
-      async (h: Helpers) => { h.set({ purr: true, eyes: "half" }); h.sound("purr"); if (!(await h.wait(1500))) return; h.set({ purr: false, eyes: "open" }); },
-      async (h: Helpers) => { h.set({ mouth: "open", effect: "note" }); h.sound("meow"); if (!(await h.wait(700))) return; h.set({ mouth: "normal" }); if (await h.wait(700)) h.set({ effect: null }); },
-      async (h: Helpers) => { h.set({ look: 0, eyes: "happy", hop: true }); h.sound("paw"); if (!(await h.wait(1100))) return; h.set({ eyes: "open", hop: false }); },
-      behaviors[special],
-      behaviors.stretch,
-    ];
-    runSeq(options[Math.floor(Math.random() * options.length)]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animate, cat.id, cat.voice, runSeq]);
+    const now = Date.now();
+    pokes.current = [...pokes.current.filter((t) => now - t < 8000), now];
+    onTouchRef.current?.(zone, animate && asleep());
+    if (!animate) { playSound(zone === "head" ? "purr" : "meow", prefsRef.current, { pitch: cat.voice }); return; }
+    runSeq(async (a) => {
+      const script = zone === "head" ? persona.pet(a) : zone === "tail" ? persona.tail(a) : persona.poke(a);
+      await script(a);
+    });
+  }, [animate, cat.voice, persona, runSeq]);
 
-  // With animation off the cat simply sits calmly; no state change needed.
-  const shown = animate ? view : { ...DEFAULT_VIEW, pose: initial === "curl" ? "curl" as const : "sit" as const, eyes: initial === "curl" ? "closed" as const : DEFAULT_VIEW.eyes };
-  return { view: shown, x, facing, walking: animate && walking, walkMs, sleeping: shown.pose === "curl" && shown.eyes === "closed", interact };
+  // Press and hold = stroking; a short press = a tap on whichever part was touched.
+  const down = useRef<{ zone: TouchZone } | null>(null);
+  const endHold = useCallback(() => {
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    holdTimer.current = null;
+    holding.current = false;
+    setStroking(false);
+  }, []);
+  const touch: BehaviorState["touch"] = {
+    onPointerDown: (e) => {
+      if (e.button !== 0) return;
+      const svg = e.currentTarget.querySelector("svg");
+      const p = svg ? pointInDrawing(svg, e.clientX, e.clientY) : null;
+      const zone = p ? touchZone(cat, viewRef.current.pose, p.x, p.y) : "body";
+      down.current = { zone };
+      if (holdTimer.current) clearTimeout(holdTimer.current);
+      holdTimer.current = setTimeout(() => {
+        holdTimer.current = null;
+        down.current = null;
+        holding.current = true;
+        setStroking(true);
+        onTouchRef.current?.("stroke", false);
+        unlockAudio();
+        if (!animate) { playSound("purr", prefsRef.current, { pitch: cat.voice }); return; }
+        runSeq(persona.stroke);
+      }, 450);
+    },
+    onPointerUp: () => {
+      const d = down.current;
+      down.current = null;
+      if (d && holdTimer.current) interact(d.zone);
+      endHold();
+    },
+    onPointerLeave: () => { down.current = null; endHold(); },
+    onPointerCancel: () => { down.current = null; endHold(); },
+    // Pointer taps are handled above; this is the keyboard (Enter / Space) path.
+    onClick: (e) => { if (e.detail === 0) interact("body"); },
+    onContextMenu: (e) => e.preventDefault(),
+    ref: (node) => { el.current = node; },
+  };
+
+  // With animation off the cat holds its resting posture; no state change needed.
+  const shown = animate ? view : restingView(cat, initial);
+  const sleeping = shown.eyes === "closed" && (shown.pose === "curl" || shown.pose === "sprawl");
+  return { view: shown, x, facing, walking: animate && walking, walkMs, sleeping, interact, touch, stroking, gait, run: runSeq };
 }

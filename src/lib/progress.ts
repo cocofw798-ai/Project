@@ -166,6 +166,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "topic-mastered", title: "Topic Mastered", description: "Master your first lesson by passing its checkpoint unaided.", check: (s) => Object.values(s.lessons).some((l) => l.masteredAt) },
   { id: "ds-explorer", title: "Data Structure Explorer", description: "Experiment with three different structures in the laboratory.", check: (s) => ["ds:stack", "ds:queue", "ds:bst", "ds:heap", "ds:hash", "ds:list"].filter((k) => (s.labUsage[k] ?? 0) > 0).length >= 3 },
   { id: "algorithm-analyst", title: "Algorithm Analyst", description: "Master the Big-O lesson and compare sorting algorithms in the lab.", check: (s) => !!s.lessons["alg-big-o"]?.masteredAt && (s.labUsage["algo:compare"] ?? 0) > 0 },
+  { id: "systems-tinkerer", title: "Systems Tinkerer", description: "Try the computer architecture, operating systems and networking labs.", check: (s) => ["arch:", "os:", "net:"].every((pre) => Object.keys(s.labUsage).some((k) => k.startsWith(pre) && (s.labUsage[k] ?? 0) > 0)) },
   { id: "logic-builder", title: "Logic Builder", description: "Build a working circuit to a specification.", check: (s) => !!s.exercises["dl-g-circuit-xor"]?.correct || !!s.exercises["dl-g-cp-majority"]?.correct },
   { id: "first-project", title: "First Project", description: "Complete every milestone of a project.", check: (s) => Object.values(s.projects).some((p) => p.completedAt) },
   { id: "consistency", title: "Consistency Milestone", description: "Study on seven different days.", check: (s) => s.studyDays.length >= 7 },
