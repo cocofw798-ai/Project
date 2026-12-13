@@ -698,6 +698,11 @@ if (boardUp) await step("leaderboard: two phones join, see each other ranked, na
     assert(order.indexOf(names.a) >= 0 && order.indexOf(names.a) < order.indexOf(names.b), "more study time ranks higher");
     // By lessons, b (5) goes above a (2).
     await b.getByRole("radio", { name: "Lessons" }).click();
+    // Rows glide to their new places (a view transition), so the new order lands a moment later.
+    await b.waitForFunction(([x, y]) => {
+      const o = [...document.querySelectorAll("[data-player]")].map((e) => e.getAttribute("data-player"));
+      return o.indexOf(y) >= 0 && o.indexOf(y) < o.indexOf(x);
+    }, [names.a, names.b], { timeout: 5000 }).catch(() => {});
     const byLessons = await b.locator("[data-player]").evaluateAll((els) => els.map((e) => e.getAttribute("data-player")));
     assert(byLessons.indexOf(names.b) < byLessons.indexOf(names.a), "more lessons ranks higher when ranking by lessons");
     await b.getByRole("radio", { name: "All time" }).click();

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import type { Status } from "@/lib/progress";
 
 export function cx(...c: (string | false | null | undefined)[]) { return c.filter(Boolean).join(" "); }
@@ -15,7 +15,7 @@ const variants: Record<Variant, string> = {
   inverse: "bg-surface text-accent-text font-semibold hover:brightness-105 active:translate-y-px",
   onAccent: "text-accent-fg border border-current/30 hover:bg-current/10",
 };
-const base = "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 h-9 text-sm font-medium transition-[background,color,border,filter] disabled:opacity-50 disabled:pointer-events-none select-none";
+const base = "press inline-flex items-center justify-center gap-2 rounded-lg px-3.5 h-9 text-sm font-medium transition-[background,color,border-color,filter,transform] duration-150 disabled:opacity-50 disabled:pointer-events-none select-none";
 
 export function Button({ variant = "secondary", className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   return <button type="button" {...p} className={cx(base, variants[variant], className)} />;
@@ -69,9 +69,39 @@ export function Toggle({ checked, onChange, label, description, id }: { checked:
         {description && <p className="text-xs text-subtle mt-0.5">{description}</p>}
       </div>
       <button id={id} type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}
-        className={cx("relative mt-0.5 h-6 w-11 shrink-0 rounded-full border transition-colors", checked ? "bg-accent border-accent" : "bg-surface-3 border-border-strong")}>
-        <span className={cx("absolute top-0.5 h-4.5 w-4.5 rounded-full bg-white shadow transition-[left]", checked ? "left-[22px]" : "left-0.5")} style={{ width: 18, height: 18 }} />
+        className={cx("switch relative mt-0.5 h-6 w-11 shrink-0 rounded-full border transition-colors duration-200", checked ? "bg-accent border-accent" : "bg-surface-3 border-border-strong")}>
+        <span className={cx("switch-knob absolute left-0.5 top-0.5 rounded-full bg-white shadow", checked && "is-on")} style={{ width: 18, height: 18 }} />
       </button>
+    </div>
+  );
+}
+
+/**
+ * A row of choices where exactly one is picked. A pill slides behind the picked
+ * one when it changes (measured from the buttons, so wrapping and text size are fine).
+ */
+export function Segmented<T extends string>({ value, options, onChange, label, size = "md" }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string; size?: "md" | "lg" }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const place = () => {
+      const b = el.querySelector<HTMLElement>('[aria-checked="true"]');
+      if (b) setPill({ x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight });
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [value, options.length]);
+  return (
+    <div ref={box} role="radiogroup" aria-label={label} className="relative inline-flex flex-wrap gap-1 rounded-lg bg-surface-2 p-1">
+      {pill && <span aria-hidden className="seg-pill pointer-events-none absolute left-0 top-0 rounded-md bg-surface shadow-sm" style={{ width: pill.w, height: pill.h, transform: `translate(${pill.x}px, ${pill.y}px)` }} />}
+      {options.map((o) => (
+        <button key={o.id} type="button" role="radio" aria-checked={value === o.id} onClick={() => onChange(o.id)}
+          className={cx("relative rounded-md px-3 text-sm transition-colors duration-200", size === "lg" ? "h-9" : "h-8", value === o.id ? "text-fg" : "text-muted hover:text-fg", !pill && value === o.id && "bg-surface shadow-sm")}>{o.label}</button>
+      ))}
     </div>
   );
 }

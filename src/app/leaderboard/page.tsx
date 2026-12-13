@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { startTransition, useCallback, useEffect, useState, useSyncExternalStore, ViewTransition } from "react";
 import { CatPreview } from "@/components/companion/Companion";
 import { CAT_BY_ID } from "@/components/companion/cats";
-import { Button, Card, PageHeader, cx } from "@/components/ui";
+import { Button, Card, PageHeader, cx, Segmented } from "@/components/ui";
 import {
   boardAccountSnapshot, fetchBoard, joinBoard, leaveBoard, renameOnBoard, subscribeBoard, syncBoard,
   type BoardPlayer, type BoardResult,
@@ -14,15 +14,8 @@ import { useAppState, useHydrated } from "@/lib/store";
 type Period = "week" | "all";
 type Sort = "time" | "lessons";
 
-function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-lg bg-surface-2 p-1">
-      {options.map((o) => (
-        <button key={o.id} type="button" role="radio" aria-checked={value === o.id} onClick={() => onChange(o.id)}
-          className={cx("h-9 rounded-md px-3 text-sm", value === o.id ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg")}>{o.label}</button>
-      ))}
-    </div>
-  );
+function Seg<T extends string>(p: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  return <Segmented {...p} size="lg" />;
 }
 
 const noAccount = () => null;
@@ -67,8 +60,8 @@ export default function LeaderboardPage() {
       )}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Seg label="Period" value={period} onChange={setPeriod} options={[{ id: "week", label: "This week" }, { id: "all", label: "All time" }]} />
-        <Seg label="Rank by" value={sort} onChange={setSort} options={[{ id: "time", label: "Study time" }, { id: "lessons", label: "Lessons" }]} />
+        <Seg label="Period" value={period} onChange={(v) => startTransition(() => setPeriod(v))} options={[{ id: "week", label: "This week" }, { id: "all", label: "All time" }]} />
+        <Seg label="Rank by" value={sort} onChange={(v) => startTransition(() => setSort(v))} options={[{ id: "time", label: "Study time" }, { id: "lessons", label: "Lessons" }]} />
         {board?.ok && <Button variant="ghost" className="h-9" onClick={() => { setBoard(null); void load(); }}>Refresh</Button>}
       </div>
 
@@ -85,7 +78,9 @@ export default function LeaderboardPage() {
             const idle = primary(p) === 0;
             const cat = (p.cat in CAT_BY_ID ? p.cat : "orange") as keyof typeof CAT_BY_ID;
             return (
-              <li key={p.id} data-player={p.name} className={cx("flex min-w-0 items-center gap-3 rounded-2xl border px-3 py-2", mine ? "border-accent bg-accent-soft" : "border-border bg-surface", idle && !mine && "opacity-60")}>
+              // Each row keeps its identity, so re-ranking glides rows to their new places.
+              <ViewTransition key={p.id} default="none" update="lb-move">
+              <li data-player={p.name} className={cx("flex min-w-0 items-center gap-3 rounded-2xl border px-3 py-2", mine ? "border-accent bg-accent-soft" : "border-border bg-surface", idle && !mine && "opacity-60")}>
                 <span className={cx("w-8 shrink-0 text-center font-display", i < 3 && !idle ? "text-2xl" : "text-lg text-muted")} aria-label={`Rank ${i + 1}`}>{i + 1}</span>
                 <span className="shrink-0" aria-hidden><CatPreview catId={cat} size={44} /></span>
                 <span className="min-w-0 flex-1">
@@ -94,6 +89,7 @@ export default function LeaderboardPage() {
                 </span>
                 <span className="shrink-0 text-right font-display text-xl tabular-nums">{sort === "time" ? formatStudy(time(p)) : lessons(p)}</span>
               </li>
+              </ViewTransition>
             );
           })}
         </ol>

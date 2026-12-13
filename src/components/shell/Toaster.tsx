@@ -75,9 +75,15 @@ function ToyUnlockWatcher() {
 
 export function Toaster() {
   const [items, setItems] = useState<Toast[]>([]);
+  // Toasts on their way out: they slide away before they're removed.
+  const [leaving, setLeaving] = useState<number[]>([]);
+  const dismiss = (id: number) => {
+    setLeaving((l) => (l.includes(id) ? l : [...l, id]));
+    window.setTimeout(() => { setItems((xs) => xs.filter((x) => x.id !== id)); setLeaving((l) => l.filter((x) => x !== id)); }, 220);
+  };
   useEffect(() => toastBus.on((t) => {
     setItems((xs) => [...xs.slice(-2), t]);
-    setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== t.id)), t.action ? 9000 : 5200);
+    setTimeout(() => dismiss(t.id), t.action ? 9000 : 5200);
   }), []);
   return (
     <>
@@ -85,14 +91,14 @@ export function Toaster() {
     <FocusTicker />
     <div className="pointer-events-none fixed bottom-20 right-4 z-50 flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2 lg:bottom-6" aria-live="polite">
       {items.map((t) => (
-        <div key={t.id} className={cx("fade-in pointer-events-auto flex gap-3 rounded-xl border bg-surface p-3.5 shadow-lg", t.tone === "success" ? "border-success/40" : "border-border")}>
+        <div key={t.id} className={cx(leaving.includes(t.id) ? "toast-out" : "toast-in", "pointer-events-auto flex gap-3 rounded-xl border bg-surface p-3.5 shadow-lg", t.tone === "success" ? "border-success/40" : "border-border")}>
           <span className={cx("mt-0.5", t.tone === "success" ? "text-success" : "text-accent-text")}><Icon name={t.tone === "success" ? "trophy" : t.tone === "play" ? "paw" : "sparkle"} /></span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">{t.title}</p>
             {t.body && <p className="text-xs text-muted mt-0.5">{t.body}</p>}
-            {t.action && <Link href={t.action.href} onClick={() => setItems((xs) => xs.filter((x) => x.id !== t.id))} className="mt-2 inline-block rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-accent-fg hover:brightness-110">{t.action.label}</Link>}
+            {t.action && <Link href={t.action.href} onClick={() => dismiss(t.id)} className="mt-2 inline-block rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-accent-fg hover:brightness-110">{t.action.label}</Link>}
           </div>
-          <button aria-label="Dismiss" className="text-subtle hover:text-fg" onClick={() => setItems((xs) => xs.filter((x) => x.id !== t.id))}><Icon name="x" className="h-4 w-4" /></button>
+          <button aria-label="Dismiss" className="text-subtle hover:text-fg" onClick={() => dismiss(t.id)}><Icon name="x" className="h-4 w-4" /></button>
         </div>
       ))}
     </div>

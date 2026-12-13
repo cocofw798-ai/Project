@@ -21,21 +21,14 @@ import { useBirthday } from "@/components/birthday/useBirthday";
 import { useSeason } from "@/components/festive/useFestive";
 import { CAT_BY_ID, CATS, catName } from "@/components/companion/cats";
 import { VOICE_SAMPLE } from "@/components/companion/voice";
-import { Button, Card, PageHeader, ProgressBar, Toggle, cx } from "@/components/ui";
+import { Button, Card, PageHeader, ProgressBar, Toggle, cx, Segmented } from "@/components/ui";
 import { InstallApp } from "@/components/shell/InstallApp";
 import { birthdayBus, toast } from "@/lib/events";
 
 const SECTIONS = [["appearance", "Appearance"], ["companion", "Companion"], ["sound", "Sound"], ["learning", "Learning"], ["profile", "Profile"], ["app", "App"], ["data", "Your data"]] as const;
 
-function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-lg bg-surface-2 p-1">
-      {options.map((o) => (
-        <button key={o.id} role="radio" aria-checked={value === o.id} onClick={() => onChange(o.id)}
-          className={cx("h-8 rounded-md px-3 text-sm", value === o.id ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg")}>{o.label}</button>
-      ))}
-    </div>
-  );
+function Seg<T extends string>(p: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  return <Segmented {...p} />;
 }
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
@@ -75,7 +68,6 @@ export default function SettingsPage() {
         </Card>
         <OfflineSection />
         <DataSection />
-        <p className="pt-1 text-center text-xs text-subtle">Made by Avenor Digital Studios</p>
       </div>
     </div>
   );
