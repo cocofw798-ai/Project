@@ -88,7 +88,7 @@ export default function Dashboard() {
     <div className="fade-in grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3">
       <div className="space-y-5 lg:col-span-2">
         {/* Welcome + companion */}
-        <Card className="overflow-hidden">
+        <Card className="hero overflow-hidden">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="label">{field ? `${field.name}${s.profile.pathType === "university" && s.profile.university?.institution ? ` · ${s.profile.university.institution}` : ""}` : "Your study space"}</p>
@@ -105,14 +105,14 @@ export default function Dashboard() {
                 </div>
               )}
             </div>
-            <dl className="sticky-note flex gap-5 text-sm">
+            <dl className="hero-stats text-sm">
               <div><dt className="label">Level</dt><dd className="mt-0.5 font-display text-xl">{lv.level}</dd></div>
               <div><dt className="label">XP</dt><dd className="mt-0.5 font-display text-xl">{xp}</dd></div>
               {s.prefs.streaks.show && <div><dt className="label">Streak</dt><dd className="mt-0.5 font-display text-xl">{st}<span className="text-sm text-muted"> d</span></dd></div>}
             </dl>
           </div>
           {keepsakes && (s.birthday.openedAt || preview) && !!letter?.reasons?.length && <DailyReason reasons={letter.reasons} />}
-          <div className="mt-4"><CompanionStage /></div>
+          <div className="hero-window mt-4"><CompanionStage /></div>
         </Card>
 
         {/* The trail */}

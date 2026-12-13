@@ -1,9 +1,8 @@
 import type { Metadata, Viewport } from "next";
-// Graph-paper look: Nunito for reading and headings, Kalam for handwritten notes,
-// and Recursive's monospace axis for code.
-import "@fontsource-variable/nunito/index.css";
-import "@fontsource/kalam/400.css";
-import "@fontsource/kalam/700.css";
+// Bricolage Grotesque for the interface and headings, Literata for reading
+// lessons, and Recursive's monospace axis for code.
+import "@fontsource-variable/bricolage-grotesque/index.css";
+import "@fontsource-variable/literata/index.css";
 import "@fontsource-variable/recursive/full.css";
 import "katex/dist/katex.min.css";
 import "./globals.css";
