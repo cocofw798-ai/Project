@@ -3,6 +3,8 @@ import type { Build, Ears, Pose } from "./CatSvg";
 
 export type CatPalette = {
   fur: string;
+  /** Fur where the light falls: the top of the back and head. */
+  hi: string;
   /** Far-side limbs and shadowed fur. */
   shade: string;
   /** A fine edge around each shape (a rim light on the black cat). */
@@ -72,39 +74,39 @@ export const CATS: CatDef[] = [
     blurb: "Watchful and composed, in round wire glasses. Sits with its tail wrapped over its paws, follows everything over the top of its lenses, and gives you a slow blink when you get something right.",
     traits: ["Watchful", "Composed", "Particular"],
     palette: {
-      fur: "#2a2730", shade: "#1a1820", edge: "#554e60", light: null, stripes: null,
-      eye: "#bccb4c", pupil: "#0e0c11", lid: "#0e0c11", innerEar: "#5c4852", tuft: "#8c8496",
+      fur: "#2a2730", hi: "#4a4555", shade: "#16141b", edge: "#5d566b", light: null, stripes: null,
+      eye: "#c8d550", pupil: "#0e0c11", lid: "#0e0c11", innerEar: "#5c4852", tuft: "#8c8496",
       nose: "#3e3239", bridge: null, muzzle: "#302c36", whisker: "#c4bfcc", whiskerDot: "#8c8496", paw: null, tailTip: null, mask: null,
     },
     build: "slim", voice: 560, wear: { glasses: true },
     sitTail: "wrap", homePose: "sit", focusPose: "lie", restingEyes: "open", restingEars: "neutral",
-    walkSpeed: 44, blink: { every: [3800, 7500], ms: 200, double: 0 }, idleGap: [2500, 6000], earTwitch: [9000, 18000],
+    walkSpeed: 44, blink: { every: [3800, 7500], ms: 200, double: 0 }, idleGap: [1600, 4000], earTwitch: [9000, 18000],
   },
   {
     id: "orange", label: "The orange tabby", defaultName: "Marmalade",
-    blurb: "A very large, very round orange tabby with a belly that swings when it walks. Loafs, flops belly-up, kneads when it's happy and naps through most things, but will heave itself up for something worth celebrating.",
+    blurb: "An enormous, extremely round orange tabby with a belly that swings and wobbles when it walks. Loafs, flops belly-up, kneads when it's happy and naps through most things, but will heave itself up for something worth celebrating.",
     traits: ["Relaxed", "Affectionate", "Mostly horizontal"],
     palette: {
-      fur: "#e0913f", shade: "#b56c26", edge: "#9a5519", light: "#f8dcb4", stripes: "#bd6820",
-      eye: "#d9a42a", pupil: "#1a1208", lid: "#3d2310", innerEar: "#eaa898", tuft: "#fbe6cc",
+      fur: "#e3903d", hi: "#f7bb6c", shade: "#b5631f", edge: "#a85c1c", light: "#f8dcb4", stripes: "#bd6820",
+      eye: "#e6b032", pupil: "#1a1208", lid: "#3d2310", innerEar: "#eaa898", tuft: "#fbe6cc",
       nose: "#d98575", bridge: "#efb37a", muzzle: "#f8dcb4", whisker: "#fffaf0", whiskerDot: "#a0581c", paw: "#f8dcb4", tailTip: null, mask: null,
     },
     build: "chunky", voice: 470, wear: {},
     sitTail: "floor", homePose: "lie", focusPose: "curl", restingEyes: "half", restingEars: "droop",
-    walkSpeed: 26, blink: { every: [5000, 9500], ms: 320, double: 0 }, idleGap: [4000, 9000], earTwitch: [16000, 32000],
+    walkSpeed: 26, blink: { every: [5000, 9500], ms: 320, double: 0 }, idleGap: [2600, 6000], earTwitch: [16000, 32000],
   },
   {
     id: "white", label: "The white cat", defaultName: "Quill",
     blurb: "Young, odd-eyed and endlessly curious, in a lab coat with pens in the pocket. Stalks moths, wiggles before it pounces, chatters at things it can't reach, and carries its tail high.",
     traits: ["Curious", "Playful", "Quick"],
     palette: {
-      fur: "#f6f2ea", shade: "#dbd2c4", edge: "#b0a493", light: null, stripes: null,
-      eye: "#dfa63a", eyeL: "#7db4dc", pupil: "#15121a", lid: "#4c4450", innerEar: "#efacb3", tuft: "#ffffff",
+      fur: "#f7f3ec", hi: "#ffffff", shade: "#d6cedf", edge: "#bdb3c6", light: null, stripes: null,
+      eye: "#e4a83b", eyeL: "#6fb2e3", pupil: "#15121a", lid: "#4c4450", innerEar: "#efacb3", tuft: "#ffffff",
       nose: "#ec9fa8", bridge: null, muzzle: "#fbf8f3", whisker: "#bfb4a6", whiskerDot: "#c9bfb2", paw: null, tailTip: null, mask: null,
     },
     build: "slim", voice: 660, wear: { coat: true },
     sitTail: "up", homePose: "sit", focusPose: "sit", restingEyes: "open", restingEars: "forward",
-    walkSpeed: 64, blink: { every: [1800, 4200], ms: 110, double: 0.35 }, idleGap: [1800, 4200], earTwitch: [2500, 7000],
+    walkSpeed: 64, blink: { every: [1800, 4200], ms: 110, double: 0.35 }, idleGap: [900, 2400], earTwitch: [2500, 7000],
   },
 ];
 

@@ -162,8 +162,8 @@ export function TutorPanel() {
         </button>
       )}
       {open && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-black/30 lg:pointer-events-none lg:bg-transparent" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-          <aside role="dialog" aria-modal="false" aria-label="Tutor" className="fade-in pointer-events-auto flex h-full w-full max-w-md flex-col border-l border-border bg-surface shadow-2xl">
+        <div className="backdrop-in fixed inset-0 z-40 flex justify-end bg-black/30 lg:pointer-events-none lg:bg-transparent" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+          <aside role="dialog" aria-modal="false" aria-label="Tutor" className="panel-in pointer-events-auto flex h-full w-full max-w-md flex-col border-l border-border bg-surface shadow-2xl">
             <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
               <div className="min-w-0">
                 <h2 className="font-display text-lg">Tutor</h2>

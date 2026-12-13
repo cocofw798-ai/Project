@@ -310,20 +310,26 @@ await step("in browsers that recolour drawings, cats are painted on a canvas in 
     let painted = 0, quillWhite = 0;
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] > 250) painted++;
-      if (d[i + 3] > 250 && Math.abs(d[i] - 0xf6) + Math.abs(d[i + 1] - 0xf2) + Math.abs(d[i + 2] - 0xea) <= 6) quillWhite++;
+      // Quill's fur is shaded now, so count anything near-white (an inverted drawing would be dark).
+      if (d[i + 3] > 250 && d[i] >= 0xe6 && d[i + 1] >= 0xe0 && d[i + 2] >= 0xdc) quillWhite++;
     }
     return { svgOpacity: getComputedStyle(el.querySelector("svg")).opacity, painted, quillWhite };
   });
   assert(r.svgOpacity === "0", "the drawing hides once the canvas is painted");
   assert(r.painted > 2000 && r.quillWhite > 200, `canvas should hold Quill in true white, got ${JSON.stringify(r)}`);
   await page.screenshot({ path: `${SHOTS}/08-cat-canvas.png`, clip: { x: 240, y: 60, width: 700, height: 360 } });
-  // Touch still lands on the (invisible) drawing.
+  // Touch still lands on the (invisible) drawing. The cat may be mid-dash, so find it again each try.
   const cat = page.getByRole("button", { name: /your companion/ });
-  const box = await cat.boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.7);
-  await page.mouse.down();
-  await page.getByText("purring…").waitFor({ timeout: 3000 });
-  await page.mouse.up();
+  for (let attempt = 0; ; attempt++) {
+    const box = await cat.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.7);
+    await page.mouse.down();
+    const ok = await page.getByText("purring…").waitFor({ timeout: 3000 }).then(() => true, () => false);
+    await page.mouse.up();
+    if (ok) break;
+    assert(attempt < 2, "holding the cat strokes it");
+    await page.waitForTimeout(800);
+  }
   await page.evaluate(() => localStorage.removeItem("pawprint.catCanvas"));
   await page.goto(BASE + "/");
   await page.locator("svg.cat--white").first().waitFor();
@@ -698,6 +704,11 @@ if (boardUp) await step("leaderboard: two phones join, see each other ranked, na
     assert(order.indexOf(names.a) >= 0 && order.indexOf(names.a) < order.indexOf(names.b), "more study time ranks higher");
     // By lessons, b (5) goes above a (2).
     await b.getByRole("radio", { name: "Lessons" }).click();
+    // Rows glide to their new places (a view transition), so the new order lands a moment later.
+    await b.waitForFunction(([x, y]) => {
+      const o = [...document.querySelectorAll("[data-player]")].map((e) => e.getAttribute("data-player"));
+      return o.indexOf(y) >= 0 && o.indexOf(y) < o.indexOf(x);
+    }, [names.a, names.b], { timeout: 5000 }).catch(() => {});
     const byLessons = await b.locator("[data-player]").evaluateAll((els) => els.map((e) => e.getAttribute("data-player")));
     assert(byLessons.indexOf(names.b) < byLessons.indexOf(names.a), "more lessons ranks higher when ranking by lessons");
     await b.getByRole("radio", { name: "All time" }).click();

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, ViewTransition, type ReactNode } from "react";
 import { t } from "@/i18n";
 import type { MessageKey } from "@/i18n/en";
 import { updatePrefs } from "@/lib/actions";
@@ -188,7 +188,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           {party ? <Bunting /> : festive.on && <Lights />}
         </header>
 
-        <main id="main" className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:pb-12">{children}</main>
+        <main id="main" className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:pb-12">
+          {/* Each page fades and lifts in as the last one fades out (keyed by path, so it re-enters on every navigation). */}
+          <ViewTransition key={path} enter="page-in" exit="page-out" default="none">
+            <div>{children}</div>
+          </ViewTransition>
+        </main>
       </div>
 
       {/* Mobile bottom navigation */}
@@ -197,7 +202,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="grid grid-cols-5">
             {NAV.filter((n) => n.mobile).map((n) => (
               <Link key={n.href} href={n.href} aria-current={isActive(path, n.href) ? "page" : undefined}
-                className={cx("flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 text-[0.68rem]", isActive(path, n.href) ? "text-accent-text" : "text-muted")}>
+                className={cx("nav-hop flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 text-[0.68rem] transition-colors duration-200", isActive(path, n.href) ? "text-accent-text" : "text-muted")}>
                 <Icon name={n.icon} /><span className="max-w-full truncate px-0.5">{t(n.key).replace("My ", "")}</span>
               </Link>
             ))}
@@ -205,13 +210,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Icon name="menu" /><span className="max-w-full truncate px-0.5">{t("nav.more")}</span>
             </button>
           </div>
-          {moreOpen && (
-            <div className="fade-in absolute inset-x-3 bottom-[calc(100%+8px)] rounded-xl border border-border bg-surface p-2 shadow-xl">
-              {NAV.filter((n) => !n.mobile).map((n) => (
-                <Link key={n.href} href={n.href} className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-fg hover:bg-surface-2"><Icon name={n.icon} />{t(n.key)}</Link>
-              ))}
-            </div>
-          )}
+          <div className={cx("more-menu absolute inset-x-3 bottom-[calc(100%+8px)] rounded-xl border border-border bg-surface p-2 shadow-xl", moreOpen && "is-open")} inert={!moreOpen}>
+            {NAV.filter((n) => !n.mobile).map((n) => (
+              <Link key={n.href} href={n.href} className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-fg hover:bg-surface-2"><Icon name={n.icon} />{t(n.key)}</Link>
+            ))}
+          </div>
         </nav>
       )}
       <TutorPanel />

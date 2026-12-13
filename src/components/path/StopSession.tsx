@@ -120,7 +120,7 @@ function Session({ id }: { id: string }) {
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-40 pt-8 sm:pt-12">
         <p className="label">{TITLE[stop.kind]}{lesson ? ` · ${lesson.title}` : meta?.lessonId ? ` · from ${LESSON_BY_ID[meta.lessonId].title}` : ""}</p>
         {stop.kind === "checkpoint" && pos === 0 && <p className="mt-1 text-sm text-muted">Solve these without revealing the worked solution to master the lesson. Hints are fine.</p>}
-        <div key={exId} className="ex-stage fade-in mt-4">
+        <div key={exId} className="ex-stage step-in mt-4">
           <Exercise exercise={meta.exercise} mastery={stop.kind === "checkpoint"} />
         </div>
       </main>
