@@ -41,6 +41,8 @@ export type Prefs = {
   companion: { visible: boolean; animate: boolean; wander: boolean; /** Short lines in a speech bubble. */ talk: boolean };
   streaks: { show: boolean; relaxed: boolean };
   focusMode: boolean;
+  /** The December look: lights, hats and a tree; and gently falling snow. */
+  festive?: { decorations: boolean; snow: boolean };
 };
 
 export type ExerciseRecord = {

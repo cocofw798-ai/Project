@@ -451,6 +451,37 @@ await step("birthday: nothing shows on anyone else's device, not even with the p
   await page.goto(BASE + "/?birthday=off");
 });
 
+await step("festive look: lights, Santa hats, snow and a tree, and it can be switched off", async () => {
+  // The preview flag shows the December look in any month.
+  await page.goto(BASE + "/?festive=preview");
+  await page.getByRole("heading", { level: 1 }).first().waitFor();
+  await page.waitForTimeout(800);
+  assert(await page.locator(".fairy-bulb").count() > 0, "fairy lights hang from the top bar");
+  assert(await page.locator(".cat-santa-hat").count() > 0, "the cat wears a Santa hat");
+  assert(await page.locator("canvas.festive-snow").count() === 1, "snow falls behind the page");
+  await page.goto(BASE + "/play");
+  await page.getByRole("heading", { name: /Play with/ }).waitFor();
+  assert(await page.locator(".tree-star").count() === 1, "a tree stands in the play room");
+  await page.goto(BASE + "/settings#appearance");
+  await page.locator("#festive-snow").click();
+  await page.waitForTimeout(200);
+  assert(await page.locator("canvas.festive-snow").count() === 0, "snow can be turned off on its own");
+  await page.locator("#festive-look").click();
+  await page.waitForTimeout(200);
+  assert(await page.locator(".fairy-bulb, .cat-santa-hat").count() === 0, "the whole look can be turned off");
+  await page.locator("#festive-look").click();
+  await page.waitForTimeout(200);
+  await page.locator("#festive-snow").click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(BASE + "/");
+  await page.getByRole("heading", { level: 1 }).first().waitFor();
+  await page.waitForTimeout(500);
+  // Never set up (still the default 300px canvas) and so never drawn on.
+  assert(await page.evaluate(() => document.querySelector("canvas.festive-snow")?.width ?? 300) === 300, "no snow falls with motion reduced");
+  await page.emulateMedia({ reducedMotion: null });
+  await page.goto(BASE + "/?festive=off");
+});
+
 // Her own letter can only be checked with her key, which lives outside the repository.
 if (process.env.LETTER_KEY) await step("birthday: with her link, the cat brings an envelope, the letter opens, and the cat celebrates", async () => {
   await page.goto(BASE + `/?for=${encodeURIComponent(process.env.LETTER_KEY)}&birthday=preview`);

@@ -18,6 +18,7 @@ import { clearAllData, getState, useAppState, useHydrated } from "@/lib/store";
 import { THEMES, contrastRatio, getTheme, isHexColor } from "@/lib/theme";
 import { CatPreview } from "@/components/companion/Companion";
 import { useBirthday } from "@/components/birthday/useBirthday";
+import { useSeason } from "@/components/festive/useFestive";
 import { CAT_BY_ID, CATS, catName } from "@/components/companion/cats";
 import { VOICE_SAMPLE } from "@/components/companion/voice";
 import { Button, Card, PageHeader, ProgressBar, Toggle, cx } from "@/components/ui";
@@ -74,6 +75,7 @@ export default function SettingsPage() {
         </Card>
         <OfflineSection />
         <DataSection />
+        <p className="pt-1 text-center text-xs text-subtle">Made by Avenor Digital Studios</p>
       </div>
     </div>
   );
@@ -82,6 +84,8 @@ export default function SettingsPage() {
 function Appearance() {
   const s = useAppState();
   const p = s.prefs;
+  const season = useSeason();
+  const festive = p.festive ?? { decorations: true, snow: true };
   const [accent, setAccent] = useState(p.customAccent ?? getTheme(p.theme).dark.accent);
   const bgDark = getTheme(p.theme).dark.bg, bgLight = getTheme(p.theme).light.bg;
   const cr = isHexColor(accent) ? Math.min(contrastRatio(accent, bgDark), contrastRatio(accent, bgLight)) : 0;
@@ -119,6 +123,12 @@ function Appearance() {
         <Row label="Reduce motion" hint="System follows your operating system setting.">
           <Seg label="Reduce motion" value={p.reducedMotion} onChange={(reducedMotion) => updatePrefs({ reducedMotion })} options={[{ id: "system", label: "System" }, { id: "on", label: "On" }, { id: "off", label: "Off" }]} />
         </Row>
+        {season && (
+          <div>
+            <Toggle id="festive-look" label="Festive look" description="Fairy lights, Santa hats, holly and a tree in the play room, through 6 January." checked={festive.decorations} onChange={(v) => updatePrefs({ festive: { ...festive, decorations: v } })} />
+            {festive.decorations && <Toggle id="festive-snow" label="Falling snow" description="Snow drifts behind the page. Never drawn when motion is reduced." checked={festive.snow} onChange={(v) => updatePrefs({ festive: { ...festive, snow: v } })} />}
+          </div>
+        )}
         <Row label="Interface language" hint="More languages can be added to the translation files.">
           <select value={p.interfaceLanguage} onChange={(e) => updatePrefs({ interfaceLanguage: e.target.value as "en" })} className="h-9 min-w-0 max-w-full rounded-lg border border-border bg-surface-2 px-2 text-sm" aria-label="Interface language">
             {INTERFACE_LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}

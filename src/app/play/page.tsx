@@ -16,6 +16,8 @@ import { CAKE_TOY, TOYS, TOY_BY_ID, nextToy, stopsFinished, treatsLeft, type Toy
 import { Confetti } from "@/components/birthday/Birthday";
 import { Cake, CakeSlice, PresentArt } from "@/components/birthday/CakeArt";
 import { useBirthday } from "@/components/birthday/useBirthday";
+import { useFestive } from "@/components/festive/useFestive";
+import { Tree, WindowSnow } from "@/components/festive/Tree";
 
 /** Pixels from the bottom of the room to the floor line where paws and toys rest. */
 const FLOOR = 20;
@@ -50,6 +52,7 @@ function Playground() {
   const jar = treatsLeft(s, done);
   // Her birthday present: on her device only, from the birthday on.
   const { keepsakes } = useBirthday();
+  const festive = useFestive();
   const presentWaiting = keepsakes && !s.birthday.presentOpenedAt;
   const hasCake = keepsakes && !!s.birthday.presentOpenedAt;
   const [unwrapping, setUnwrapping] = useState(false);
@@ -409,7 +412,7 @@ function Playground() {
             {/* The room */}
             <div ref={roomRef} className="cat-stage relative select-none overflow-hidden rounded-xl" style={{ height: roomH, touchAction: kind === "yarn" ? "none" : "manipulation" }}
               onPointerDown={onRoomDown} onPointerMove={onRoomMove} onPointerUp={onRoomUp} onPointerCancel={onRoomUp}>
-              <Room />
+              <Room festive={festive.on} treeH={Math.round(catW * 1.02)} />
 
               {shown.box.placed && (
                 <div className="absolute left-0 z-[1]" style={{ bottom: FLOOR - 4, transform: `translateX(${shown.box.x - boxW / 2}px)`, transition: "transform 200ms ease" }}>
@@ -550,18 +553,20 @@ function subscribeHover(cb: () => void) {
   return () => q.removeEventListener("change", cb);
 }
 
-/** The room: a window on the wall, the skirting board and floor, a rug. */
-function Room() {
+/** The room: a window on the wall, the skirting board and floor, a rug. In December, snow outside and a tree. */
+function Room({ festive = false, treeH = 130 }: { festive?: boolean; treeH?: number }) {
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden>
       <svg className="absolute left-[6%] top-[9%]" width="112" height="90" viewBox="0 0 120 96">
         <rect x="1" y="1" width="118" height="94" rx="6" className="play-window-frame" />
         <rect x="8" y="8" width="104" height="80" rx="3" className="play-sky" />
         <path d="M17 66 q 9 -10 18 -1 q 7 -7 14 0 q 4 6 -4 6 h -26 q -6 0 -2 -5 z" className="play-cloud" />
+        {festive && <WindowSnow />}
         <path d="M60 8 V88 M8 48 H112" className="play-window-bar" />
       </svg>
       <div className="absolute inset-x-0 bottom-0 border-t border-border-strong bg-surface-2" style={{ height: FLOOR + 22 }} />
       <div className="play-rug absolute left-1/2 -translate-x-1/2 rounded-[50%]" style={{ bottom: FLOOR - 9, width: "58%", height: 22 }} />
+      {festive && <div className="absolute right-[2%]" style={{ bottom: FLOOR - 7 }}><Tree height={treeH} /></div>}
     </div>
   );
 }

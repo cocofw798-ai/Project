@@ -1,5 +1,6 @@
 import { createContext, useContext, useId, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { hatDay, readPreviewFlag, subscribeClock } from "@/lib/birthday";
+import { useFestive } from "@/components/festive/useFestive";
 import { getLetter, subscribeLetter } from "@/lib/letter-lock";
 import type { CatDef, CatPalette } from "./cats";
 import { useTrueColour } from "@/components/common/TrueColour";
@@ -300,6 +301,7 @@ function FrontHead({ cat, v, still, yaw = 0 }: { cat: CatDef; v: CatView; still?
           {extras.envelope && <FrontEnvelope />}
         </g>
         {extras.hat && <g className="cat-par" style={par(yaw * 3)}><PartyHat /></g>}
+        {extras.santa && !extras.hat && <g className="cat-par" style={par(yaw * 3)}><SantaHat /></g>}
       </g>
     </g>
   );
@@ -309,8 +311,8 @@ function FrontHead({ cat, v, still, yaw = 0 }: { cat: CatDef; v: CatView; still?
 /*  Things a cat can carry or wear for an occasion                   */
 /* ================================================================ */
 
-/** Extras drawn on the head: an envelope held in the mouth, a party hat. */
-export type CatExtras = { envelope?: boolean; hat?: boolean };
+/** Extras drawn on the head: an envelope held in the mouth, a party hat, a Santa hat in December. */
+export type CatExtras = { envelope?: boolean; hat?: boolean; santa?: boolean };
 const ExtrasContext = createContext<CatExtras>({});
 
 const PAPER = "#fbf4e6", PAPER_EDGE = "#b89d72", SEAL = "#d8384f";
@@ -348,6 +350,19 @@ function PartyHat({ profile }: { profile?: boolean }) {
   );
 }
 
+/** A red Santa hat with a white band, its tip flopping over to one side. */
+const SANTA = "#d8343f", SANTA_EDGE = "#9e1f2a", FUR = "#fbf8f2", FUR_EDGE = "#d6cfc3";
+function SantaHat({ profile }: { profile?: boolean }) {
+  return (
+    <g className="cat-santa-hat" transform={profile ? "translate(-1.5 0.5) rotate(-12 0 -13)" : "rotate(4 0 -13)"}>
+      <path d="M -7 -13.2 C -6.4 -21 -1.6 -27.2 4.6 -27.8 C 9 -28.2 12.6 -25.6 13.4 -21.4 C 11 -23.2 8.4 -23.4 6.4 -22 C 7 -19 7.3 -16.2 7.5 -13.2 Z" fill={SANTA} stroke={SANTA_EDGE} strokeWidth={0.6} strokeLinejoin="round" />
+      <path d="M -3 -22 C -1.6 -24.4 0.6 -25.8 3 -26.2" fill="none" stroke="#fff" strokeWidth={0.9} strokeLinecap="round" opacity={0.35} />
+      <rect x={-8.6} y={-15.2} width={17.2} height={4.6} rx={2.3} fill={FUR} stroke={FUR_EDGE} strokeWidth={0.5} />
+      <circle cx={13.4} cy={-21} r={2.5} fill={FUR} stroke={FUR_EDGE} strokeWidth={0.5} />
+    </g>
+  );
+}
+
 /** A face seen side-on, looking right. */
 function ProfileHead({ cat, v }: { cat: CatDef; v: CatView }) {
   const p = cat.palette;
@@ -379,6 +394,7 @@ function ProfileHead({ cat, v }: { cat: CatDef; v: CatView }) {
         </g>
         {extras.envelope && <ProfileEnvelope />}
         {extras.hat && <PartyHat profile />}
+        {extras.santa && !extras.hat && <SantaHat profile />}
       </g>
     </g>
   );
@@ -780,7 +796,12 @@ export function CatSvg({ cat, view, walking = false, size = 200, label, gait = 1
   // Tails and hops reach outside the drawing's box, so the true-colour canvas reaches further.
   const { svgRef, canvas } = useTrueColour(size, h, 0.3, true);
   const party = useHatDay();
-  const worn = useMemo(() => (party && !extras.hat ? { ...extras, hat: true } : extras), [party, extras]);
+  const santa = useFestive().on;
+  const worn = useMemo(() => {
+    if (party && !extras.hat) return { ...extras, hat: true };
+    if (santa && !extras.hat && !extras.santa) return { ...extras, santa: true };
+    return extras;
+  }, [party, santa, extras]);
   return (
     <ExtrasContext.Provider value={worn}>
     <span className="cat-art relative inline-block">

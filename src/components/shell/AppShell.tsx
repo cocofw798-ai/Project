@@ -17,6 +17,9 @@ import { formatClock, timeLeft } from "@/lib/timer";
 import { BirthdayHost } from "@/components/birthday/Birthday";
 import { Bunting } from "@/components/birthday/Bunting";
 import { useBirthday } from "@/components/birthday/useBirthday";
+import { useFestive } from "@/components/festive/useFestive";
+import { Lights } from "@/components/festive/Lights";
+import { Snow } from "@/components/festive/Snow";
 
 const NAV: { href: string; key: MessageKey; icon: IconName; mobile?: boolean }[] = [
   { href: "/", key: "nav.dashboard", icon: "home", mobile: true },
@@ -126,6 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const bare = path.startsWith("/onboarding") || path === "/colour-test" || path === "/get-app";
   const focus = s.prefs.focusMode;
   const { hat: party } = useBirthday();
+  const festive = useFestive();
 
   useEffect(() => {
     if (hydrated && !s.profile.onboarded && !bare) router.replace("/onboarding");
@@ -145,12 +149,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen">
+      {festive.snow && !focus && <Snow key={s.prefs.reducedMotion} />}
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-fg">Skip to content</a>
 
       {/* Desktop sidebar */}
       {!focus && (
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-border bg-surface lg:flex">
-          <div className="px-5 pt-5 pb-4"><Link href="/" aria-label="Dashboard"><Logo party={party} /></Link></div>
+          <div className="px-5 pt-5 pb-4"><Link href="/" aria-label="Dashboard"><Logo party={party} festive={festive.on} /></Link></div>
           <nav aria-label="Main" className="flex-1 space-y-0.5 px-3">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} aria-current={isActive(path, n.href) ? "page" : undefined}
@@ -167,7 +172,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Top bar */}
         <header className="sticky top-0 z-20 border-b border-border bg-bg/85 backdrop-blur supports-[backdrop-filter]:bg-bg/70">
           <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
-            <Link href="/" className={cx(focus ? "" : "lg:hidden")} aria-label="Dashboard"><LogoMark party={party} /></Link>
+            <Link href="/" className={cx(focus ? "" : "lg:hidden")} aria-label="Dashboard"><LogoMark party={party} festive={festive.on} /></Link>
             <div className="hidden flex-1 sm:block sm:max-w-md"><SearchBox /></div>
             <div className="flex-1 sm:hidden" />
             <Link href="/search" className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-surface-2 sm:hidden" aria-label="Search"><Icon name="search" /></Link>
@@ -180,7 +185,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
             <ModeToggle />
           </div>
-          {party && <Bunting />}
+          {party ? <Bunting /> : festive.on && <Lights />}
         </header>
 
         <main id="main" className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:pb-12">{children}</main>

@@ -494,3 +494,33 @@ body {
     animation-timeline: scroll(self inline);
   }
 }
+
+/* ---------- December: fairy lights, snow, hats and a tree ---------- */
+/* The page is its own stacking context, so the snow (z-index -10) falls in front of the
+   page background and behind every card. */
+body { isolation: isolate; }
+
+.fairy-bulb { position: relative; flex: 0 0 30px; height: 18px; }
+.fairy-bulb::before { content: ""; position: absolute; left: 13.5px; top: 2.5px; width: 3px; height: 3px; border-radius: 1px; background: var(--border-strong); }
+.fairy-bulb::after {
+  content: ""; position: absolute; left: 12px; top: 5px; width: 6px; height: 9px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: var(--bulb); box-shadow: 0 0 6px 1px color-mix(in oklab, var(--bulb) 70%, transparent);
+  animation: fairy-twinkle 2.8s ease-in-out infinite; animation-delay: var(--d, 0s);
+}
+@keyframes fairy-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+.festive-countdown { background: color-mix(in oklab, #1f7a4d 12%, transparent); color: color-mix(in oklab, #1f7a4d 85%, var(--text)); }
+:root[data-mode="dark"] .festive-countdown { background: color-mix(in oklab, #4fd19a 14%, transparent); color: #9fe6c4; }
+
+.tree-light { animation: fairy-twinkle 2.4s ease-in-out infinite; }
+.tree-star { transform-box: fill-box; transform-origin: center; animation: tree-star 3.2s ease-in-out infinite; }
+@keyframes tree-star { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+.window-flake { animation: window-snow linear infinite; }
+@keyframes window-snow { from { transform: translateY(-10px); } to { transform: translateY(92px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fairy-bulb::after, .tree-light, .tree-star, .window-flake { animation: none; }
+}
+:root[data-reduced-motion="on"] .fairy-bulb::after, :root[data-reduced-motion="on"] .tree-light,
+:root[data-reduced-motion="on"] .tree-star, :root[data-reduced-motion="on"] .window-flake { animation: none; }

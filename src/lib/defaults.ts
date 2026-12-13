@@ -14,6 +14,7 @@ export function defaultState(): AppState {
       companion: { visible: true, animate: true, wander: true, talk: true },
       streaks: { show: true, relaxed: true },
       focusMode: false,
+      festive: { decorations: true, snow: true },
     },
     companion: { catId: "black", names: { black: "", orange: "", white: "" }, lastSeenAt: null },
     lessons: {}, exercises: {}, submissions: {}, lastLessonId: null,

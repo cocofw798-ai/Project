@@ -6,6 +6,8 @@ import { birthdayBus } from "@/lib/events";
 import { ButtonLink, Card, ProgressBar, StatusBadge, Tag, cx } from "@/components/ui";
 import { ToyIcon } from "@/components/play/ToyArt";
 import { useBirthday } from "@/components/birthday/useBirthday";
+import { useFestive } from "@/components/festive/useFestive";
+import { countdownLine, seasonalGreeting } from "@/lib/season";
 import { DailyReason } from "@/components/birthday/Keepsakes";
 import { catName } from "@/components/companion/cats";
 import { TOYS, nextToy, stopsFinished, treatsLeft, unlockedToys } from "@/lib/toys";
@@ -66,6 +68,10 @@ function ToyBoxCard() {
 export default function Dashboard() {
   const s = useAppState();
   const { hat, keepsakes, preview, letter } = useBirthday();
+  const festive = useFestive();
+  const now = new Date();
+  const countdown = festive.on ? countdownLine(now) : null;
+  const special = hat ? "Happy birthday" : festive.season ? seasonalGreeting(now) : null;
   const field = s.profile.primaryField ? DISCIPLINE_BY_ID[s.profile.primaryField] : null;
   const recs = recommendations(s, 4);
   const xp = totalXp(s);
@@ -85,10 +91,11 @@ export default function Dashboard() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="label">{field ? `${field.name}${s.profile.pathType === "university" && s.profile.university?.institution ? ` · ${s.profile.university.institution}` : ""}` : "Your study space"}</p>
-              <h1 className="h-page mt-1">{hat ? "Happy birthday" : greeting()}{s.profile.name ? `, ${s.profile.name}` : ""}{hat ? "!" : "."}</h1>
+              <h1 className="h-page mt-1">{special ?? greeting()}{s.profile.name ? `, ${s.profile.name}` : ""}{special ? "!" : "."}</h1>
               <p className="mt-1 text-sm text-muted">
                 {completed === 0 ? "Pick up wherever you like — every subject is open to explore." : `${completed} lesson${completed === 1 ? "" : "s"} completed · ${mastered} mastered`}
               </p>
+              {countdown && <p className="festive-countdown mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium"><span aria-hidden>🎄</span>{countdown}</p>}
               {keepsakes && (s.birthday.openedAt || preview) && (
                 <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="From your birthday">
                   <button type="button" onClick={() => birthdayBus.emit("letter")} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-sm hover:border-border-strong"><span aria-hidden>💌</span>Your letter</button>
