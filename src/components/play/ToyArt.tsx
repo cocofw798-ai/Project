@@ -2,7 +2,8 @@
 import type { ReactNode } from "react";
 import { CakeSlice } from "@/components/birthday/CakeArt";
 import { useTrueColour } from "@/components/common/TrueColour";
-import type { ToyId } from "@/lib/toys";
+import { isItem, type ToyId } from "@/lib/toys";
+import { ItemArt } from "./ItemArt";
 
 /**
  * The toys, drawn small and simple. Each is painted in true colours where a
@@ -10,7 +11,7 @@ import type { ToyId } from "@/lib/toys";
  * drawings: anything that moves is moved by the play room, not in here.
  */
 
-function Art({ w, h, viewBox, children, pad = 0.15, className }: { w: number; h: number; viewBox: string; children: ReactNode; pad?: number; className?: string }) {
+export function Art({ w, h, viewBox, children, pad = 0.15, className }: { w: number; h: number; viewBox: string; children: ReactNode; pad?: number; className?: string }) {
   const { svgRef, canvas } = useTrueColour(w, h, pad);
   return (
     <span className={`relative block ${className ?? ""}`} style={{ width: w, height: h }}>
@@ -167,5 +168,6 @@ export function ToyIcon({ id, size = 40 }: { id: ToyId; size?: number }) {
     case "mouse": return <MouseArt size={size * 0.85} />;
     case "cake": return <CakeSlice size={size * 0.9} />;
     case "cocoa": return <CocoaArt size={size * 0.85} level={1} still />;
+    default: return isItem(id) ? <ItemArt id={id} fit={size * 0.9} still /> : null;
   }
 }

@@ -246,6 +246,7 @@ describe("hot chocolate", () => {
       bat: () => {}, pinFeather: () => {}, sink: () => {}, setInBox: () => {}, nipReady: () => true, usedNip: () => {}, nudgeMouse: () => {},
       say: (x: string) => said.push(x), speak: (x: string) => spoken.push(x),
       sip: (n: number) => { t.cocoa.level = Math.max(0, t.cocoa.level - n); }, cocoaSeen: () => { t.cocoa.seen = true; }, nudgeCocoa: (dx: number) => { t.cocoa.x += dx; },
+      ...itemCtx(t),
     };
     const m = mockActor({ pose: "sit" }, { canWalk: true });
     const fn = toyScript("cocoa", ctx);
@@ -263,5 +264,52 @@ describe("hot chocolate", () => {
     expect(quill.t.cocoa.level).toBe(1); // not a drop
     expect(quill.spoken[0]).toBe("You know chocolate kills us, right?");
     expect(quill.t.cocoa.seen).toBe(true);
+  });
+});
+
+/** The floor-item half of a fake play room, shared by the tests. */
+function itemCtx(t: import("@/components/companion/play").ToyState) {
+  return {
+    itemSeen: () => { t.item.seen = true; }, moveItem: (dx: number) => { t.item.x += dx; }, rollItem: (vx: number) => { t.item.vx = vx; },
+    useItem: (n: number) => { t.item.level = Math.max(0, t.item.level - n); }, tipItem: () => { t.item.tipped = true; },
+    jiggleItem: () => { t.item.bump++; }, removeItem: () => { t.item.placed = false; }, blockItem: (px: number | null) => { t.item.block = px; },
+  };
+}
+
+describe("floor items", () => {
+  async function drop(id: import("@/lib/toys").ItemId, catId: "black" | "orange" | "white") {
+    const { toyScript, emptyToys } = await import("@/components/companion/play");
+    const t = emptyToys();
+    t.kind = id; t.item = { id, x: 260, placed: true, seen: false, level: 1, tipped: false, bump: 0, vx: id === "vacuum" ? 70 : 0, block: null };
+    const said: string[] = [];
+    const ctx = {
+      catId, name: "Cat", roomW: () => 400, catW: () => 124, toy: () => t, eat: () => false, full: () => false, putTreatsBack: () => {},
+      bat: () => {}, pinFeather: () => {}, sink: () => {}, setInBox: () => {}, nipReady: () => true, usedNip: () => {}, nudgeMouse: () => {},
+      say: (x: string) => said.push(x), speak: (x: string) => said.push(x), sip: () => {}, cocoaSeen: () => {}, nudgeCocoa: () => {},
+      ...itemCtx(t),
+    };
+    const m = mockActor({ pose: "sit" }, { canWalk: true });
+    await toyScript(id, ctx)(m.a);
+    return { t, said: said.join(" | ") };
+  }
+
+  it("every item gets its own reaction from each of the three cats", async () => {
+    const { ITEM_IDS, TOY_BY_ID } = await import("@/lib/toys");
+    expect(ITEM_IDS.length).toBeGreaterThanOrEqual(14);
+    for (const id of ITEM_IDS) {
+      expect(TOY_BY_ID[id], id).toBeTruthy();
+      const runs = await Promise.all((["black", "orange", "white"] as const).map((c) => drop(id, c)));
+      for (const run of runs) { expect(run.t.item.seen, id).toBe(true); expect(run.said.length, id).toBeGreaterThan(0); }
+      expect(new Set(runs.map((x) => x.said)).size, `${id}: three different reactions`).toBe(3);
+    }
+  });
+
+  it("food and drink go the way each cat would have it", async () => {
+    expect((await drop("fish", "orange")).t.item.level).toBe(0); // Marmalade: gone
+    expect((await drop("gingerbread", "black")).t.item.level).toBeGreaterThan(0.8); // Ink: one button
+    expect((await drop("gingerbread", "white")).t.item.tipped).toBe(true); // Quill: knocked him over
+    expect((await drop("glass", "black")).t.item.tipped).toBe(true); // Ink: eye contact, then over it goes
+    expect((await drop("milk", "black")).t.item.level).toBe(1); // Ink knows better
+    expect((await drop("snowball", "white")).t.item.placed).toBe(false); // Quill: burst
   });
 });

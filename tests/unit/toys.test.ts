@@ -13,11 +13,11 @@ describe("toys", () => {
     expect(new Set(TOYS.map((t) => t.id)).size).toBe(TOYS.length);
   });
 
-  it("a new learner has treats and hot chocolate, and the first toy is two stops away", () => {
+  it("a new learner has treats, hot chocolate and the starter items, and the first earned toy is two stops away", () => {
     const s = defaultState();
     expect(stopsFinished(s)).toBe(0);
-    // Treats, and hot chocolate from the start.
-    expect(unlockedToys(s)).toEqual(["treats", "cocoa"]);
+    // Treats, hot chocolate and a handful of floor items from the start.
+    expect(unlockedToys(s)).toEqual(["treats", "cocoa", "cucumber", "duck", "snowball", "gingerbread", "bauble", "snowglobe", "laptop"]);
     const first = TOYS.find((t) => t.unlockAt > 0)!;
     expect(nextToy(s)).toEqual({ toy: first, remaining: first.unlockAt });
     expect(treatsLeft(s)).toBe(STARTER_TREATS);
