@@ -195,6 +195,12 @@ describe("cat personalities", () => {
     for (const k of ["prop:yarn", "prop:laser", "fx:butterfly", "prop:box", "prop:bowl"]) expect(used.white.has(k), `Quill ${k}`).toBe(true);
     for (const k of ["prop:book", "prop:yarn", "prop:laser"]) expect(used.orange.has(k), `Marmalade ${k}`).toBe(false);
     expect(used.white.has("prop:book"), "Quill reading").toBe(false);
+    // Round 6: each cat's newer moves, and they stay in character.
+    for (const k of ["prop:tea", "prop:notes", "fx:bulb", "fx:cloud"]) expect(used.black.has(k), `Ink ${k}`).toBe(true);
+    for (const k of ["prop:cushion", "fx:dust", "fx:puff"]) expect(used.orange.has(k), `Marmalade ${k}`).toBe(true);
+    for (const k of ["prop:feather", "prop:mouse", "fx:zoom"]) expect(used.white.has(k), `Quill ${k}`).toBe(true);
+    for (const k of ["prop:feather", "prop:mouse", "fx:zoom"]) expect(used.orange.has(k), `Marmalade ${k}`).toBe(false);
+    expect(used.white.has("prop:tea") || used.white.has("prop:cushion"), "Quill sitting still with tea").toBe(false);
     expect(used.black.has("prop:laser") || used.black.has("prop:bowl"), "Ink eating or chasing lasers").toBe(false);
     // …and doesn't borrow the others' signature moves.
     for (const k of ["shadow", "shy", "chase", "stumble"]) expect(used.orange.has(k), `Marmalade ${k}`).toBe(false);

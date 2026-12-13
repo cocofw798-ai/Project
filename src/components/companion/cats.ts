@@ -92,7 +92,7 @@ export const CATS: CatDef[] = [
       nose: "#d98575", bridge: "#efb37a", muzzle: "#f8dcb4", whisker: "#fffaf0", whiskerDot: "#a0581c", paw: "#f8dcb4", tailTip: null, mask: null,
     },
     build: "chunky", voice: 470, wear: {},
-    sitTail: "floor", homePose: "lie", focusPose: "curl", restingEyes: "half", restingEars: "droop",
+    sitTail: "wrap", homePose: "lie", focusPose: "curl", restingEyes: "half", restingEars: "droop",
     walkSpeed: 26, blink: { every: [5000, 9500], ms: 320, double: 0 }, idleGap: [2600, 6000], earTwitch: [16000, 32000],
   },
   {
@@ -105,7 +105,7 @@ export const CATS: CatDef[] = [
       nose: "#ec9fa8", bridge: null, muzzle: "#fbf8f3", whisker: "#bfb4a6", whiskerDot: "#c9bfb2", paw: null, tailTip: null, mask: null,
     },
     build: "slim", voice: 660, wear: { coat: true },
-    sitTail: "up", homePose: "sit", focusPose: "sit", restingEyes: "open", restingEars: "forward",
+    sitTail: "wrap", homePose: "sit", focusPose: "sit", restingEyes: "open", restingEars: "forward",
     walkSpeed: 64, blink: { every: [1800, 4200], ms: 110, double: 0.35 }, idleGap: [900, 2400], earTwitch: [2500, 7000],
   },
 ];
