@@ -19,9 +19,9 @@ const lightBase = { text: "#1c1a22", muted: "#585466", subtle: "#625d70", surfac
 
 export const THEMES: ThemePreset[] = [
   {
-    // The default: graph paper. Navy ink for text and outlines, blue pen for
-    // anything you can press, marmalade for progress. At night, a navy notebook.
-    id: "inkwell", label: "Graph paper",
+    // The default: frost-white paper, navy ink for text, a clear blue for
+    // anything you can press, marmalade for progress. At night, ink and lamplight.
+    id: "inkwell", label: "Inkwell",
     dark: { bg: "#141b26", surface: "#1b2433", surface2: "#212c3d", surface3: "#2a3649", border: "#2e3b50", borderStrong: "#4a5a74", text: "#e8eef6", muted: "#a9b5c6", subtle: "#94a1b4", accent: "#8fb2ff", secondary: "#f2a65a" },
     light: { bg: "#f3f7f6", surface: "#ffffff", surface2: "#eef4f2", surface3: "#e1ebe8", border: "#c9d7d4", borderStrong: "#8aa3a0", text: "#1d2b3a", muted: "#4a5868", subtle: "#56636f", accent: "#2a64d6", secondary: "#b55f0c" },
   },
