@@ -24,7 +24,7 @@ const ROUTES: Record<Pose, Partial<Record<Pose, Pose[]>>> = {
 };
 
 /** Fields that belong to one activity and are cleared when the cat changes pose. */
-const TRANSIENT: Partial<CatView> = { pawUp: false, pawTap: false, groom: false, knead: false, wiggle: false, tilt: 0, look: 0, lookY: 0, tail: "idle", turn: null, peer: false };
+const TRANSIENT: Partial<CatView> = { pawUp: false, pawTap: false, groom: false, knead: false, wiggle: false, tilt: 0, look: 0, lookY: 0, tail: "idle", turn: null, peer: false, shy: false, rock: false, melt: false, trot: false, chase: false };
 
 export function restingView(cat: CatDef, pose: Pose = cat.homePose): CatView {
   return { ...DEFAULT_VIEW, pose, eyes: pose === "curl" ? "closed" : cat.restingEyes, ears: cat.restingEars };
@@ -130,7 +130,7 @@ export function useCatBehavior(opts: { cat: CatDef; animate: boolean; wander: bo
     const guard = () => { if (!ok()) throw CANCEL; };
     const before = viewRef.current;
     // A new activity starts clean: nothing left over from an interrupted one.
-    patch({ effect: null, hop: false, purr: false, pawTap: false, pawUp: false, groom: false, knead: false, wiggle: false, tail: "idle", lookY: 0, look: 0, tilt: 0, pupils: "slit", turn: null, peer: false });
+    patch({ effect: null, hop: false, purr: false, pawTap: false, pawUp: false, groom: false, knead: false, wiggle: false, tail: "idle", lookY: 0, look: 0, tilt: 0, pupils: "slit", turn: null, peer: false, shy: false, blush: false, shadow: false, rock: false, melt: false, trot: false, chase: false });
     const pace = cat.id === "orange" ? 1.3 : cat.id === "white" ? 0.85 : 1;
 
     const a: Actor = {

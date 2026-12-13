@@ -305,9 +305,76 @@ const SUNBEAM = 0.6;
 /** Ink's habit: a paw comes up and pushes the glasses back up its nose. */
 async function pushGlasses(a: Actor) {
   if (a.view().pose === "sit") { a.set({ pawUp: true }); await a.wait(260); }
-  a.set({ glasses: a.view().glasses + 1 }); await a.wait(420);
+  a.set({ glasses: a.view().glasses + 1, slip: false }); await a.wait(420);
   a.set({ pawUp: false }); await a.wait(200);
 }
+
+/* ---------------- Ink's own: shy, a bit of a dork, and mysterious ---------------- */
+
+const ink = {
+  /** Caught being looked at: hides behind a paw, blushing… peeks out… hides again. */
+  async hide(a: Actor) {
+    const pose = a.view().pose;
+    if (pose !== "sit" && pose !== "lie") await a.goTo("sit");
+    a.set({ shy: true, blush: true, ears: "back", eyes: "closed", tail: "flick" }); await a.wait(r(1400, 2200));
+    const s = side();
+    a.set({ shy: false, eyes: "half", turn: s * 0.5, look: s }); await a.wait(r(600, 900));
+    a.set({ turn: 0, look: 0, eyes: "open", pupils: "round" }); await a.wait(r(500, 800));
+    a.set({ shy: true, eyes: "closed" }); await a.wait(r(900, 1400)); // nope, still shy
+    a.set({ shy: false, eyes: "open", ears: "neutral", pupils: "slit" });
+    await pushGlasses(a);
+    await a.wait(r(600, 1000));
+    a.set({ blush: false });
+  },
+  /** Slips into a patch of darkness until only its eyes show, and watches you from there. */
+  async vanish(a: Actor) {
+    const pose = a.view().pose;
+    if (pose !== "sit" && pose !== "lie") await a.goTo("sit");
+    a.set({ turn: 0, look: 0, lookY: 0, ears: "neutral" }); await a.wait(400);
+    a.set({ shadow: true, pupils: "wide" });
+    await a.wait(r(3200, 5000));
+    for (let i = 0; i < 2; i++) { a.set({ look: oneOf([-1, 1] as const) }); await a.wait(r(900, 1500)); }
+    a.set({ look: 0 }); await a.wait(r(1000, 1600));
+    a.set({ shadow: false, pupils: "slit" }); await a.wait(1500);
+    await slowBlink(a); // as if nothing happened
+  },
+  /** The glasses slide down its nose. A squint, a look at you over the top of them, and a push back up. */
+  async slip(a: Actor) {
+    a.set({ slip: true, turn: 0 }); await a.wait(1000);
+    a.set({ eyes: "half", lookY: 1 }); await a.wait(r(900, 1500));
+    a.set({ eyes: "open", lookY: 0, pupils: "round", ears: "forward" }); await a.wait(r(1100, 1800));
+    await pushGlasses(a);
+    a.set({ pupils: "slit", ears: "neutral" });
+  },
+  /** Sets off with great dignity, trips over nothing, and checks whether you saw. */
+  async trip(a: Actor) {
+    if (!a.canWalk) return ink.slip(a);
+    if (!(await a.walk(undefined, { stopAt: 0.55 }))) return;
+    a.set({ stumble: a.view().stumble + 1, ears: "back", eyes: "wide", slip: true }); a.sound("paw"); await a.wait(950);
+    a.set({ turn: 0, look: 0, eyes: "open", blush: true, pupils: "round" }); await a.wait(r(900, 1400)); // …did you see that?
+    a.set({ turn: null });
+    await a.goTo("sit");
+    await pushGlasses(a);
+    await groom(a, 2);
+    a.set({ blush: false, ears: "neutral" });
+  },
+  /** A small, awkward wave at you, then far too embarrassed to look. */
+  async wave(a: Actor) {
+    await a.goTo("sit");
+    a.set({ turn: 0, look: 0, ears: "forward", pupils: "round" }); await a.wait(r(500, 800));
+    a.set({ wave: a.view().wave + 1 }); await a.wait(1500);
+    a.set({ blush: true, ears: "back" });
+    await lookAway(a, side(), r(1300, 2000));
+    a.set({ blush: false, ears: "neutral", pupils: "slit" });
+  },
+  /** A long, unreadable stare through half-closed eyes, the head tilting very slowly. */
+  async stare(a: Actor) {
+    a.set({ turn: 0, look: 0, eyes: "half", pupils: "slit", ears: "neutral" }); await a.wait(r(1800, 2800));
+    a.set({ tilt: 9 }); await a.wait(r(1600, 2400));
+    a.set({ tilt: -5 }); await a.wait(r(1000, 1600));
+    a.set({ tilt: 0, eyes: "open" });
+  },
+};
 
 /* ================================================================== */
 /*  Ink — the black cat. Watchful, composed, a little particular.     */
@@ -326,21 +393,26 @@ const INK: Personality = {
         [3, async (b) => { await lookAtYou(b, { sleepy: true, blink: 0.8, away: b.chance(0.5) }); b.set({ eyes: "half" }); }],
         [2, async (b) => { await lookAround(b, 2, [1200, 2000]); b.set({ eyes: "half" }); }],
         [ptr * 3, async (b) => { await followPointer(b, r(3000, 5000), { lazy: true }); }],
+        [2, ink.vanish], [1, ink.hide],
         [2, async (b) => { await b.goTo("sit"); }],
       ];
     }
     if (pose !== "sit") return [[1, async (b) => { await b.goTo("sit"); }]];
     return [
-      [4, async (b) => { await watch(b); b.set({ ears: "neutral" }); if (b.chance(0.5)) { b.set({ tail: "flick" }); await b.wait(1300); } }],
+      [3, async (b) => { await watch(b); b.set({ ears: "neutral" }); if (b.chance(0.5)) { b.set({ tail: "flick" }); await b.wait(1300); } }],
       // The signature: a long level look at you, a slow blink, then a dignified look away.
-      [5, (b) => lookAtYou(b, { hold: [1800, 3200], blink: 0.6 })],
+      [3, (b) => lookAtYou(b, { hold: [1800, 3200], blink: 0.6 })],
+      [4, ink.slip], [3, ink.vanish], [3, ink.stare], [2, ink.wave],
+      [a.canWalk ? 3 : 0, ink.trip],
+      // You're watching it too closely: it hides.
+      [ptr * 4, async (b) => { const p = b.pointer(); if (p?.near) await ink.hide(b); else await followPointer(b, r(2500, 4000)); }],
       // Peers at you over the top of its glasses, then pushes them back up.
       [3, async (b) => { b.set({ lookY: 1 }); await peerAtYou(b); b.set({ lookY: 0 }); await pushGlasses(b); }],
-      [2, silentMeow],
-      [3, (b) => lookAround(b)],
-      [2, (b) => followBird(b)],
+      [1, silentMeow],
+      [2, (b) => lookAround(b)],
+      [1, (b) => followBird(b)],
       [1, stareAtNothing],
-      [ptr * 6, async (b) => { await followPointer(b); if (b.chance(0.5)) await slowBlink(b); }],
+      [ptr * 4, async (b) => { await followPointer(b); if (b.chance(0.5)) await slowBlink(b); }],
       [2, slowBlink],
       [3, (b) => groom(b)],
       [2, async (b) => { await b.goTo("lie"); b.set({ eyes: "half" }); await b.wait(r(5000, 9000)); await slowBlink(b); }],
@@ -376,6 +448,8 @@ const INK: Personality = {
           b.set({ ears: "neutral" });
         };
       case "wrong":
+        // Sometimes it can't bear to watch.
+        if (a.chance(0.4)) return ink.hide;
         // Looks away and washes: displacement grooming, as if nothing happened.
         return async (b) => {
           await b.goTo("sit");
@@ -385,7 +459,7 @@ const INK: Personality = {
           await groom(b, 2);
         };
       case "greet":
-        return async (b) => { await b.goTo("sit"); b.set({ tail: "up", ears: "forward", mouth: "open" }); b.sound("trill"); await b.wait(500); b.set({ mouth: "normal" }); await slowBlink(b); };
+        return async (b) => { await b.goTo("sit"); b.set({ tail: "up", ears: "forward", mouth: "open" }); b.sound("trill"); await b.wait(500); b.set({ mouth: "normal" }); await ink.wave(b); };
       case "focus": return INK.focus;
       default:
         // A big moment: stands, tail straight up and quivering, and trills.
@@ -404,6 +478,8 @@ const INK: Personality = {
   poke(a) {
     if (a.view().pose === "curl") return wakeUp;
     return oneOf<Script>([
+      // Touched! Mortified. Hides behind a paw.
+      ink.hide, ink.hide,
       // An ear flicks at the touch, then a long, level stare.
       async (b) => { b.twitch("l"); b.set({ pupils: "round", look: 0, turn: 0, ears: "forward" }); await b.wait(1400); b.set({ pupils: "slit", ears: "neutral" }); await slowBlink(b); },
       async (b) => { b.set({ mouth: "open" }); b.sound("meow"); await b.wait(500); b.set({ mouth: "normal" }); await b.wait(400); },
@@ -414,7 +490,8 @@ const INK: Personality = {
   },
   pet(a) {
     if (a.view().pose === "curl") return async (b) => { b.set({ purr: true }); b.sound("purr"); await b.wait(1600); b.set({ purr: false }); };
-    return async (b) => { await headBonk(b, 2); await b.wait(300); };
+    // Loves it, and is embarrassed about loving it.
+    return async (b) => { b.set({ blush: true }); await headBonk(b, 2); await b.wait(300); if (b.chance(0.5)) await ink.hide(b); else { await b.wait(800); b.set({ blush: false }); } };
   },
   tail() {
     // Particular about its tail: ears go flat, the tail lashes, a hard look, then a pointed wash.
@@ -447,12 +524,17 @@ const INK: Personality = {
     // Loafs beside you, slow-blinking now and then.
     await a.goTo("lie");
     a.set({ eyes: "half" });
-    for (;;) { await a.wait(r(6000, 10000)); await slowBlink(a); a.set({ eyes: "half" }); if (a.chance(0.3)) a.twitch(); }
+    for (let n = 1; ; n++) {
+      await a.wait(r(6000, 10000));
+      if (n % 4 === 0) { a.set({ slip: true }); await a.wait(r(3000, 5000)); await pushGlasses(a); a.set({ eyes: "half" }); continue; }
+      await slowBlink(a); a.set({ eyes: "half" }); if (a.chance(0.3)) a.twitch();
+    }
   },
   async notice(a) {
-    // You're back. An ear turns first, then the head; a slow blink.
+    // You're back. An ear turns first, then the head… and a shy little wave.
     if (a.view().pose === "curl") { a.twitch("l"); await a.wait(600); await wakeUp(a); }
     a.twitch("r"); await a.wait(400);
+    if (a.chance(0.6)) { await ink.wave(a); return; }
     await lookAtYou(a, { hold: [1200, 1800], blink: 1, away: false });
   },
 };
@@ -467,7 +549,7 @@ const mar = {
     if (a.view().pose !== "sit" && a.view().pose !== "lie") await a.goTo("lie");
     a.set({ eyes: "half", ears: "droop" }); await a.wait(r(400, 900));
     a.snap("sprawl"); a.sound("paw");
-    a.set({ eyes: "closed" }); await a.wait(600);
+    a.set({ eyes: "closed", jiggle: a.view().jiggle + 1 }); await a.wait(600);
     a.set({ eyes: "half" }); await a.wait(r(4000, 9000));
   },
   async knead(a: Actor, ms = r(3000, 5000)) {
@@ -494,10 +576,16 @@ const mar = {
     const pose = a.view().pose;
     if (pose === "sit") await a.goTo("lie");
     if (pose !== "sprawl" && a.chance(0.6)) await a.goTo("curl");
-    a.set({ eyes: "closed", ears: "droop" });
+    a.set({ eyes: "closed", ears: "droop", effect: "zzz" });
     // Naps get longer the longer you study.
     const rounds = Math.round(a.minutes() < 10 ? r(2, 4) : r(4, 9));
-    for (let i = 0; i < rounds; i++) { await a.wait(r(5000, 8000)); if (i % 2 === 1) a.sound("snore"); }
+    for (let i = 0; i < rounds; i++) {
+      await a.wait(r(5000, 8000));
+      if (i % 2 === 1) a.sound("snore");
+      // dreaming of dinner
+      else if (a.chance(0.4)) { a.set({ mouth: "lick" }); await a.wait(420); a.set({ mouth: "normal" }); }
+    }
+    a.set({ effect: null });
     await mar.stir(a);
   },
   async stir(a: Actor) {
@@ -505,6 +593,44 @@ const mar = {
     if (a.view().pose === "curl") await a.goTo("lie");
     await yawn(a);
     a.set({ ears: "droop", eyes: "half" });
+  },
+  /** On its back, it tries to get up. Rocks. Fails. Sighs. Tries again. Usually gives up and naps. */
+  async cantGetUp(a: Actor) {
+    if (a.view().pose !== "sprawl") await mar.flop(a);
+    for (let i = 0; i < 2; i++) {
+      a.set({ rock: true, eyes: "open", ears: "back" }); await a.wait(r(1300, 1800));
+      a.set({ rock: false, eyes: "closed", ears: "droop", jiggle: a.view().jiggle + 1 }); await a.wait(r(1000, 1500)); // a big sigh
+    }
+    if (a.chance(0.4)) {
+      a.set({ rock: true, eyes: "open" }); await a.wait(900);
+      a.set({ rock: false });
+      await a.goTo("lie"); a.set({ jiggle: a.view().jiggle + 1 }); await a.wait(700);
+      await a.goTo("sit"); a.set({ jiggle: a.view().jiggle + 1, eyes: "half" }); await a.wait(900);
+      return;
+    }
+    a.set({ eyes: "closed", effect: "zzz" }); await a.wait(r(6000, 10000)); // this is fine
+    a.set({ effect: null });
+  },
+  /** A loaf slowly melting into a puddle of cat. */
+  async melt(a: Actor) {
+    if (a.view().pose !== "lie") await a.goTo("lie");
+    a.set({ melt: true, eyes: "half", ears: "droop" }); await a.wait(r(2500, 3500));
+    a.set({ eyes: "closed" }); await a.wait(r(4000, 7000));
+    a.set({ melt: false, eyes: "half" }); await a.wait(2600);
+    a.set({ jiggle: a.view().jiggle + 1 }); await a.wait(800);
+  },
+  /** Is it dinner? It is always nearly dinner. */
+  async hungry(a: Actor) {
+    if (a.view().pose !== "sit") await a.goTo("sit");
+    a.set({ jiggle: a.view().jiggle + 1 });
+    await peerAtYou(a, r(1400, 2200));
+    a.set({ mouth: "open" }); a.sound("meow"); await a.wait(600);
+    a.set({ mouth: "lick" }); await a.wait(420);
+    a.set({ mouth: "normal", lookY: 1, turn: 0.5, look: 1 }); await a.wait(r(1000, 1500)); // at where the bowl would be
+    a.set({ lookY: 0, turn: 0, look: 0 }); await a.wait(500);
+    a.set({ mouth: "open" }); a.sound("meow"); await a.wait(700);
+    a.set({ mouth: "normal" }); await a.wait(r(800, 1200));
+    await mar.flop(a); // protest
   },
   async wander(a: Actor) {
     // Half the time it's going to the patch of sun, to flop in it and purr.
@@ -518,7 +644,8 @@ const mar = {
     const giveUp = a.chance(0.45);
     const moved = await a.walk(undefined, giveUp ? { stopAt: 0.5 } : undefined);
     if (!moved) return;
-    if (giveUp) await mar.flop(a);
+    a.set({ jiggle: a.view().jiggle + 1 });
+    if (giveUp) { a.set({ mouth: "open" }); await a.wait(500); a.set({ mouth: "normal" }); await mar.flop(a); } // puffed out
   },
 };
 
@@ -533,7 +660,8 @@ const MARMALADE: Personality = {
     if (pose === "curl") return [[3, async (b) => { await b.wait(r(9000, 16000)); }], [1, mar.stir]];
     if (pose === "sprawl") {
       return [
-        [3 * sleepy, mar.snooze], [2, mar.swat], [2, mar.thump],
+        [3 * sleepy, mar.snooze], [2, mar.swat], [2, mar.thump], [3, mar.cantGetUp],
+        [2, async (b) => { b.set({ purr: true, jiggle: b.view().jiggle + 1 }); b.sound("purr"); await b.wait(1600); b.set({ jiggle: b.view().jiggle + 1 }); await b.wait(1400); b.set({ purr: false }); }],
         [2, async (b) => { await blep(b, r(4000, 7000)); }],
         // Upside down, it rolls its head to look at you.
         [2, fondLook],
@@ -543,7 +671,7 @@ const MARMALADE: Personality = {
     }
     if (pose === "lie") {
       return [
-        [4 * sleepy, mar.snooze], [3, mar.flop], [3, (b) => mar.knead(b)], [2, mar.thump], [2, yawn],
+        [4 * sleepy, mar.snooze], [3, mar.flop], [3, (b) => mar.knead(b)], [2, mar.thump], [2, yawn], [3, mar.melt],
         [3, fondLook],
         [2, async (b) => { b.set({ eyes: "half" }); await blep(b); }],
         [1, async (b) => { await lookAround(b, 2, [1600, 2400]); b.set({ eyes: "half" }); }],
@@ -552,7 +680,8 @@ const MARMALADE: Personality = {
       ];
     }
     return [
-      [4, mar.flop], [3, async (b) => { await b.goTo("lie"); b.set({ eyes: "half" }); await b.wait(r(4000, 8000)); }],
+      [4, mar.flop], [3, async (b) => { await b.goTo("lie"); b.set({ eyes: "half", jiggle: b.view().jiggle + 1 }); await b.wait(r(4000, 8000)); }],
+      [3, mar.hungry],
       [2, (b) => mar.knead(b)], [2, yawn], [1, (b) => groom(b, 3)], [a.canWalk ? 2 : 0, mar.wander], [1, stretchOut],
       [4, fondLook],
       [3, (b) => blep(b)],
@@ -573,7 +702,7 @@ const MARMALADE: Personality = {
       case "correct":
         // Doesn't get up. An ear swivels toward you and the tail thumps once.
         if (asleep) return async (b) => { b.twitch("l"); await b.wait(400); };
-        return async (b) => { b.twitch("r"); b.set({ eyes: "open", tail: "thump" }); await b.wait(1100); b.set({ eyes: "half", tail: "idle" }); };
+        return async (b) => { b.twitch("r"); b.set({ eyes: "open", tail: "thump", jiggle: b.view().jiggle + 1 }); await b.wait(1100); b.set({ eyes: "half", tail: "idle" }); };
       case "wrong":
         if (asleep) return null;
         return yawn; // not bothered in the slightest
@@ -600,10 +729,12 @@ const MARMALADE: Personality = {
       if (a.pokes() < 2) return async (b) => { b.twitch("r"); b.set({ eyes: "half" }); await b.wait(1100); b.set({ eyes: "closed" }); await b.wait(r(6000, 9000)); };
       return mar.stir;
     }
-    if (v.pose === "sprawl") return async (b) => { b.set({ pawTap: true, eyes: "open" }); b.sound("chirp"); await b.wait(400); b.set({ pawTap: false, eyes: "half" }); await b.wait(800); };
+    if (v.pose === "sprawl") return async (b) => { b.set({ pawTap: true, eyes: "open", jiggle: b.view().jiggle + 1 }); b.sound("chirp"); await b.wait(400); b.set({ pawTap: false, eyes: "half" }); await b.wait(800); };
     return oneOf<Script>([
       async (b) => { b.set({ mouth: "open", eyes: "open" }); b.sound("chirp"); await b.wait(500); b.set({ mouth: "normal", eyes: "half" }); await mar.flop(b); },
-      async (b) => { b.sound("meow"); b.set({ mouth: "open" }); await b.wait(600); b.set({ mouth: "normal" }); },
+      async (b) => { b.sound("meow"); b.set({ mouth: "open", jiggle: b.view().jiggle + 1 }); await b.wait(600); b.set({ mouth: "normal" }); },
+      // A poke in the belly: it wobbles for a good while.
+      async (b) => { b.set({ jiggle: b.view().jiggle + 1, eyes: "open", ears: "back" }); await b.wait(900); b.set({ jiggle: b.view().jiggle + 1, ears: "droop", eyes: "half" }); await b.wait(900); },
       mar.flop,
     ]);
   },
@@ -640,7 +771,7 @@ const MARMALADE: Personality = {
   },
   async focus(a) {
     await a.goTo("curl");
-    a.set({ eyes: "closed" });
+    a.set({ eyes: "closed", effect: "zzz" });
     for (;;) { await a.wait(r(7000, 10000)); a.sound("snore"); }
   },
   async notice(a) {
@@ -680,14 +811,51 @@ const quill = {
     a.set({ tilt: -10 }); await a.wait(r(400, 700));
     a.set({ tilt: 0, pupils: "slit" });
   },
+  /** Flat-out sprints from one side to the other and back, for no reason at all. */
   async zoomies(a: Actor) {
-    if (!a.canWalk) return quill.tilt(a);
-    a.set({ pupils: "wide", ears: "forward", tail: "up" });
-    await a.walk(a.x() < 0.5 ? r(0.75, 0.92) : r(0.08, 0.25));
-    a.set({ hop: true }); await a.wait(450); a.set({ hop: false });
-    await a.walk(r(0.3, 0.7));
+    if (!a.canWalk) return quill.chaseTail(a);
+    a.set({ pupils: "wide", ears: "back", tail: "up" });
+    await a.walk(a.x() < 0.5 ? r(0.82, 0.95) : r(0.05, 0.18), { speed: 2.8, stopAt: 1 });
+    a.set({ hop: true }); await a.wait(420); a.set({ hop: false });
+    await a.walk(a.x() < 0.5 ? r(0.82, 0.95) : r(0.05, 0.18), { speed: 2.8, stopAt: 1 });
+    if (a.chance(0.6)) { a.set({ hop: true }); await a.wait(420); a.set({ hop: false }); await a.walk(r(0.35, 0.65), { speed: 2.4, stopAt: 1 }); }
+    await a.goTo("sit");
+    a.set({ pupils: "round", ears: "forward" }); await a.wait(500);
     a.set({ pupils: "slit" });
     await groom(a, 2); // nothing happened
+  },
+  /** Spots its own tail, and goes round and round after it. A little dizzy afterwards. */
+  async chaseTail(a: Actor) {
+    await a.goTo("sit");
+    a.set({ turn: -1, look: -1, pupils: "wide", ears: "forward", tail: "flick" }); await a.wait(r(600, 900));
+    a.snap("walk");
+    a.set({ chase: true, trot: true, turn: -1, look: -1, tail: "lash", pupils: "wide" });
+    a.sound("paw");
+    await a.wait(r(1800, 3000));
+    a.set({ chase: false, trot: false, turn: 0, look: 0 });
+    a.snap("sit");
+    a.set({ tilt: 14, pupils: "round", eyes: "half" }); await a.wait(450);
+    a.set({ tilt: -12 }); await a.wait(450);
+    a.set({ tilt: 6 }); await a.wait(350);
+    a.set({ tilt: 0, eyes: "open", pupils: "slit" });
+  },
+  /** Throws itself on its back and wriggles, batting at the air. */
+  async roll(a: Actor) {
+    await a.goTo("sit");
+    a.snap("sprawl"); a.sound("paw");
+    a.set({ rock: true, eyes: "open", pupils: "round", ears: "forward", tail: "flick" });
+    for (let i = 0; i < 3; i++) { await a.wait(r(350, 600)); a.set({ pawTap: true }); await a.wait(300); a.set({ pawTap: false }); }
+    await a.wait(r(400, 800));
+    a.set({ rock: false });
+    a.snap("sit");
+    await quill.tilt(a);
+  },
+  /** Bouncing on the spot, tail straight up: too excited to keep still. */
+  async pronk(a: Actor) {
+    await a.goTo("sit");
+    a.set({ tail: "up", pupils: "wide", ears: "forward" });
+    for (let i = 0; i < 3; i++) { a.set({ hop: true }); await a.wait(r(460, 560)); a.set({ hop: false }); await a.wait(r(90, 200)); }
+    a.set({ pupils: "slit" });
   },
   /** Pats at the inside of the screen, as if it could reach you. */
   async tapGlass(a: Actor) {
@@ -729,15 +897,16 @@ const QUILL: Personality = {
     if (pose !== "sit") return [[1, async (b) => { await b.goTo("sit"); }]];
     return [
       [5, quill.hunt],
-      [3, async (b) => { await watch(b, r(2000, 3500)); }],
+      [2, async (b) => { await watch(b, r(2000, 3500)); }],
       [3, quill.tilt],
-      [2, (b) => groom(b, 3)],
+      [1, (b) => groom(b, 3)],
       [a.canWalk ? 3 : 0, quill.sniffAround],
-      [a.canWalk ? 1 : 0, quill.zoomies],
+      [a.canWalk ? 4 : 0, quill.zoomies],
+      [3, quill.chaseTail], [3, quill.roll], [2, quill.pronk],
       [1, async (b) => { b.set({ tail: "up" }); await b.wait(r(2000, 3500)); }],
       [1, stretchOut],
       // Looks straight at you, head cocked: what are *you* doing?
-      [4, async (b) => { b.set({ tail: "up" }); await lookAtYou(b, { hold: [900, 1600], blink: 0.2, away: false }); await quill.tilt(b); if (b.chance(0.5)) { b.set({ mouth: "open" }); b.sound("chirp"); await b.wait(350); b.set({ mouth: "normal" }); } await lookAway(b, side(), r(900, 1600)); }],
+      [2, async (b) => { b.set({ tail: "up" }); await lookAtYou(b, { hold: [900, 1600], blink: 0.2, away: false }); await quill.tilt(b); if (b.chance(0.5)) { b.set({ mouth: "open" }); b.sound("chirp"); await b.wait(350); b.set({ mouth: "normal" }); } await lookAway(b, side(), r(900, 1600)); }],
       // Studies you up close, like a specimen.
       [3, async (b) => { await peerAtYou(b, r(1200, 2000)); await quill.tilt(b); }],
       [2, quill.tapGlass],
@@ -758,7 +927,8 @@ const QUILL: Personality = {
           await b.goTo("sit");
           b.set({ tail: "up", ears: "forward", pupils: "round", mouth: "open" }); b.sound("trill");
           await b.wait(400);
-          b.set({ mouth: "normal" }); await b.wait(1100);
+          b.set({ mouth: "normal", hop: true }); await b.wait(500);
+          b.set({ hop: false }); await b.wait(600);
           b.set({ pupils: "slit" });
         };
       case "wrong":
@@ -777,7 +947,7 @@ const QUILL: Personality = {
           await b.goTo("sit");
           b.sound("trill");
           for (let i = 0; i < 2; i++) { b.set({ hop: true, tail: "up", pupils: "wide", ears: "forward" }); await b.wait(520); b.set({ hop: false }); await b.wait(150); }
-          if (b.canWalk) await quill.zoomies(b);
+          if (b.canWalk) await quill.zoomies(b); else await quill.chaseTail(b);
           b.set({ pupils: "slit", tail: "idle" });
         };
     }
@@ -794,7 +964,7 @@ const QUILL: Personality = {
         b.set({ hop: false }); b.snap("sit"); b.set({ pupils: "round" }); await b.wait(600);
         b.set({ pupils: "slit" });
       },
-      quill.tilt,
+      quill.tilt, quill.roll, quill.chaseTail,
       async (b) => { b.set({ mouth: "open", tail: "up" }); b.sound("chirp"); await b.wait(400); b.set({ mouth: "normal" }); await b.wait(600); },
     ]);
   },

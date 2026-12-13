@@ -168,6 +168,31 @@ describe("cat personalities", () => {
     expect([...seen.white.poses]).toEqual(["sit"]);
   });
 
+  it("each cat has moves of its own: Ink hides and vanishes, Marmalade wobbles and gets stuck, Quill chases its tail", async () => {
+    const used: Record<string, Set<string>> = {};
+    for (const cat of CATS) {
+      const keys = new Set<string>();
+      for (const pose of POSES) {
+        const options = PERSONALITIES[cat.id].idle(mockActor({ pose }, { canWalk: true, pointer: { dx: 0, dy: 0, near: true } }).a);
+        for (const [w, s] of options) {
+          if (w <= 0) continue;
+          const m = mockActor({ pose }, { canWalk: true, pointer: { dx: 0, dy: 0, near: true } });
+          const orig = m.a.set;
+          m.a.set = (p) => { orig(p); for (const [k, v] of Object.entries(p)) if (v === true || (typeof v === "number" && ["jiggle", "stumble", "wave"].includes(k) && v > 0)) keys.add(k); };
+          await s(m.a).catch((e) => { if (String(e).indexOf("stop") < 0) throw e; });
+        }
+      }
+      used[cat.id] = keys;
+    }
+    for (const k of ["shy", "shadow", "slip", "stumble", "wave"]) expect(used.black.has(k), `Ink ${k}`).toBe(true);
+    for (const k of ["jiggle", "rock", "melt"]) expect(used.orange.has(k), `Marmalade ${k}`).toBe(true);
+    for (const k of ["chase", "trot", "rock"]) expect(used.white.has(k), `Quill ${k}`).toBe(true);
+    // …and doesn't borrow the others' signature moves.
+    for (const k of ["shadow", "shy", "chase", "stumble"]) expect(used.orange.has(k), `Marmalade ${k}`).toBe(false);
+    for (const k of ["shadow", "shy", "melt", "jiggle"]) expect(used.white.has(k), `Quill ${k}`).toBe(false);
+    for (const k of ["chase", "melt", "jiggle", "rock"]) expect(used.black.has(k), `Ink ${k}`).toBe(false);
+  });
+
   it("Quill stalks: crouches, wiggles and pounces at a poke", async () => {
     let wiggled = false;
     for (let i = 0; i < 30 && !wiggled; i++) {

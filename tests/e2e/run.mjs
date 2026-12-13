@@ -310,7 +310,8 @@ await step("in browsers that recolour drawings, cats are painted on a canvas in 
     let painted = 0, quillWhite = 0;
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] > 250) painted++;
-      if (d[i + 3] > 250 && Math.abs(d[i] - 0xf6) + Math.abs(d[i + 1] - 0xf2) + Math.abs(d[i + 2] - 0xea) <= 6) quillWhite++;
+      // Quill's fur is shaded now, so count anything near-white (an inverted drawing would be dark).
+      if (d[i + 3] > 250 && d[i] >= 0xe6 && d[i + 1] >= 0xe0 && d[i + 2] >= 0xdc) quillWhite++;
     }
     return { svgOpacity: getComputedStyle(el.querySelector("svg")).opacity, painted, quillWhite };
   });

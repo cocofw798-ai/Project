@@ -394,6 +394,54 @@ body {
 .cat-belly-swing { transform-origin: 50% 0%; animation: cat-belly-swing calc(var(--gait) / 2) ease-in-out infinite; }
 @keyframes cat-belly-swing { 0%,100% { transform: rotate(-2deg) translateY(0); } 50% { transform: rotate(2deg) translateY(1.2px); } }
 
+/* ---------------- Each cat's own moves ---------------- */
+/* The belly swings wider on a fat cat. */
+.cat--orange .cat-belly-swing { animation-name: cat-belly-swing-fat; }
+@keyframes cat-belly-swing-fat { 0%,100% { transform: rotate(-3.5deg) translateY(0) scaleY(1); } 25% { transform: rotate(0deg) translateY(1.6px) scaleY(1.04); } 50% { transform: rotate(3.5deg) translateY(0.4px) scaleY(.98); } 75% { transform: rotate(0deg) translateY(1.6px) scaleY(1.04); } }
+/* Fat flesh wobbles after any bump: a damped squash and stretch from the floor up. */
+.cat-jiggle { transform-box: view-box; transform-origin: 104px 160px; animation: cat-jiggle .9s cubic-bezier(.3,.6,.4,1); }
+@keyframes cat-jiggle { 0% { transform: scale(1,1); } 14% { transform: scale(1.07,.92); } 32% { transform: scale(.96,1.05); } 50% { transform: scale(1.035,.97); } 68% { transform: scale(.985,1.015); } 84% { transform: scale(1.01,.995); } 100% { transform: scale(1,1); } }
+.cat-breathe-belly.cat-belly, .cat--orange .cat-breathe-belly { animation-duration: calc(var(--breath) * 1.1); }
+/* A loaf melting into a puddle. */
+.cat-melt, .cat-melt-head { transform-box: view-box; transform-origin: 100px 160px; transition: transform 2.6s cubic-bezier(.4,0,.3,1); }
+.cat-melt.is-melt { transform: scale(1.1, .82); }
+.cat-melt-head.is-melt { transform: translate(6px, 9px); }
+/* Rocking on its back: trying to get up, or rolling about. */
+.cat-rocker { transform-box: view-box; transform-origin: 104px 158px; }
+.cat-rocker.is-rocking { animation: cat-rock .9s ease-in-out infinite; }
+.cat--white .cat-rocker.is-rocking { animation-duration: .5s; }
+@keyframes cat-rock { 0%,100% { transform: rotate(0deg); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(7deg); } }
+/* Ink trips over nothing: pitches forward onto its front paws, then recovers. */
+.cat-stumble { transform-box: view-box; transform-origin: 140px 160px; animation: cat-stumble .9s cubic-bezier(.3,.7,.4,1); }
+@keyframes cat-stumble { 0% { transform: rotate(0); } 18% { transform: rotate(14deg) translateY(2px); } 34% { transform: rotate(9deg) translateY(1px); } 60% { transform: rotate(-3deg); } 100% { transform: rotate(0); } }
+/* Quill spins round after its own tail. */
+.cat-chase { transform-box: view-box; transform-origin: 104px 140px; animation: cat-chase .7s linear infinite; }
+@keyframes cat-chase { 0% { transform: scaleX(1) translateY(0); } 22% { transform: scaleX(.2) translateY(-4px); } 25% { transform: scaleX(-.2) translateY(-4px); } 50% { transform: scaleX(-1) translateY(0); } 72% { transform: scaleX(-.2) translateY(-4px); } 75% { transform: scaleX(.2) translateY(-4px); } 100% { transform: scaleX(1) translateY(0); } }
+/* Ink's shy paw comes up over its eyes. */
+.cat-shy-paw { transform-box: view-box; transform-origin: 0 40px; animation: cat-shy-in .38s cubic-bezier(.3,.8,.4,1.1); }
+@keyframes cat-shy-in { from { transform: translateY(26px) rotate(14deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.cat-blush { animation: cat-blush-in .5s ease-out; }
+@keyframes cat-blush-in { from { opacity: 0; } }
+/* A small, awkward wave. */
+.cat-front-paw.is-wave { animation: cat-wave 1.5s ease-in-out; }
+@keyframes cat-wave { 0%,100% { transform: none; } 18% { transform: rotate(-38deg) translateY(-8px); } 32% { transform: rotate(-24deg) translateY(-8px); } 46% { transform: rotate(-40deg) translateY(-8px); } 60% { transform: rotate(-26deg) translateY(-8px); } 78% { transform: rotate(-30deg) translateY(-7px); } }
+/* The glasses slide down to the end of the nose. */
+.cat-glasses { transition: transform .9s cubic-bezier(.5,0,.6,1); }
+.cat-glasses.is-slipped { transform: translateY(2.8px); }
+/* Into the dark: the body fades and two eyes glow. */
+.cat-body-art { transition: opacity 1.4s ease, filter 1.4s ease; }
+.cat-svg.is-shadow .cat-body-art { filter: brightness(.12) saturate(0); }
+.cat-svg.is-shadow .cat-ground { opacity: .03; transition: opacity 1.4s; }
+.cat-glow { animation: cat-glow-in 1.6s ease-in both; }
+@keyframes cat-glow-in { 0%,40% { opacity: 0; } 100% { opacity: 1; } }
+.cat-glow-eye { transform-box: fill-box; transform-origin: 50% 50%; animation: cat-glow-blink 4.6s ease-in-out 1.6s infinite; }
+@keyframes cat-glow-blink { 0%,90%,100% { scale: 1 1; } 94% { scale: 1 .08; } }
+/* Zs drift up and fade. */
+.cat-z { opacity: 0; animation: cat-z 3.3s ease-out infinite; }
+@keyframes cat-z { 0% { opacity: 0; transform: translate(0,0); } 20% { opacity: .9; } 100% { opacity: 0; transform: translate(10px,-22px); } }
+@media (prefers-reduced-motion: reduce) { .cat-z { animation: none; opacity: .7; } .cat-glow { animation: none; } }
+:root[data-reduced-motion="on"] .cat-z { opacity: .7; }
+
 /* ---------------- The birthday letter ---------------- */
 /* Three cats on the welcome screen: shrink together on very narrow phones. */
 .welcome-cats svg { width: min(110px, calc((100vw - 3rem) / 3)); height: auto; }

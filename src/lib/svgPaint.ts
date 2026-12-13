@@ -9,7 +9,8 @@
  * still lands on it, and every frame its current state is copied here.
  *
  * Handles what the cats use: path, circle, ellipse, rect and line, nested
- * groups with opacity (composited as a layer, as SVG does) and clip paths.
+ * groups with opacity (composited as a layer, as SVG does), clip paths, and
+ * linear and radial gradients drawn in user space (gradientUnits="userSpaceOnUse").
  *
  * Speed: colours, outlines and shapes are read once and re-read only when a
  * part of the drawing changes (a MutationObserver says which). Each frame
@@ -20,7 +21,8 @@
 const SKIP = new Set(["defs", "clipPath", "title", "desc", "style", "linearGradient", "radialGradient", "mask", "filter", "pattern", "metadata"]);
 const SHAPES = new Set(["path", "circle", "ellipse", "rect", "line"]);
 
-type Stroke = { color: string; width: number; opacity: number; cap: CanvasLineCap; join: CanvasLineJoin; miter: number };
+type Paint = string | CanvasGradient;
+type Stroke = { color: Paint; width: number; opacity: number; cap: CanvasLineCap; join: CanvasLineJoin; miter: number };
 type Node = {
   el: SVGGraphicsElement;
   group: boolean;
@@ -31,7 +33,7 @@ type Node = {
   shown: boolean;
   opacity: number;
   geom: Path2D | null;
-  fill: { color: string; opacity: number; rule: CanvasFillRule } | null;
+  fill: { color: Paint; opacity: number; rule: CanvasFillRule } | null;
   stroke: Stroke | null;
   clip: Path2D | null;
   children: Node[];
@@ -142,6 +144,33 @@ export function createPainter(svg: SVGSVGElement, canvas: HTMLCanvasElement, pad
     return region;
   }
 
+  /** A colour, or a gradient referenced as url(#id). Gradients must use userSpaceOnUse. */
+  function paintFor(v: string): Paint | null {
+    if (!v.startsWith("url(")) return isPaint(v) ? v : null;
+    const id = /url\(["']?#([^"')]+)["']?\)/.exec(v)?.[1];
+    const g = id ? svg.querySelector(`[id="${CSS.escape(id)}"]`) : null;
+    if (!g || (g.tagName !== "linearGradient" && g.tagName !== "radialGradient")) return null;
+    const stops = [...g.querySelectorAll("stop")].map((s) => {
+      const cs = getComputedStyle(s);
+      const o = s.getAttribute("offset") ?? "0";
+      const off = Math.max(0, Math.min(1, o.endsWith("%") ? num(o, 0) / 100 : num(o, 0)));
+      const m = /rgba?\(([^)]+)\)/.exec(cs.stopColor);
+      const [r, gg, b, a = 1] = m ? m[1].split(",").map((x) => parseFloat(x)) : [0, 0, 0, 1];
+      return [off, `rgba(${r}, ${gg}, ${b}, ${a * num(cs.stopOpacity)})`] as const;
+    });
+    if (!stops.length) return null;
+    if (g.getAttribute("gradientUnits") !== "userSpaceOnUse") return stops[Math.floor(stops.length / 2)][1];
+    const at = (k: string, d: number) => num(g.getAttribute(k) ?? "", d);
+    let grad: CanvasGradient;
+    if (g.tagName === "linearGradient") grad = ctx!.createLinearGradient(at("x1", 0), at("y1", 0), at("x2", 1), at("y2", 0));
+    else {
+      const cx = at("cx", 0.5), cy = at("cy", 0.5);
+      grad = ctx!.createRadialGradient(at("fx", cx), at("fy", cy), 0, cx, cy, at("r", 0.5));
+    }
+    for (const [o, c] of stops) grad.addColorStop(o, c);
+    return grad;
+  }
+
   function build(el: Element): Node | null {
     if (SKIP.has(el.tagName)) return null;
     const group = el.tagName === "g";
@@ -161,11 +190,13 @@ export function createPainter(svg: SVGSVGElement, canvas: HTMLCanvasElement, pad
     if (group) {
       for (const c of el.children) { const n = build(c); if (n) node.children.push(n); }
     } else {
-      if (isPaint(cs.fill) && el.tagName !== "line") node.fill = { color: cs.fill, opacity: num(cs.fillOpacity), rule: cs.fillRule === "evenodd" ? "evenodd" : "nonzero" };
+      const fill = el.tagName === "line" ? null : paintFor(cs.fill);
+      if (fill) node.fill = { color: fill, opacity: num(cs.fillOpacity), rule: cs.fillRule === "evenodd" ? "evenodd" : "nonzero" };
       const w = num(cs.strokeWidth, 1);
-      if (isPaint(cs.stroke) && w > 0) {
+      const stroke = w > 0 ? paintFor(cs.stroke) : null;
+      if (stroke) {
         const join = cs.strokeLinejoin === "arcs" || cs.strokeLinejoin === "miter-clip" ? "miter" : cs.strokeLinejoin;
-        node.stroke = { color: cs.stroke, width: w, opacity: num(cs.strokeOpacity), cap: cs.strokeLinecap as CanvasLineCap, join: join as CanvasLineJoin, miter: num(cs.strokeMiterlimit, 4) };
+        node.stroke = { color: stroke, width: w, opacity: num(cs.strokeOpacity), cap: cs.strokeLinecap as CanvasLineCap, join: join as CanvasLineJoin, miter: num(cs.strokeMiterlimit, 4) };
       }
     }
     nodes.set(el, node);
