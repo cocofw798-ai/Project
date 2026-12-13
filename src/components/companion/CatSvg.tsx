@@ -19,9 +19,9 @@ export type Eyes = "open" | "blink" | "half" | "closed" | "wide";
 export type Pupils = "slit" | "round" | "wide";
 export type Mouth = "normal" | "yawn" | "lick" | "open" | "chatter" | "blep";
 /** Something in the air the cat is watching: a dust mote or a moth. */
-export type Effect = null | "mote" | "moth" | "zzz" | "hearts" | "alert" | "huh" | "sweat" | "sparkle" | "dream" | "notes" | "butterfly" | "butterfly-nose";
+export type Effect = null | "mote" | "moth" | "zzz" | "hearts" | "alert" | "huh" | "sweat" | "sparkle" | "dream" | "notes" | "butterfly" | "butterfly-nose" | "cloud" | "bulb" | "puff" | "dust" | "zoom";
 /** Something the cat is using: a book to read, a bowl, a box too small for it, yarn, a laser dot. */
-export type Prop = null | "book" | "bowl" | "empty-bowl" | "box" | "yarn" | "laser";
+export type Prop = null | "book" | "bowl" | "empty-bowl" | "box" | "yarn" | "laser" | "tea" | "notes" | "cushion" | "feather" | "mouse";
 export type Ears = "neutral" | "forward" | "back" | "droop";
 export type TailMood = "idle" | "thump" | "up" | "flick" | "lash";
 
@@ -106,8 +106,8 @@ export type Build = "slim" | "chunky";
 
 /** Head centre and scale in the 200×170 drawing for each pose (used for touch zones and positioning). */
 export const HEAD_POS: Record<Build, Record<Pose, [x: number, y: number, scale: number, rotate: number]>> = {
-  slim: { sit: [112, 55, 1.34, 0], lie: [134, 100, 0.95, 0], curl: [124, 140, 0.86, 14], sprawl: [154, 128, 0.92, -24], stretch: [156, 124, 0.9, 6], walk: [150, 76, 0.95, 0], crouch: [154, 124, 0.92, 0] },
-  chunky: { sit: [112, 58, 1.4, 0], lie: [140, 98, 1, 0], curl: [130, 136, 0.92, 14], sprawl: [162, 124, 0.98, -24], stretch: [160, 120, 0.96, 6], walk: [165, 86, 0.98, 0], crouch: [158, 120, 0.98, 0] },
+  slim: { sit: [112, 61, 1.5, 0], lie: [135, 98, 1.1, 0], curl: [124, 139, 0.98, 14], sprawl: [155, 127, 1.04, -24], stretch: [157, 123, 1.02, 6], walk: [151, 75, 1.08, 0], crouch: [155, 122, 1.05, 0] },
+  chunky: { sit: [112, 63, 1.52, 0], lie: [141, 96, 1.14, 0], curl: [130, 135, 1.04, 14], sprawl: [163, 123, 1.1, -24], stretch: [161, 119, 1.08, 6], walk: [166, 85, 1.1, 0], crouch: [159, 118, 1.1, 0] },
 };
 export const HEAD_RADIUS: Record<Build, number> = { slim: 20, chunky: 23 };
 
@@ -168,7 +168,7 @@ const PROFILE = {
   farEar: "M 1.6 -12.6 C 3.2 -17.6 5.4 -21.8 7.6 -24.4 C 8.2 -25.1 9 -24.8 8.9 -24 C 8.8 -20 8.4 -16 7.6 -12 Z",
 };
 
-function Eye({ cx, cy, w, h, slant, color, v, cat }: { cx: number; cy: number; w: number; h: number; slant: number; color: string; v: CatView; cat: CatDef }) {
+function SideEye({ cx, cy, w, h, slant, color, v, cat }: { cx: number; cy: number; w: number; h: number; slant: number; color: string; v: CatView; cat: CatDef }) {
   // Inner corner (toward the nose) sits lower than the outer corner.
   const side = Math.sign(cx) || 1;
   const ix = cx - side * w, iy = cy + slant * 0.4, ox = cx + side * w, oy = cy - slant * 0.6;
@@ -197,32 +197,100 @@ function Eye({ cx, cy, w, h, slant, color, v, cat }: { cx: number; cy: number; w
   );
 }
 
-function Whiskers({ p, side, x0, y0, reach }: { p: CatPalette; side: 1 | -1; x0: number; y0: number; reach: number }) {
-  const s = side;
+/** Shift one layer of the face sideways as the head turns (nearer features move further: parallax). */
+const par = (x: number, extra = "") => ({ transform: `translateX(${x.toFixed(2)}px)${extra}` });
+
+/*
+ * The face is the design sheet's (style A): drawn in its 240-wide space around
+ * the head's centre (120, 98) and brought down to head units here.
+ */
+const HK = 0.344;
+const dz = (d: string) => d.replace(/(-?\d+(?:\.\d+)?)[\s,]+(-?\d+(?:\.\d+)?)/g, (_, x: string, y: string) => `${((+x - 120) * HK).toFixed(2)} ${((+y - 98) * HK).toFixed(2)}`);
+const zx = (x: number) => (x - 120) * HK, zy = (y: number) => (y - 98) * HK;
+const DFACE = {
+  skull: dz("M 120 50 C 151 50 173 65 177 91 C 181 112 171 132 151 141 C 139 147 101 147 89 141 C 69 132 59 112 63 91 C 67 65 89 50 120 50 Z"),
+  ruff: dz("M 66 100 L 55 112 L 64 114 L 56 126 L 70 125 L 66 136 L 82 133 L 80 120 Z"),
+  ear: dz("M 69 86 C 64 62 66 41 74 26 C 78 20 83 21 87 25 C 96 36 104 48 111 57 Z"),
+  innerEar: dz("M 77 77 C 74 60 76 45 81 35 C 88 43 96 52 102 60 Z"),
+  earShade: dz("M 77 77 C 74 60 76 45 81 35 C 80 50 82 64 90 72 Z"),
+  tufts: dz("M 80 66 C 82 58 84 52 86 48 M 84 66 C 87 59 90 54 92 52"),
+  eye: dz("M 82 93 C 87 83 104 83 111 99 C 103 105 88 104 82 93 Z"),
+  eyeTop: dz("M 82 93 C 87 83 104 83 111 99"),
+  bib: dz("M 96 116 C 100 108 110 104 120 104 C 130 104 140 108 144 116 C 146 130 136 144 120 146 C 104 144 94 130 96 116 Z"),
+  rim: dz("M 120 50 C 151 50 173 65 177 91 C 181 112 171 132 151 141"),
+  brow: dz("M 110 66 C 114 80 116 92 120 104 C 124 92 126 80 130 66"),
+  nose: dz("M 112.5 110 L 127.5 110 C 127.5 114.5 122.5 119 120 120 C 117.5 119 112.5 114.5 112.5 110 Z"),
+  noseHi: dz("M 115 111.5 C 117 111 119 111.2 120 112"),
+  mouth: dz("M 120 120 L 120 126 M 120 126 C 117 131 110 131 107 127 M 120 126 C 123 131 130 131 133 127"),
+  whiskers: [dz("M 106 122 C 86 115 68 114 44 118"), dz("M 106 126 C 86 124 66 127 45 133"), dz("M 107 129 C 90 132 74 138 56 148")],
+  browWhisker: dz("M 92 82 C 86 72 84 66 86 58"),
+  stripes: [dz("M 112 56 C 114 66 116 72 120 76 C 124 72 126 66 128 56 C 124 60 116 60 112 56 Z"), dz("M 100 58 C 103 66 106 72 110 74 C 108 66 106 60 100 58 Z"), dz("M 64 104 C 72 104 80 106 86 110 C 78 111 70 110 64 104 Z"), dz("M 66 114 C 74 116 80 118 84 122 C 76 122 70 120 66 114 Z")],
+  fur: [[78, 70], [90, 62], [70, 84]].map(([x, y]) => dz(`M ${x} ${y} Q ${x + 2} ${y - 5} ${x + 5} ${y - 7}`)).join(" "),
+};
+const EYE_X = zx(97), EYE_Y = zy(94), IRIS_R = 11.5 * HK;
+
+/** A darker shade of a colour, for the rim of an iris. */
+function darker(hex: string, t = 0.42) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (sh: number) => Math.round(((n >> sh) & 255) * (1 - t));
+  return `#${((c(16) << 16) | (c(8) << 8) | c(0)).toString(16).padStart(6, "0")}`;
+}
+
+/** One big almond eye: a glowing iris, a pupil that narrows and widens, two catchlights. */
+function Eye({ side, color, v, cat }: { side: -1 | 1; color: string; v: CatView; cat: CatDef }) {
+  const p = cat.palette;
+  const d = side < 0 ? DFACE.eye : mirror(DFACE.eye);
+  const top = side < 0 ? DFACE.eyeTop : mirror(DFACE.eyeTop);
+  const cx = side * -EYE_X, cy = EYE_Y;
+  const lid = v.eyes === "closed" ? " is-closed" : v.eyes === "blink" ? " is-blink" : v.eyes === "half" ? " is-half" : v.eyes === "wide" ? " is-wide" : "";
+  const pupil = v.pupils === "wide" ? 2.3 : v.pupils === "round" ? 1.5 : 0.62;
+  const uid = "eye" + useId().replace(/[^a-zA-Z0-9]/g, "");
   return (
-    <g className={`cat-whiskers cat-whiskers-${s > 0 ? "r" : "l"}`} stroke={p.whisker} strokeWidth={0.5} strokeLinecap="round" fill="none" opacity={0.85}>
-      <path d={`M ${x0} ${y0 - 0.8} Q ${x0 + s * reach * 0.5} ${y0 - 4.2} ${x0 + s * reach} ${y0 - 4}`} />
-      <path d={`M ${x0} ${y0} Q ${x0 + s * reach * 0.5} ${y0 - 1.2} ${x0 + s * (reach + 1)} ${y0 + 0.6}`} />
-      <path d={`M ${x0} ${y0 + 0.8} Q ${x0 + s * reach * 0.5} ${y0 + 1.6} ${x0 + s * (reach - 1)} ${y0 + 5}`} />
-      <path d={`M ${x0} ${y0 + 1.5} Q ${x0 + s * reach * 0.45} ${y0 + 4} ${x0 + s * (reach - 4)} ${y0 + 8.4}`} />
+    <g className={`cat-eye${lid}`}>
+      <clipPath id={uid}><path d={d} /></clipPath>
+      <radialGradient id={uid + "g"} gradientUnits="userSpaceOnUse" cx={cx} cy={cy} r={IRIS_R}>
+        <stop offset="0" stopColor={color} stopOpacity={0.75} /><stop offset="0.45" stopColor={color} /><stop offset="1" stopColor={darker(color)} />
+      </radialGradient>
+      <path d={d} fill="#fffdf4" />
+      <g clipPath={`url(#${uid})`}>
+        <g className="cat-pupil" style={{ transform: `translate(${v.look * 1.5}px, ${v.lookY * 1.1}px)` }}>
+          <circle cx={cx} cy={cy} r={IRIS_R} fill={`url(#${uid}g)`} />
+          <ellipse cx={cx} cy={cy} rx={1.15} ry={9.5 * HK} fill={p.pupil} className="cat-pupil-shape" style={{ transform: `scaleX(${pupil})` }} />
+        </g>
+        <path d={top} fill="none" stroke={p.lid} strokeOpacity={0.35} strokeWidth={5 * HK} transform={`translate(0 ${-2 * HK})`} />
+      </g>
+      <circle cx={cx + 4 * HK} cy={cy - 4 * HK} r={2.6 * HK} fill="#fff" />
+      <circle cx={cx - 3 * HK} cy={cy + 4 * HK} r={1.1 * HK} fill="#fff" opacity={0.7} />
+      <path d={d} fill="none" stroke={p.lid} strokeWidth={2 * HK} strokeLinejoin="round" />
+    </g>
+  );
+}
+
+function Whiskers({ p, side, reach }: { p: CatPalette; side: 1 | -1; reach: number }) {
+  return (
+    <g className={`cat-whiskers cat-whiskers-${side > 0 ? "r" : "l"}`} stroke={p.whisker} strokeWidth={0.32} strokeLinecap="round" fill="none" opacity={0.9}>
+      <g transform={`translate(${side * zx(106)} 0) scale(${reach} 1) translate(${-side * zx(106)} 0)`}>
+        {DFACE.whiskers.map((w, i) => <path key={i} d={side < 0 ? w : mirror(w)} />)}
+      </g>
+      <path d={side < 0 ? DFACE.browWhisker : mirror(DFACE.browWhisker)} />
     </g>
   );
 }
 
 /* ---------------- What they wear ---------------- */
 
-const WIRE = "#d6b46a";
+const WIRE = "#d8bf7c";
 
 /** Ink's round wire glasses, seen from the front. */
 function FrontGlasses({ v, wide }: { v: CatView; wide: number }) {
-  const x = 7.4 * wide;
+  const x = -zx(97) * wide, y = zy(95), r = 15.5 * HK;
   return (
-    <g key={v.glasses} className={`cat-glasses${v.glasses ? " is-nudged" : ""}${v.slip ? " is-slipped" : ""}`} fill="none" stroke={WIRE} strokeWidth={0.85} strokeLinecap="round">
-      <circle cx={-x} cy={-1.3} r={5.5} fill="#ffffff" fillOpacity={0.07} />
-      <circle cx={x} cy={-1.3} r={5.5} fill="#ffffff" fillOpacity={0.07} />
-      <path d={`M ${-x + 5.3} -2.2 Q 0 -4.4 ${x - 5.3} -2.2`} />
-      <path d={`M ${-x - 5.4} -2 L ${-x - 9.6} -3.6 M ${x + 5.4} -2 L ${x + 9.6} -3.6`} />
-      <path d={`M ${-x - 3.4} -4.4 Q ${-x - 1.6} -5.8 ${-x + 0.4} -5.6 M ${x - 0.4} -5.6 Q ${x + 1.6} -5.8 ${x + 3.4} -4.4`} stroke="#ffffff" strokeOpacity={0.45} strokeWidth={0.6} />
+    <g key={v.glasses} className={`cat-glasses${v.glasses ? " is-nudged" : ""}${v.slip ? " is-slipped" : ""}`} fill="none" stroke={WIRE} strokeWidth={2.1 * HK} strokeLinecap="round">
+      <circle cx={-x} cy={y} r={r} fill="#ffffff" fillOpacity={0.06} />
+      <circle cx={x} cy={y} r={r} fill="#ffffff" fillOpacity={0.06} />
+      <path d={`M ${-x + r} ${y - 1} Q 0 ${y - 3.4} ${x - r} ${y - 1}`} />
+      <path d={`M ${-x - r} ${y - 0.6} L ${-x - r - 5.2} ${y - 2.4} M ${x + r} ${y - 0.6} L ${x + r + 5.2} ${y - 2.4}`} />
+      <path d={`M ${-x - 3} ${y - 3.8} Q ${-x - 1.4} ${y - 4.6} ${-x + 1} ${y - 4.6}`} stroke="#ffffff" strokeOpacity={0.5} strokeWidth={0.5} />
     </g>
   );
 }
@@ -279,7 +347,7 @@ function Pocket({ x, y, rot = 0 }: { x: number; y: number; rot?: number }) {
 function FrontMouth({ v, p }: { v: CatView; p: CatPalette }) {
   if (v.mouth === "yawn") {
     return (
-      <g className="cat-yawn">
+      <g className="cat-yawn" transform="translate(0 1)">
         <path d="M -4.6 8.2 C -4.6 15.6 4.6 15.6 4.6 8.2 C 2.6 9.2 -2.6 9.2 -4.6 8.2 Z" fill="#4a1f28" stroke={p.lid} strokeWidth={0.7} />
         <path d="M -3 12.6 C -1.5 10.8 1.5 10.8 3 12.6 C 1.6 14.2 -1.6 14.2 -3 12.6 Z" fill="#e48a98" />
         <path d="M -3.6 8.6 L -3 10.6 L -2.4 8.7 Z M 3.6 8.6 L 3 10.6 L 2.4 8.7 Z" fill="#fbf8f2" />
@@ -287,19 +355,16 @@ function FrontMouth({ v, p }: { v: CatView; p: CatPalette }) {
     );
   }
   if (v.mouth === "open" || v.mouth === "chatter") {
-    return <path className={v.mouth === "chatter" ? "cat-chatter" : undefined} d="M -2.8 8.4 C -2.4 11.6 2.4 11.6 2.8 8.4 C 1 9 -1 9 -2.8 8.4 Z" fill="#4a1f28" stroke={p.lid} strokeWidth={0.6} />;
+    return <path className={v.mouth === "chatter" ? "cat-chatter" : undefined} d="M -3 9.4 C -2.6 12.8 2.6 12.8 3 9.4 C 1 10 -1 10 -3 9.4 Z" fill="#4a1f28" stroke={p.lid} strokeWidth={0.6} />;
   }
   return (
     <g>
-      <path d="M 0 7.1 L 0 8.5 M 0 8.5 Q -1.4 10.2 -3.4 9.4 M 0 8.5 Q 1.4 10.2 3.4 9.4" fill="none" stroke={p.lid} strokeWidth={0.75} strokeLinecap="round" opacity={0.8} />
-      {v.mouth === "lick" && <path className="cat-tongue" d="M -1.3 9.4 C -1.3 12.6 1.3 12.6 1.3 9.4 Z" fill="#e48a98" />}
-      {v.mouth === "blep" && <path d="M -1.2 9.2 C -1.4 11.4 -0.6 12.2 0 12.2 C 0.6 12.2 1.4 11.4 1.2 9.2 Z" fill="#e48a98" stroke="#c46a7a" strokeWidth={0.3} />}
+      <path d={DFACE.mouth} fill="none" stroke={p.lid} strokeWidth={1.6 * HK} strokeLinecap="round" />
+      {v.mouth === "lick" && <path className="cat-tongue" d="M -1.4 10.2 C -1.4 13.6 1.4 13.6 1.4 10.2 Z" fill="#e48a98" />}
+      {v.mouth === "blep" && <path d="M -1.3 10 C -1.5 12.4 -0.6 13.2 0 13.2 C 0.6 13.2 1.5 12.4 1.3 10 Z" fill="#e48a98" stroke="#c46a7a" strokeWidth={0.3} />}
     </g>
   );
 }
-
-/** Shift one layer of the face sideways as the head turns (nearer features move further: parallax). */
-const par = (x: number, extra = "") => ({ transform: `translateX(${x.toFixed(2)}px)${extra}` });
 
 /**
  * A face turned toward you. `yaw` (−0.5…0.5) turns it three-quarters to one
@@ -310,7 +375,7 @@ function FrontHead({ cat, v, still, yaw = 0 }: { cat: CatDef; v: CatView; still?
   const p = cat.palette;
   const pt = usePaint();
   const fat = cat.build === "chunky";
-  const wide = fat ? 1.26 : 1;
+  const wide = fat ? 1.12 : 1;
   const tw = v.earTwitch;
   const look = still ? 0 : v.look;
   const far = (side: -1 | 1) => (Math.sign(yaw) === side ? 1 - Math.abs(yaw) * 0.7 : 1);
@@ -319,11 +384,13 @@ function FrontHead({ cat, v, still, yaw = 0 }: { cat: CatDef; v: CatView; still?
     const twitch = tw?.side === side ? tw.n : undefined;
     return (
       <g className="cat-par" style={par(yaw * 2, ` scaleX(${far(side === "l" ? -1 : 1)})`)}>
-        <g key={twitch} className={`cat-ear cat-ear-${side}${twitch !== undefined ? " is-twitching" : ""}`}>
-          <path d={f(FRONT.ear)} fill={pt.head} {...edge(p)} />
-          <path d={f(FRONT.innerEar)} fill={p.innerEar} />
-          <path d={f("M -14.6 -8.2 C -15.6 -14 -15.6 -20 -15 -24.4 C -14 -19 -12.6 -13 -9.6 -9.6 Z")} fill={p.shade} opacity={0.35} />
-          <path d={f(FRONT.tufts)} stroke={p.tuft} strokeWidth={0.6} strokeLinecap="round" fill="none" opacity={0.8} />
+        <g transform={`translate(${(side === "l" ? -1 : 1) * (wide - 1) * 16} 0)`}>
+          <g key={twitch} className={`cat-ear cat-ear-${side}${twitch !== undefined ? " is-twitching" : ""}`}>
+            <path d={f(DFACE.ear)} fill={pt.head} />
+            <path d={f(DFACE.innerEar)} fill={p.innerEar} />
+            <path d={f(DFACE.earShade)} fill={p.shade} opacity={0.3} />
+            <path d={f(DFACE.tufts)} stroke={p.light ?? p.hi} strokeWidth={1.2 * HK} strokeLinecap="round" fill="none" opacity={0.9} />
+          </g>
         </g>
       </g>
     );
@@ -335,61 +402,55 @@ function FrontHead({ cat, v, still, yaw = 0 }: { cat: CatDef; v: CatView; still?
     <g className={`cat-head ears-${v.ears}`} style={{ transform: `rotate(${still ? 0 : v.tilt}deg) translate(${look * 1.4}px, ${ly * 1.6}px)` }}>
       <g key={v.nod} className={v.nod ? "cat-nod" : undefined}>
         {ear("l")}{ear("r")}
-        {/* a fat cat's jowls, spilling out below the cheeks */}
-        {fat && (
-          <g>
-            <path d="M -22.6 1.6 C -26 8 -21.6 15.4 -12 17 C -6 18 6 18 12 17 C 21.6 15.4 26 8 22.6 1.6 Z" fill={pt.head} {...edge(p)} />
-            <path d="M -13 12 C -8 16.4 8 16.4 13 12 C 9 17 -9 17 -13 12 Z" fill={p.light ?? p.hi} opacity={0.9} />
-          </g>
-        )}
         <g transform={`scale(${wide} 1)`}>
-          <path d={FRONT.skull} fill={pt.head} {...edge(p)} vectorEffect="non-scaling-stroke" />
-          {/* soft fur: a few light strokes over the crown and a glint along the brow */}
-          <g stroke={p.hi} strokeWidth={0.55} strokeLinecap="round" fill="none" opacity={0.5}>
-            <path d="M -8 -10.6 q 1 -1.6 2.6 -2.2" /><path d="M -2.6 -12 q 0.8 -1.4 2.2 -1.6" /><path d="M 3.4 -11.6 q 1.2 -1.2 2.6 -1.2" /><path d="M -13.8 -1 q 0.4 -1.8 1.6 -3" /><path d="M 13.8 -1 q -0.4 -1.8 -1.6 -3" />
-          </g>
-          {p.mask && <path d="M 0 -13.4 C 4 -13.4 7 -12 8.4 -9.8 C 6 -7.6 3 -6 0 -4 C -3 -6 -6 -7.6 -8.4 -9.8 C -7 -12 -4 -13.4 0 -13.4 Z" fill={p.mask} opacity={0.55} />}
+          <path d={DFACE.ruff} fill={p.fur} /><path d={mirror(DFACE.ruff)} fill={p.fur} />
+          <path d={DFACE.skull} fill={pt.head} />
+          {/* a rim of light down one side of a dark cat; a darker blaze down the brow */}
+          {p.light === null && cat.wear.glasses && <path d={DFACE.rim} fill="none" stroke={p.edge} strokeWidth={3 * HK} opacity={0.55} transform={`translate(${-1.5 * HK} ${1.5 * HK})`} />}
+          {!cat.wear.coat && <path d={DFACE.brow} fill={p.shade} opacity={0.1} />}
+          <path d={`${DFACE.fur} ${mirror(DFACE.fur)}`} fill="none" stroke={p.hi} strokeWidth={HK} strokeLinecap="round" opacity={0.4} />
         </g>
         {p.stripes && (
-          <g className="cat-par" style={par(yaw * 4)} stroke={p.stripes} strokeWidth={1.3} strokeLinecap="round" fill="none" opacity={0.9}>
-            <path d="M -4.4 -12.8 Q -3.6 -9.6 -2.2 -7.6" /><path d="M 0 -13.4 L 0 -8.2" /><path d="M 4.4 -12.8 Q 3.6 -9.6 2.2 -7.6" />
-            <path d={`M ${-17.4 * wide} 1.4 Q ${-14.6 * wide} 1.8 ${-12.6 * wide} 3.4`} /><path d={`M ${17.4 * wide} 1.4 Q ${14.6 * wide} 1.8 ${12.6 * wide} 3.4`} />
-            <path d={`M ${-12 * wide} -2.6 Q ${-10.4 * wide} -2.2 ${-9.4 * wide} -1.2`} /><path d={`M ${12 * wide} -2.6 Q ${10.4 * wide} -2.2 ${9.4 * wide} -1.2`} />
+          <g className="cat-par" style={par(yaw * 4)} fill={p.stripes} opacity={0.85}>
+            {DFACE.stripes.map((d, i) => <path key={i} d={d} transform={i > 1 ? `scale(${wide} 1)` : undefined} />)}
+            {DFACE.stripes.slice(1).map((d, i) => <path key={`m${i}`} d={mirror(d)} transform={i > 0 ? `scale(${wide} 1)` : undefined} />)}
           </g>
         )}
+        {p.light && <g className="cat-par" style={par(yaw * 8)}><path d={DFACE.bib} fill={p.light} transform={fat ? "scale(1.06 1)" : undefined} /></g>}
         {v.blush && (
           <g className="cat-par cat-blush" style={par(yaw * 8)} fill="#ff7d93">
-            <ellipse cx={-11 * wide} cy={4.6} rx={3.6} ry={2} opacity={0.55} /><ellipse cx={11 * wide} cy={4.6} rx={3.6} ry={2} opacity={0.55} />
+            <ellipse cx={-11.4 * wide} cy={5.4} rx={3.8} ry={2.1} opacity={0.5} /><ellipse cx={11.4 * wide} cy={5.4} rx={3.8} ry={2.1} opacity={0.5} />
           </g>
         )}
         <g className="cat-par" style={par(yaw * 7)}>
-          <g className="cat-eye-turn" style={{ transform: `scaleX(${far(-1)})` }}>
-            <Eye cx={-7.4 * wide} cy={-1.4} w={4.6} h={3.2} slant={2.2} color={p.eyeL ?? p.eye} v={vv} cat={cat} />
-          </g>
-          <g className="cat-eye-turn" style={{ transform: `scaleX(${far(1)})` }}>
-            <Eye cx={7.4 * wide} cy={-1.4} w={4.6} h={3.2} slant={2.2} color={p.eye} v={vv} cat={cat} />
+          <g transform={fat ? `scale(${wide} 1)` : undefined}>
+            <g className="cat-eye-turn" style={{ transform: `scaleX(${far(-1)})` }}>
+              <Eye side={-1} color={p.eyeL ?? p.eye} v={vv} cat={cat} />
+            </g>
+            <g className="cat-eye-turn" style={{ transform: `scaleX(${far(1)})` }}>
+              <Eye side={1} color={p.eye} v={vv} cat={cat} />
+            </g>
           </g>
           {cat.wear.glasses && <FrontGlasses v={v} wide={wide} />}
         </g>
         <g className="cat-par" style={par(yaw * 10)}>
           {/* muzzle: two whisker pads and a small chin */}
-          <g fill={p.muzzle ?? p.fur}>
-            <ellipse cx={-2.9} cy={8.4} rx={3.3} ry={2.5} /><ellipse cx={2.9} cy={8.4} rx={3.3} ry={2.5} /><ellipse cx={0} cy={11.4} rx={2.4} ry={1.6} />
+          <g fill={p.paw ?? p.muzzle ?? p.fur} opacity={p.light ? 1 : 0.55}>
+            <ellipse cx={zx(111)} cy={zy(124)} rx={10.5 * HK} ry={7.5 * HK} /><ellipse cx={zx(129)} cy={zy(124)} rx={10.5 * HK} ry={7.5 * HK} />
+            <ellipse cx={0} cy={zy(136)} rx={9 * HK} ry={5 * HK} />
           </g>
-          <g fill={p.whiskerDot} opacity={0.55}><circle cx={-3.6} cy={7.6} r={0.35} /><circle cx={-4.8} cy={8.4} r={0.35} /><circle cx={-3.4} cy={9.2} r={0.35} /><circle cx={3.6} cy={7.6} r={0.35} /><circle cx={4.8} cy={8.4} r={0.35} /><circle cx={3.4} cy={9.2} r={0.35} /></g>
-          {/* nose bridge and nose leather */}
-          <path d="M -1.3 1.2 C -1.1 3 -1.6 3.8 -2.4 4.3 L 2.4 4.3 C 1.6 3.8 1.1 3 1.3 1.2" fill={p.bridge ?? p.fur} opacity={0.6} />
+          <g fill={p.shade} opacity={0.55}>{[[106, 121], [103, 125], [107, 127], [134, 121], [137, 125], [133, 127]].map(([x, y]) => <circle key={x * 1000 + y} cx={zx(x)} cy={zy(y)} r={0.32} />)}</g>
           <g className={v.effect || v.lookY ? "cat-sniff" : undefined}>
-            <path d="M -2.5 4.1 C -1 3.7 1 3.7 2.5 4.1 C 2.8 4.3 2.7 4.8 2.3 5.2 L 0.5 7 C 0.2 7.3 -0.2 7.3 -0.5 7 L -2.3 5.2 C -2.7 4.8 -2.8 4.3 -2.5 4.1 Z" fill={p.nose} />
-            <path d="M -1.5 4.5 Q -0.4 4.2 0.6 4.4" stroke="#fff" strokeWidth={0.5} strokeLinecap="round" fill="none" opacity={0.5} />
+            <path d={DFACE.nose} fill={p.nose} />
+            <path d={DFACE.noseHi} stroke="#fff" strokeOpacity={0.45} strokeWidth={1.4 * HK} fill="none" strokeLinecap="round" />
           </g>
           <FrontMouth v={v} p={p} />
-          <Whiskers p={p} side={-1} x0={-5.4} y0={8.4} reach={22 * wide * (yaw < 0 ? 1 - Math.abs(yaw) * 0.6 : 1)} />
-          <Whiskers p={p} side={1} x0={5.4} y0={8.4} reach={22 * wide * (yaw > 0 ? 1 - Math.abs(yaw) * 0.6 : 1)} />
+          <Whiskers p={p} side={-1} reach={wide * (yaw < 0 ? 1 - Math.abs(yaw) * 0.6 : 1)} />
+          <Whiskers p={p} side={1} reach={wide * (yaw > 0 ? 1 - Math.abs(yaw) * 0.6 : 1)} />
           {extras.envelope && <FrontEnvelope />}
         </g>
-        {extras.hat && <g className="cat-par" style={par(yaw * 3)}><PartyHat /></g>}
-        {extras.santa && !extras.hat && <g className="cat-par" style={par(yaw * 3)}><SantaHat /></g>}
+        {extras.hat && <g className="cat-par" style={par(yaw * 3)}><g transform="translate(0 -3)"><PartyHat /></g></g>}
+        {extras.santa && !extras.hat && <g className="cat-par" style={par(yaw * 3)}><g transform="translate(0 -3)"><SantaHat /></g></g>}
       </g>
     </g>
   );
@@ -473,7 +534,7 @@ function ProfileHead({ cat, v }: { cat: CatDef; v: CatView }) {
         {v.blush && <ellipse cx={6} cy={3.6} rx={3.4} ry={1.9} fill="#ff7d93" opacity={0.55} />}
         {p.stripes && <g stroke={p.stripes} strokeWidth={1.4} strokeLinecap="round" fill="none"><path d="M -2 -13.6 Q -1 -10 1 -7.8" /><path d="M 3 -13.4 Q 3.6 -10.4 5 -8.4" /><path d="M -9.6 0 Q -6.6 0.6 -4.6 2.4" /></g>}
         {p.muzzle && <path d="M 11.4 3.4 C 13.6 2.4 16.8 2.8 18.6 3.6 C 18.4 5.4 16.6 6.4 14.6 7 C 13 8.8 10 10.6 7.4 10.8 C 7.6 8 9 5 11.4 3.4 Z" fill={p.muzzle} />}
-        <Eye cx={9.4} cy={-3.2} w={3} h={2.4} slant={1.4} color={p.eye} v={{ ...v, look: 0 }} cat={cat} />
+        <SideEye cx={9.4} cy={-3.2} w={3} h={2.4} slant={1.4} color={p.eye} v={{ ...v, look: 0 }} cat={cat} />
         {cat.wear.glasses && <ProfileGlasses v={v} />}
         <path d="M 17.2 0.6 C 18.4 0.4 19.4 1 19.4 2 C 19.4 3 18.4 3.4 17.6 3 Z" fill={p.nose} />
         {open
@@ -574,15 +635,16 @@ function TailChain({ shape, cat, layer }: { shape: TailShape; cat: CatDef; layer
   const p = cat.palette;
   const chunky = cat.build === "chunky";
   const lens = TAIL_LENS[cat.build];
-  const w0 = chunky ? 9 : 6.2, w1 = chunky ? 4.6 : 3;
+  const w0 = chunky ? 10.4 : 8, w1 = chunky ? 7 : 5.4;
   let node: ReactNode = null;
   for (let i = lens.length - 1; i >= 0; i--) {
     const w = w0 + ((w1 - w0) * i) / (lens.length - 1) + (layer === "edge" ? EDGE_W * 2 : 0);
     const stroke = layer === "edge" ? p.edge : layer === "hi" ? p.hi : p.stripes && i % 2 === 1 ? p.stripes : i === lens.length - 1 && p.tailTip ? p.tailTip : p.fur;
     const hi = layer === "hi";
-    const place = i === 0 ? `translate(${shape.x} ${shape.y}) rotate(${shape.start})` : `translate(${lens[i - 1]} 0) rotate(${shape.bends[i]})`;
+    // Set as a CSS transform so a change of shape (tail up, wrapped, out behind) glides instead of jumping.
+    const place = i === 0 ? `translate(${shape.x}px, ${shape.y}px) rotate(${shape.start}deg)` : `translate(${lens[i - 1]}px, 0px) rotate(${shape.bends[i]}deg)`;
     node = (
-      <g transform={place}>
+      <g style={{ transform: place, transition: `transform ${0.5 + i * 0.06}s cubic-bezier(.35,.1,.25,1)` }}>
         <g className={`tj tj-${i}`}>
           <line x1={0} y1={hi ? -w * 0.22 : 0} x2={lens[i]} y2={hi ? -w * 0.22 : 0} stroke={stroke} strokeWidth={hi ? w * 0.3 : w} strokeLinecap="round" opacity={hi ? 0.4 : undefined} />
           {node}
@@ -1002,7 +1064,7 @@ function Zzz({ cat, pose }: { cat: CatDef; pose: Pose }) {
 function GlowEyes({ cat, view, id }: { cat: CatDef; view: CatView; id: string }) {
   const [x, y, sc] = HEAD_POS[cat.build][view.pose];
   const front = FACING_YOU[view.pose] && view.pose !== "curl";
-  const wide = cat.build === "chunky" ? 1.26 : 1;
+  const wide = cat.build === "chunky" ? 1.12 : 1;
   const eye = (cx: number, cy: number, color: string, s: number) => (
     <g transform={`translate(${cx} ${cy})`}>
       <circle r={9} fill={`url(#${id}-glow)`} />
@@ -1016,7 +1078,7 @@ function GlowEyes({ cat, view, id }: { cat: CatDef; view: CatView; id: string })
     <g className="cat-glow" transform={`translate(${x} ${y}) scale(${sc})`}>
       {/* a patch of darkness the cat has slipped into */}
       {front
-        ? <>{eye(-7.4 * wide, -1.4, cat.palette.eyeL ?? cat.palette.eye, 1)}{eye(7.4 * wide, -1.4, cat.palette.eye, 1)}</>
+        ? <>{eye(EYE_X * wide, EYE_Y, cat.palette.eyeL ?? cat.palette.eye, 1.2)}{eye(-EYE_X * wide, EYE_Y, cat.palette.eye, 1.2)}</>
         : eye(10.5, -2.6, cat.palette.eye, 0.75)}
     </g>
   );
@@ -1131,6 +1193,53 @@ function HeadFx({ cat, pose, effect }: { cat: CatDef; pose: Pose; effect: Effect
     case "butterfly-nose":
       // Flutters in and settles right on the end of the nose.
       return <g transform={`translate(${x} ${y + 7 * sc})`}><g className="cat-fx-bfly-land"><g transform={`scale(${0.7 + sc * 0.2})`}><Butterfly hue="#ffb04d" /></g></g></g>;
+    case "cloud":
+      // A small grey rain cloud of gloom, right over its head.
+      return (
+        <g transform={`translate(${x} ${top - 8})`}><g className="cat-fx-dream">
+          <g fill="#8fd0ff">{[-7, -1, 5].map((dx, i) => <g key={i} transform={`translate(${dx} 4)`}><path className="cat-fx-rain" style={{ animationDelay: `${i * 0.25}s` }} d="M 0 0 C 0.8 1.4 1.2 2.2 1.2 2.8 C 1.2 3.6 0.6 4.2 0 4.2 C -0.6 4.2 -1.2 3.6 -1.2 2.8 C -1.2 2.2 -0.8 1.4 0 0 Z" /></g>)}</g>
+          <path d="M -12 2 C -16 2 -16 -5 -11 -5 C -11 -10 -3 -11 -1 -7 C 2 -12 11 -10 10 -4 C 15 -4 15 2 11 2 Z" fill="#a7a3b4" stroke="#7d7890" strokeWidth={0.7} />
+        </g></g>
+      );
+    case "bulb":
+      return (
+        <g transform={`translate(${x + 2} ${top - 6})`}><g className="cat-fx-pop">
+          <circle cx={0} cy={-6} r={9} fill="#ffe27a" opacity={0.35} className="cat-fx-glow" />
+          <path d="M 0 -12 C 4.6 -12 6.6 -8.6 6.6 -6 C 6.6 -3 4 -1.6 3.4 1 L -3.4 1 C -4 -1.6 -6.6 -3 -6.6 -6 C -6.6 -8.6 -4.6 -12 0 -12 Z" fill="#ffd23f" stroke="#a6800c" strokeWidth={0.8} />
+          <rect x={-3} y={1.4} width={6} height={3.4} rx={0.8} fill="#b8b4c4" stroke="#7d7890" strokeWidth={0.6} />
+          <path d="M -2 -8 C -1 -9.6 1 -9.6 2 -8" stroke="#fff" strokeWidth={0.9} fill="none" strokeLinecap="round" opacity={0.8} />
+          <path d="M -11 -10 L -8.4 -8.6 M 11 -10 L 8.4 -8.6 M 0 -17.4 L 0 -14.8 M -9.6 -2 L -7 -2.6 M 9.6 -2 L 7 -2.6" stroke="#ffb21e" strokeWidth={1.2} strokeLinecap="round" />
+        </g></g>
+      );
+    case "puff":
+      // Steam out of both ears: very, very annoyed.
+      return (
+        <g transform={`translate(${x} ${y - 16 * sc})`} fill="#ffffff" stroke="#b9b4c6" strokeWidth={0.7}>
+          {[-1, 1].map((sd) => (
+            <g key={sd} transform={`translate(${sd * 18 * sc} 0) scale(${sd} 1)`}>
+              {[0, 1].map((i) => <g key={i} className="cat-fx-puff" style={{ animationDelay: `${i * 0.45}s` }}><circle cx={4} cy={-2} r={3.2} /><circle cx={7.4} cy={-4.4} r={2.4} /></g>)}
+            </g>
+          ))}
+        </g>
+      );
+    case "dust":
+      // A thump on the floor raises a little dust either side.
+      return (
+        <g fill="#cfc8bb" opacity={0.9}>
+          {[[cat.build === "chunky" ? 30 : 46, -1], [cat.build === "chunky" ? 178 : 162, 1]].map(([dx, sd]) => (
+            <g key={dx} transform={`translate(${dx} 158) scale(${sd} 1)`}><g className="cat-fx-dust">
+              <circle cx={0} cy={0} r={4.4} /><circle cx={5} cy={-2.4} r={3.2} /><circle cx={8.6} cy={0.6} r={2.6} />
+            </g></g>
+          ))}
+        </g>
+      );
+    case "zoom":
+      // Speed lines streaming off behind it.
+      return (
+        <g transform={`translate(${x - 120} ${y + 36})`} stroke="var(--text-muted)" strokeLinecap="round" opacity={0.7}>
+          {[[-10, 1.4], [0, 1], [10, 1.2], [20, 0.8]].map(([dy, w], i) => <path key={i} className="cat-fx-zoom" style={{ animationDelay: `${i * 0.08}s` }} d={`M 0 ${dy} L 22 ${dy}`} strokeWidth={w} />)}
+        </g>
+      );
     default:
       return <EffectLayer effect={effect} />;
   }
@@ -1220,8 +1329,94 @@ function PropLayer({ cat, view }: { cat: CatDef; view: CatView }) {
       </g>
     );
   }
+  if (prop === "tea") {
+    if (pose !== "sit") return null;
+    const by = fat ? 112 : 106;
+    return (
+      <g transform={`translate(112 ${by})`}>
+        <g key={propBump} className={propBump ? "cat-prop-sip" : undefined}>
+          <g fill="none" stroke="#ffffff" strokeWidth={1.1} strokeLinecap="round" opacity={0.8}>
+            <path className="cat-prop-steam" d="M -3 -6 C -5 -9 -1 -11 -3 -15" /><path className="cat-prop-steam" style={{ animationDelay: ".6s" }} d="M 3 -6 C 1 -9 5 -11 3 -15" />
+          </g>
+          <ellipse cx={0} cy={9} rx={14} ry={2.6} fill="#f3eee6" stroke="#b8ab96" strokeWidth={0.7} />
+          <path d="M -9 -4 L 9 -4 C 9 3 6 8 0 8 C -6 8 -9 3 -9 -4 Z" fill="#fbf8f2" stroke="#b8ab96" strokeWidth={0.8} strokeLinejoin="round" />
+          <path d="M 9 -2 C 14 -2 14 4 8 4" fill="none" stroke="#b8ab96" strokeWidth={1.4} />
+          <ellipse cx={0} cy={-4} rx={9} ry={1.8} fill="#8a5a3a" />
+          <path d="M -6 1 L 6 1" stroke="#7fa7d6" strokeWidth={1.2} />
+          <ellipse cx={-13} cy={6} rx={4.4} ry={5.2} fill={p.light ?? p.fur} stroke={p.edge} strokeWidth={0.6} />
+          <ellipse cx={13} cy={6} rx={4.4} ry={5.2} fill={p.light ?? p.fur} stroke={p.edge} strokeWidth={0.6} />
+        </g>
+      </g>
+    );
+  }
+  if (prop === "notes") {
+    if (pose !== "sit") return null;
+    const by = fat ? 110 : 104;
+    return (
+      <g transform={`translate(108 ${by}) rotate(-8)`}>
+        <rect x={-14} y={-6} width={26} height={30} rx={1.5} fill="#fdfbf4" stroke="#8a7d68" strokeWidth={0.8} />
+        <rect x={-6} y={-8.4} width={10} height={4} rx={1} fill="#b8ab96" />
+        <g stroke="#9db4d6" strokeWidth={0.7}>{[2, 7, 12, 17].map((yy) => <path key={yy} d={`M -10 ${yy} L 8 ${yy}`} />)}</g>
+        <path className="cat-prop-scribble" d="M -10 1 C -8 -1 -6 3 -4 1 C -2 -1 0 3 2 1" fill="none" stroke="#3a3346" strokeWidth={0.8} strokeLinecap="round" />
+        <g key={propBump} className="cat-prop-pencil">
+          <g transform="translate(6 6) rotate(30)">
+            <rect x={-1.4} y={-14} width={2.8} height={13} fill="#ffcc4d" stroke="#a6800c" strokeWidth={0.5} />
+            <path d="M -1.4 -1 L 1.4 -1 L 0 2.6 Z" fill="#e8c9a0" /><rect x={-1.4} y={-16} width={2.8} height={2.2} fill="#f08aa0" />
+          </g>
+          <ellipse cx={8} cy={8} rx={4.4} ry={5} fill={p.light ?? p.fur} stroke={p.edge} strokeWidth={0.6} />
+        </g>
+        <ellipse cx={-14} cy={16} rx={4.4} ry={5} fill={p.light ?? p.fur} stroke={p.edge} strokeWidth={0.6} />
+      </g>
+    );
+  }
+  if (prop === "feather") {
+    // A wand dangling a feather from above, swinging; batted with each bump.
+    const at: [number, number] = pose === "sit" ? [148, 32] : [hx + 14, hy - 50];
+    return (
+      <g transform={`translate(${at[0]} ${at[1]})`}>
+        <path d="M 30 -30 L 4 -6" stroke="#8a5a3a" strokeWidth={1.6} strokeLinecap="round" />
+        <g className="cat-prop-dangle" style={{ transformOrigin: "4px -6px" }}>
+          <g key={propBump} className={propBump ? "cat-prop-batted" : undefined} style={{ transformOrigin: "4px -6px" }}>
+            <path d="M 4 -6 L 4 22" stroke="#9a92a8" strokeWidth={0.6} />
+            <g transform="translate(4 22)">
+              <path d="M 0 0 C -4 4 -4 12 0 18 C 4 12 4 4 0 0 Z" fill="#5ec2b7" />
+              <path d="M 0 2 L 0 18 M 0 6 L -2.4 9 M 0 9 L 2.4 12 M 0 12 L -2 14.6" stroke="#2f8a80" strokeWidth={0.6} />
+            </g>
+          </g>
+        </g>
+      </g>
+    );
+  }
+  if (prop === "mouse") {
+    const at: [number, number] = pose === "sit" ? [158, 154] : [hx + 30, 154];
+    return (
+      <g transform={`translate(${at[0]} ${at[1]}) scale(1.5)`}>
+        <g key={propBump} className={propBump ? "cat-prop-scurry" : "cat-prop-idle"}>
+          <path d="M -7 3 C -14 4 -16 0 -20 2" fill="none" stroke="#f08aa0" strokeWidth={0.9} strokeLinecap="round" />
+          <path d="M -8 4 C -8 -3 0 -6 8 2 C 9 4 8 5 6 5 L -6 5 C -7.4 5 -8 4.6 -8 4 Z" fill="#a9a3b6" stroke="#6f6880" strokeWidth={0.6} />
+          <circle cx={1} cy={-2.6} r={2.4} fill="#c7c1d2" stroke="#6f6880" strokeWidth={0.6} />
+          <circle cx={1} cy={-2.6} r={1.2} fill="#f6b6c2" />
+          <circle cx={5} cy={0.6} r={0.6} fill="#2a2730" /><circle cx={8.4} cy={3} r={0.7} fill="#f08aa0" />
+        </g>
+      </g>
+    );
+  }
   void sc;
   return null;
+}
+
+/** Things drawn behind the cat: a cushion to sit or sleep on. */
+function PropBack({ cat, view }: { cat: CatDef; view: CatView }) {
+  if (view.prop !== "cushion") return null;
+  const w = cat.build === "chunky" ? 76 : 62;
+  return (
+    <g key={view.propBump} className={view.propBump ? "cat-prop-squash" : undefined} style={{ transformOrigin: "104px 162px" }}>
+      <path d={`M ${104 - w} 156 C ${104 - w} 148 ${104 - w + 8} 146 104 146 C ${104 + w - 8} 146 ${104 + w} 148 ${104 + w} 156 C ${104 + w} 163 ${104 + w - 8} 165 104 165 C ${104 - w + 8} 165 ${104 - w} 163 ${104 - w} 156 Z`} fill="#b48ad8" stroke="#7a52a3" strokeWidth={0.9} />
+      <path d={`M ${104 - w + 10} 150 C 90 148 118 148 ${104 + w - 10} 150`} fill="none" stroke="#d6bdf0" strokeWidth={2} strokeLinecap="round" opacity={0.8} />
+      <circle cx={104} cy={156} r={1.6} fill="#7a52a3" />
+      <path d={`M ${104 - w} 156 l -4 -2 m 4 2 l -4 2 M ${104 + w} 156 l 4 -2 m -4 2 l 4 2`} stroke="#e8c36a" strokeWidth={1.2} strokeLinecap="round" />
+    </g>
+  );
 }
 
 /** Seconds per stride at an ordinary walk (matches --gait in globals.css). */
@@ -1259,6 +1454,7 @@ export function CatSvg({ cat, view: v0, walking = false, size = 200, label, gait
     <svg ref={svgRef} viewBox="0 0 200 170" width={size} height={h} className={`cat-svg cat--${cat.id} block overflow-visible${view.shadow ? " is-shadow" : ""}${view.stuffed ? " is-stuffed" : ""}`} role="img" aria-label={label ?? cat.label}
       style={gait !== 1 ? ({ "--gait": `${(GAIT_S[cat.id] ?? 1) / gait}s` } as React.CSSProperties) : undefined}>
       <PaintDefs id={id} p={cat.palette} />
+      <PropBack cat={cat} view={view} />
       <ellipse className="cat-ground" cx={104} cy={160.5} rx={cat.build === "chunky" ? 72 : 50} ry={3.6} fill="var(--text)" opacity={0.1} />
       <g className={`cat-body-art${view.chase ? " cat-chase" : ""}`}>
       <g key={`s${view.stumble}`} className={view.stumble ? "cat-stumble" : undefined}>

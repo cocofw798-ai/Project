@@ -280,7 +280,7 @@ await step("built-in tutor: debugs real test results, gives hints, explains, qui
 });
 
 await step("each cat behaves differently on the dashboard", async () => {
-  // Marmalade rests lying down with half-closed eyes; Ink and Quill sit, each with their own tail.
+  // Marmalade rests lying down with half-closed eyes; Ink and Quill sit.
   const tails = {};
   for (const [i, id] of ["black", "orange", "white"].entries()) {
     await page.goto(BASE + "/settings");
@@ -295,7 +295,8 @@ await step("each cat behaves differently on the dashboard", async () => {
     else assert(visiblePose === "cat-pose-sit", `${id} should start sitting, got ${visiblePose}`);
     await page.screenshot({ path: `${SHOTS}/08-cat-${id}.png`, clip: { x: 240, y: 60, width: 700, height: 360 } });
   }
-  assert(tails.black === "cat-tail-wrap" && tails.white === "cat-tail-up", `unexpected tails ${JSON.stringify(tails)}`);
+  // All three sit like the style-A drawing: tail wrapped round the front paws.
+  assert(tails.black === "cat-tail-wrap" && tails.white === "cat-tail-wrap", `unexpected tails ${JSON.stringify(tails)}`);
 });
 
 await step("in browsers that recolour drawings, cats are painted on a canvas in their true colours", async () => {
