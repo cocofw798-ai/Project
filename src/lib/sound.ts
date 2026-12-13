@@ -27,6 +27,9 @@ export type SoundKind =
 const CAT: SoundKind[] = ["meow", "trill", "chirp", "chatter", "sneeze"];
 
 let ctx: AudioContext | null = null;
+/** Sleigh bells on the happy sounds, while the festive look is on. */
+let festiveSound = false;
+export function setFestiveSound(on: boolean) { festiveSound = on; }
 let unlocked = false;
 
 export function unlockAudio() {
@@ -133,6 +136,24 @@ function note(e: Env, f: number, at: number, o: { len?: number; gain?: number } 
     env.gain.exponentialRampToValueAtTime(0.0001, t + decay);
     osc.connect(env).connect(out);
     osc.start(t); osc.stop(t + decay + 0.02);
+  }
+}
+
+/** A shake of little sleigh bells: bright, slightly out-of-tune metal pings, clustered in shakes. */
+function sleighBells(e: Env, at: number, n: number, gain = 0.1) {
+  const { c, out } = e;
+  for (let i = 0; i < n; i++) {
+    const t = e.t + at + Math.floor(i / 4) * 0.16 + (i % 4) * 0.022 + Math.random() * 0.015;
+    const f = 2600 + Math.random() * 1500;
+    for (const [mult, amp, decay] of [[1, 1, 0.22], [2.76, 0.5, 0.12], [5.4, 0.25, 0.06]] as const) {
+      const osc = c.createOscillator(); osc.type = "sine"; osc.frequency.value = f * mult;
+      const env = c.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(gain * amp, t + 0.003);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+      osc.connect(env).connect(out);
+      osc.start(t); osc.stop(t + decay + 0.02);
+    }
   }
 }
 
@@ -281,11 +302,13 @@ export function playSound(kind: SoundKind, prefs: Prefs, opts: { pitch?: number 
     case "unlock":
       [N.G4, N.C5, N.E5, N.G5, N.C6].forEach((f, i) => note(e, f, i * 0.07, { len: i === 4 ? 1.4 : 0.5, gain: 0.32 }));
       note(e, N.E5 * 2, 0.4, { len: 1.2, gain: 0.12 });
+      if (festiveSound) sleighBells(e, 0.3, 12);
       return;
     case "correct":
     case "chime":
       note(e, N.E5, 0, { len: 0.5, gain: 0.45 });
       note(e, N.A5, 0.09, { len: 0.8, gain: 0.5 });
+      if (festiveSound) sleighBells(e, 0.12, 4, 0.08);
       return;
     case "wrong":
       // One low, soft note that settles downward: noticed, not punished.
@@ -296,6 +319,7 @@ export function playSound(kind: SoundKind, prefs: Prefs, opts: { pitch?: number 
     case "success":
       [N.C5, N.E5, N.G5, N.C6].forEach((f, i) => note(e, f, i * 0.085, { len: i === 3 ? 1.2 : 0.6, gain: 0.42 }));
       note(e, N.G4, 0, { len: 1.2, gain: 0.25 });
+      if (festiveSound) sleighBells(e, 0.2, 16);
       return;
   }
 }

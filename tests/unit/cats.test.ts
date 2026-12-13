@@ -234,3 +234,34 @@ describe("touch zones", () => {
     expect(touchZone(mar, "sprawl", 156, 122)).toBe("head");
   });
 });
+
+describe("hot chocolate", () => {
+  async function pour(catId: "black" | "orange" | "white") {
+    const { toyScript, emptyToys, QUILL_COCOA_LINES } = await import("@/components/companion/play");
+    const t = emptyToys();
+    t.kind = "cocoa"; t.cocoa = { x: 200, placed: true, level: 1, seen: false };
+    const said: string[] = [], spoken: string[] = [];
+    const ctx = {
+      catId, name: "Cat", roomW: () => 400, catW: () => 124, toy: () => t, eat: () => false, full: () => false, putTreatsBack: () => {},
+      bat: () => {}, pinFeather: () => {}, sink: () => {}, setInBox: () => {}, nipReady: () => true, usedNip: () => {}, nudgeMouse: () => {},
+      say: (x: string) => said.push(x), speak: (x: string) => spoken.push(x),
+      sip: (n: number) => { t.cocoa.level = Math.max(0, t.cocoa.level - n); }, cocoaSeen: () => { t.cocoa.seen = true; }, nudgeCocoa: (dx: number) => { t.cocoa.x += dx; },
+    };
+    const m = mockActor({ pose: "sit" }, { canWalk: true });
+    const fn = toyScript("cocoa", ctx);
+    await fn(m.a);
+    return { t, said, spoken, lines: QUILL_COCOA_LINES };
+  }
+  it("Ink licks it, Marmalade devours it, Quill refuses and says why", async () => {
+    const ink = await pour("black");
+    expect(ink.t.cocoa.level).toBeGreaterThan(0.5); // a few careful licks
+    expect(ink.t.cocoa.level).toBeLessThan(1);
+    expect(ink.said.join()).toMatch(/lick/);
+    const mar = await pour("orange");
+    expect(mar.t.cocoa.level).toBe(0); // the lot
+    const quill = await pour("white");
+    expect(quill.t.cocoa.level).toBe(1); // not a drop
+    expect(quill.spoken[0]).toBe("You know chocolate kills us, right?");
+    expect(quill.t.cocoa.seen).toBe(true);
+  });
+});

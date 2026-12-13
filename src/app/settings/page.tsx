@@ -117,7 +117,7 @@ function Appearance() {
         </Row>
         {season && (
           <div>
-            <Toggle id="festive-look" label="Festive look" description="Fairy lights, Santa hats, holly and a tree in the play room, through 6 January." checked={festive.decorations} onChange={(v) => updatePrefs({ festive: { ...festive, decorations: v } })} />
+            <Toggle id="festive-look" label="Festive look" description="Christmas colours, a costume for each cat, fairy lights, holly, jingle bells and a tree in the play room, through 6 January." checked={festive.decorations} onChange={(v) => updatePrefs({ festive: { ...festive, decorations: v } })} />
             {festive.decorations && <Toggle id="festive-snow" label="Falling snow" description="Snow drifts behind the page. Never drawn when motion is reduced." checked={festive.snow} onChange={(v) => updatePrefs({ festive: { ...festive, snow: v } })} />}
           </div>
         )}

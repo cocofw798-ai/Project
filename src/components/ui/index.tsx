@@ -26,7 +26,7 @@ export function ButtonLink({ href, variant = "secondary", className, children }:
 }
 
 export function Card({ className, children, as: As = "section" }: { className?: string; children: ReactNode; as?: "section" | "div" | "article" }) {
-  return <As className={cx("rounded-[18px] border border-border bg-surface p-5", className)}>{children}</As>;
+  return <As className={cx("card rounded-[18px] border border-border bg-surface p-5", className)}>{children}</As>;
 }
 
 export function ProgressBar({ value, label, className, tone = "accent" }: { value: number; label?: string; className?: string; tone?: "accent" | "secondary" | "success" }) {

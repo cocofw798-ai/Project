@@ -7,7 +7,7 @@ import { useAnimationAllowed } from "@/components/companion/Companion";
 import { blinkBack, call, emptyToys, peekaboo, settle, toyScript, toyWantsCat, type PlayCtx, type ToyState } from "@/components/companion/play";
 import type { Actor } from "@/components/companion/personalities";
 import { useCatBehavior, type PlayDriver } from "@/components/companion/useCatBehavior";
-import { BoxBackArt, BoxFrontArt, FeatherArt, LaserDotArt, MouseArt, ToyIcon, TreatArt, YarnArt } from "@/components/play/ToyArt";
+import { BoxBackArt, BoxFrontArt, CocoaArt, FeatherArt, LaserDotArt, MouseArt, ToyIcon, TreatArt, YarnArt } from "@/components/play/ToyArt";
 import { Button, Card, PageHeader, ProgressBar, cx } from "@/components/ui";
 import { eatTreat, openPresent, recordPlay } from "@/lib/actions";
 import { playSound, unlockAudio } from "@/lib/sound";
@@ -27,6 +27,7 @@ const TREAT = 22;
 const SLICE = 30;
 const PRESENT = 76;
 const MOUSE = 34;
+const MUG = 40;
 const DOT = 22;
 /** Catnip works again a few minutes after it wore off (kept for the visit). */
 const NIP_REST_MS = 3 * 60_000;
@@ -35,8 +36,9 @@ let nipAt = 0;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
-type Shown = { treats: number[]; box: { x: number; placed: boolean; catIn: boolean }; mouse: boolean };
-const snapshot = (t: ToyState): Shown => ({ treats: t.treats.map((x) => x.id), box: { ...t.box }, mouse: t.mouse.placed });
+type Shown = { treats: number[]; box: { x: number; placed: boolean; catIn: boolean }; mouse: boolean; cocoa: { x: number; placed: boolean; level: number; pour: number } };
+let pours = 0;
+const snapshot = (t: ToyState): Shown => ({ treats: t.treats.map((x) => x.id), box: { ...t.box }, mouse: t.mouse.placed, cocoa: { x: t.cocoa.x, placed: t.cocoa.placed, level: t.cocoa.level, pour: pours } });
 
 export default function PlayPage() {
   const s = useAppState();
@@ -79,6 +81,13 @@ function Playground() {
   const [shown, setShown] = useState<Shown>(() => snapshot(emptyToys()));
   const bump = useCallback(() => setShown(snapshot(toys.current)), []);
   const [note, setNote] = useState("");
+  /** What the cat says in a speech bubble (Quill has opinions about chocolate). */
+  const [bubble, setBubble] = useState<{ text: string; n: number } | null>(null);
+  useEffect(() => {
+    if (!bubble) return;
+    const t = window.setTimeout(() => setBubble(null), 4200);
+    return () => window.clearTimeout(t);
+  }, [bubble]);
   const [sink, setSinkState] = useState(0);
   const [auto, setAuto] = useState(false);
   const autoRef = useRef(false);
@@ -121,6 +130,10 @@ function Playground() {
     usedNip: () => { nipAt = Date.now(); },
     nudgeMouse: (dx) => { const m = toys.current.mouse; m.x = clamp(m.x + dx, MOUSE / 2, geo.current.W - MOUSE / 2); m.vy = 140; m.y = 0.6; },
     say: (text) => setNote(text),
+    speak: (text) => setBubble((b) => ({ text, n: (b?.n ?? 0) + 1 })),
+    sip: (amount) => { const m = toys.current.cocoa; m.level = Math.max(0, m.level - amount); bump(); },
+    cocoaSeen: () => { toys.current.cocoa.seen = true; },
+    nudgeCocoa: (dx) => { const m = toys.current.cocoa; m.x = clamp(m.x + dx, MUG, geo.current.W - MUG); bump(); },
   }), [cat.id, name, bump]);
 
   // One script per toy while it's out, so it remembers (how tired, how bored, catnip done).
@@ -162,6 +175,7 @@ function Playground() {
     setAuto(false);
     setKind(null);
     setNote("");
+    setBubble(null);
     setSinkState(0);
     bump();
     if (animate) runRef.current(settle);
@@ -178,6 +192,7 @@ function Playground() {
     t.feather = { x: farSide, y: 90, caught: false };
     t.ball = { x: farSide, y: 0, vx: 0, vy: 0 };
     if (id === "box") t.box = { x: clamp(farSide, catW * 0.6, g.W - catW * 0.6), placed: true, catIn: false };
+    if (id === "cocoa") { t.cocoa = { x: clamp(farSide, MUG, g.W - MUG), placed: true, level: 1, seen: false }; pours++; }
     toys.current = t;
     cache.current = null;
     setSinkState(0);
@@ -188,6 +203,7 @@ function Playground() {
     recordPlay(id);
     if (!animate) { setNote(`Animations are off, so ${name} watches from where it is.`); return; }
     if (id === "box") playSound("paw", s.prefs);
+    if (id === "cocoa") playSound("tap", s.prefs);
     // Whatever the cat was doing with the last toy stops now.
     const fn = currentScript();
     runTicket.current++;
@@ -228,6 +244,14 @@ function Playground() {
     bump();
     kick();
   };
+  /** A fresh mug of hot chocolate, wherever you tapped. */
+  const pourCocoa = (x: number) => {
+    toys.current.cocoa = { x: clamp(x, MUG, geo.current.W - MUG), placed: true, level: 1, seen: false };
+    pours++;
+    playSound("tap", s.prefs);
+    bump();
+    kick();
+  };
   const tossMouse = (x: number) => {
     const m = toys.current.mouse;
     m.x = clamp(x, MOUSE / 2, geo.current.W - MOUSE / 2); m.y = 90; m.vy = 120; m.placed = true;
@@ -249,6 +273,7 @@ function Playground() {
     else if (kind === "box") placeBox(x);
     else if (kind === "mouse") tossMouse(x);
     else if (kind === "yarn") rollBall(x);
+    else if (kind === "cocoa") pourCocoa(x);
   };
 
   const local = (e: React.PointerEvent) => {
@@ -265,6 +290,7 @@ function Playground() {
     if (kind === "treats" || kind === "cake") dropTreat(x);
     else if (kind === "box") placeBox(x);
     else if (kind === "mouse") tossMouse(x);
+    else if (kind === "cocoa") pourCocoa(x);
     else if (kind === "yarn") {
       const ball = toys.current.ball;
       if (Math.abs(x - ball.x) < BALL && h - ball.y < BALL * 1.4) {
@@ -452,6 +478,17 @@ function Playground() {
                 </button>
               )}
               {unwrapping && animate && <Confetti />}
+              {kind === "cocoa" && shown.cocoa.placed && (
+                <span data-el="cocoa" className="pointer-events-none absolute left-0 z-[1]" style={{ bottom: FLOOR - 4, transform: `translateX(${shown.cocoa.x - MUG / 2}px)`, transition: "transform 380ms cubic-bezier(.3,.7,.4,1)" }}>
+                  <span key={shown.cocoa.pour} className="cocoa-pour block"><CocoaArt size={MUG} level={shown.cocoa.level} /></span>
+                </span>
+              )}
+              {bubble && (
+                <span key={bubble.n} data-el="say" className="play-say pop-in absolute z-[6]" role="status"
+                  style={{ left: clamp(catLeft + catW / 2, 130, Math.max(130, W - 130)), bottom: FLOOR + catW * 0.86 + sink * -1 }}>
+                  {bubble.text}
+                </span>
+              )}
               {shown.mouse && <span data-el="mouse" className="pointer-events-none absolute left-0 z-[4]" style={{ bottom: FLOOR - 4 }}><MouseArt size={MOUSE} /></span>}
               {kind === "yarn" && <span data-el="ball" className="pointer-events-none absolute left-0 z-[4]" style={{ bottom: FLOOR - 5 }}><YarnArt size={BALL} /></span>}
               {kind === "feather" && (
@@ -495,6 +532,7 @@ function Playground() {
               {kind === "cake" && <Button className="h-8 px-3 text-xs" onClick={actAnywhere}>Give {name} a slice</Button>}
               {kind === "box" && <Button className="h-8 px-3 text-xs" onClick={actAnywhere}>Move the box</Button>}
               {kind === "mouse" && <Button className="h-8 px-3 text-xs" onClick={actAnywhere}>Toss the mouse</Button>}
+              {kind === "cocoa" && <Button className="h-8 px-3 text-xs" onClick={actAnywhere}>Pour a fresh mug</Button>}
               {kind === "yarn" && <Button className="h-8 px-3 text-xs" onClick={actAnywhere}>Roll the ball</Button>}
               {kind && <Button variant="ghost" className="h-8 px-3 text-xs" onClick={putAway}>Put it away</Button>}
             </div>
@@ -515,7 +553,7 @@ function Playground() {
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(8rem,100%),1fr))] gap-2 lg:grid-cols-1">
             {[...(hasCake ? [CAKE_TOY] : []), ...TOYS].map((toy) => {
               const open = done >= toy.unlockAt;
-              const fresh = open && toy.unlockAt > 0 && !s.play.plays[toy.id];
+              const fresh = open && (toy.unlockAt > 0 || toy.id === "cocoa") && !s.play.plays[toy.id];
               const active = kind === toy.id;
               return (
                 <li key={toy.id}>

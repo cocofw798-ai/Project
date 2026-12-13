@@ -28,9 +28,25 @@ describe("light mode", () => {
 
   it("the pre-paint script gives the same colours as the app", () => {
     for (const [theme, mode, customAccent] of [["inkwell", "light", null], ["sakura", "light", "#1a7f37"], ["ocean", "dark", null]] as const) {
-      const boot = runBoot({ theme, mode, customAccent });
+      // With the festive look switched off, so the month doesn't matter.
+      const boot = runBoot({ theme, mode, customAccent, festive: { decorations: false, snow: false } });
       const app = themeVars(theme, mode, customAccent);
       for (const k of ["--bg", "--surface", "--surface-2", "--surface-3", "--border", "--border-strong", "--accent"]) expect(boot[k], `${theme} ${mode} ${k}`).toBe(app[k]);
     }
+  });
+});
+
+describe("Christmas colours", () => {
+  it("are worn from the first paint in December, over any theme", () => {
+    const realDate = Date;
+    const dec = new realDate("2026-12-13T12:00:00");
+    (globalThis as Record<string, unknown>).Date = class extends realDate { constructor(...a: []) { super(...(a.length ? a : [dec.getTime()]) as []); } };
+    try {
+      for (const mode of ["light", "dark"] as const) {
+        const boot = runBoot({ theme: "sakura", mode, customAccent: "#123456" });
+        const app = themeVars("christmas", mode, null);
+        for (const k of ["--bg", "--surface", "--surface-2", "--border", "--accent"]) expect(boot[k], `${mode} ${k}`).toBe(app[k]);
+      }
+    } finally { (globalThis as Record<string, unknown>).Date = realDate; }
   });
 });

@@ -251,7 +251,7 @@ export function NextStopCard() {
   if (!s.profile.primaryField) return null;
   return (
     // The one solid, inked panel on the dashboard: the thing to do next.
-    <section className="rounded-[18px] bg-accent p-5 text-accent-fg">
+    <section className="next-card relative rounded-[18px] bg-accent p-5 text-accent-fg">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm font-medium opacity-75">Next on your trail <span className="opacity-80">— {plan.today.done >= plan.today.goal ? `${plan.today.done} stops today, goal met` : `${plan.today.done} of ${plan.today.goal} stops today`}</span></p>
