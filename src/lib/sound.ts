@@ -21,6 +21,8 @@ export type SoundKind =
   | "correct" | "wrong" | "complete" | "tap"
   /** Play: a treat being eaten, something tossed, a toy unlocked. */
   | "crunch" | "whoosh" | "unlock"
+  /** Play-room items: a rubber duck, a spill, keys being typed on, a robot vacuum's hum. */
+  | "squeak" | "splash" | "keys" | "hum"
   /** Older names, kept so saved settings and callers keep working. */
   | "chime" | "success";
 
@@ -284,6 +286,30 @@ export function playSound(kind: SoundKind, prefs: Prefs, opts: { pitch?: number 
     case "shake": shake(e); return;
     case "paw": burst(e, 0, { len: 0.09, freq: 520, gain: 2.4 }); return;
     case "tap": burst(e, 0, { len: 0.025, freq: 2400, type: "bandpass", gain: 0.25 }); return;
+    case "squeak": {
+      // A rubber squeak: a quick bright rise and fall through a narrow filter.
+      const { c, out } = e;
+      const o = c.createOscillator(); o.type = "square";
+      o.frequency.setValueAtTime(900, e.t); o.frequency.exponentialRampToValueAtTime(1900, e.t + 0.06); o.frequency.exponentialRampToValueAtTime(1300, e.t + 0.16);
+      const f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1600; f.Q.value = 3;
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, e.t); g.gain.exponentialRampToValueAtTime(0.35, e.t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, e.t + 0.18);
+      o.connect(f).connect(g).connect(out); o.start(e.t); o.stop(e.t + 0.2);
+      return;
+    }
+    case "splash":
+      for (let i = 0; i < 7; i++) burst(e, i * 0.035 + Math.random() * 0.03, { len: 0.06 + Math.random() * 0.05, freq: 700 + Math.random() * 1400, type: "bandpass", gain: 0.9 - i * 0.1 });
+      return;
+    case "keys":
+      for (let i = 0; i < 6; i++) burst(e, i * 0.085 + Math.random() * 0.03, { len: 0.018, freq: 3200 + Math.random() * 1200, type: "bandpass", gain: 0.5 });
+      return;
+    case "hum": {
+      const { c, out } = e;
+      const o = c.createOscillator(); o.type = "sawtooth"; o.frequency.value = 110;
+      const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 420;
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, e.t); g.gain.exponentialRampToValueAtTime(0.12, e.t + 0.2); g.gain.exponentialRampToValueAtTime(0.0001, e.t + 1.1);
+      o.connect(f).connect(g).connect(out); o.start(e.t); o.stop(e.t + 1.15);
+      return;
+    }
     case "crunch":
       // Small dry crunches, a little uneven, like a cat working through a treat.
       for (let i = 0; i < 5; i++) burst(e, i * 0.13 + Math.random() * 0.04, { len: 0.035 + Math.random() * 0.03, freq: 1800 + Math.random() * 1600, type: "bandpass", gain: 0.9 });

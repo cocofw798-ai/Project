@@ -433,6 +433,17 @@ await step("play room: hot chocolate is out from the start, and Quill knows bett
   await page.waitForTimeout(600);
 });
 
+await step("play room: floor items, and Ink has views on cucumbers", async () => {
+  await page.goto(BASE + "/play");
+  await page.getByRole("heading", { name: /Play with/ }).waitFor();
+  assert(await page.locator('[data-toy="cucumber"]').count() === 1 && await page.locator('[data-toy="laptop"]').count() === 1, "new items are in the toy box");
+  await page.locator('[data-toy="cucumber"]').click();
+  await page.locator('[data-el="item"]').waitFor();
+  await page.locator('[data-el="say"]', { hasText: "surprised" }).waitFor({ timeout: 20000 });
+  await page.screenshot({ path: `${SHOTS}/11-play-cucumber.png` });
+  await page.getByRole("button", { name: "Put it away" }).click();
+});
+
 await step("focus timer: the block ends, the break starts, a treat is earned", async () => {
   await page.goto(BASE + "/focus");
   await page.getByRole("button", { name: "Start focus" }).click();

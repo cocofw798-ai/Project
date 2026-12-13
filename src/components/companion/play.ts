@@ -1,5 +1,6 @@
 import type { CatId } from "@/lib/state-types";
-import type { ToyId } from "@/lib/toys";
+import { isItem, type ItemId, type ToyId } from "@/lib/toys";
+import { itemScript } from "./items";
 import type { Actor } from "./personalities";
 
 /**
@@ -22,6 +23,22 @@ export type ToyState = {
   mouse: { x: number; y: number; vy: number; placed: boolean };
   /** A mug of hot chocolate: how full it is (0–1), and whether the cat has seen to this pour yet. */
   cocoa: { x: number; placed: boolean; level: number; seen: boolean };
+  /** A floor item (cucumber, duck, laptop…): where it is, how much is left, knocked over, moving. */
+  item: ItemState;
+};
+
+export type ItemState = {
+  id: ItemId | null; x: number; placed: boolean; seen: boolean;
+  /** How much is left (food and drink), 1 = all of it. */
+  level: number;
+  /** Knocked over (the glass, the gingerbread man). */
+  tipped: boolean;
+  /** Each change plays the item's own little move: a wobble, a squeak, snow swirling. */
+  bump: number;
+  /** Speed along the floor, pixels a second (the vacuum drives; a batted bauble rolls). */
+  vx: number;
+  /** Something in the vacuum's way, in pixels (a cat that won't move), or null. */
+  block: number | null;
 };
 
 export function emptyToys(): ToyState {
@@ -34,6 +51,7 @@ export function emptyToys(): ToyState {
     box: { x: 0, placed: false, catIn: false },
     mouse: { x: 0, y: 0, vy: 0, placed: false },
     cocoa: { x: 0, placed: false, level: 0, seen: true },
+    item: { id: null, x: 0, placed: false, seen: true, level: 1, tipped: false, bump: 0, vx: 0, block: null },
   };
 }
 
@@ -69,6 +87,21 @@ export type PlayCtx = {
   cocoaSeen(): void;
   /** A paw pushes the mug along the floor. */
   nudgeCocoa(dx: number): void;
+  /** Floor items: this placement has had the cat's reaction. */
+  itemSeen(): void;
+  /** Push the item along the floor by dx pixels (it slides there). */
+  moveItem(dx: number): void;
+  /** Send the item rolling at vx pixels a second (it slows and bounces off the walls). */
+  rollItem(vx: number): void;
+  /** Eat or drink some of it (0–1). */
+  useItem(amount: number): void;
+  tipItem(): void;
+  /** Play the item's own move (wobble, squeak, swirl). */
+  jiggleItem(): void;
+  /** The item is gone (a snowball burst). */
+  removeItem(): void;
+  /** Something stands in the vacuum's way at px (null: the way is clear). */
+  blockItem(px: number | null): void;
   name: string;
 };
 
@@ -93,7 +126,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const r = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Where the cat is in the room, in pixels. */
-function geo(a: Actor, c: PlayCtx) {
+export function geo(a: Actor, c: PlayCtx) {
   const W = c.roomW(), cw = c.catW(), span = Math.max(1, W - cw);
   const left = span * a.x();
   const f = a.facing();
@@ -108,7 +141,7 @@ function xFor(c: PlayCtx, px: number, dir: 1 | -1, part: number) {
 }
 
 /** Walk or run until `part` of the cat is over px, then face it. */
-async function goTo(a: Actor, c: PlayCtx, px: number, o: { speed?: number; part?: number; keepWalking?: boolean; maxStep?: number } = {}) {
+export async function goTo(a: Actor, c: PlayCtx, px: number, o: { speed?: number; part?: number; keepWalking?: boolean; maxStep?: number } = {}) {
   const g = geo(a, c);
   const dir: 1 | -1 = px >= g.center ? 1 : -1;
   let tx = xFor(c, px, dir, o.part ?? 0.78);
@@ -118,7 +151,7 @@ async function goTo(a: Actor, c: PlayCtx, px: number, o: { speed?: number; part?
 }
 
 /** Turn the head (and eyes) toward something at px, h pixels off the floor. */
-function lookToward(a: Actor, c: PlayCtx, px: number, h = 0) {
+export function lookToward(a: Actor, c: PlayCtx, px: number, h = 0) {
   const g = geo(a, c);
   const dx = (px - g.head) * a.facing(); // positive: in front of the cat
   const lookY = h > 80 ? -1 : h < 14 && Math.abs(dx) < g.cw * 0.7 ? 1 : 0;
@@ -128,13 +161,13 @@ function lookToward(a: Actor, c: PlayCtx, px: number, h = 0) {
   a.set({ turn, look: turn === 0 ? 0 : (Math.sign(turn) as -1 | 1), lookY });
 }
 
-async function hop(a: Actor) {
+export async function hop(a: Actor) {
   a.set({ hop: false }); await a.wait(30);
   a.set({ hop: true }); a.sound("paw"); await a.wait(480);
   a.set({ hop: false });
 }
 
-async function slowBlink(a: Actor) {
+export async function slowBlink(a: Actor) {
   a.set({ turn: 0, look: 0, lookY: 0, pupils: "slit" }); await a.wait(200);
   a.set({ eyes: "half" }); await a.wait(450);
   a.set({ eyes: "closed" }); await a.wait(r(700, 1000));
@@ -142,7 +175,7 @@ async function slowBlink(a: Actor) {
   a.set({ eyes: "open" });
 }
 
-async function groom(a: Actor, ms = 1600) {
+export async function groom(a: Actor, ms = 1600) {
   await a.goTo("sit");
   a.set({ groom: true, turn: null, look: 0 }); await a.wait(ms);
   a.set({ groom: false });
@@ -588,7 +621,7 @@ function cocoa(c: PlayCtx) {
 }
 
 /** Looks off to one side for a moment, as if the whole thing never happened. */
-async function lookAwayIdle(a: Actor) {
+export async function lookAwayIdle(a: Actor) {
   const s = Math.random() < 0.5 ? -1 : 1;
   a.set({ turn: s, look: s as -1 | 1 }); await a.wait(r(900, 1400));
   a.set({ turn: null, look: 0 });
@@ -605,6 +638,7 @@ export function toyScript(kind: ToyId, c: PlayCtx): (a: Actor) => Promise<void> 
     case "box": return box(c);
     case "mouse": return mouse(c);
     case "cocoa": return cocoa(c);
+    default: return isItem(kind) ? itemScript(kind, c) : async (a) => { await a.wait(300); };
   }
 }
 
@@ -616,7 +650,7 @@ export function toyWantsCat(t: ToyState): boolean {
     case "box": return t.box.placed;
     case "mouse": return t.mouse.placed;
     case "cocoa": return t.cocoa.placed && !t.cocoa.seen;
-    default: return false;
+    default: return isItem(t.kind) && t.item.placed && !t.item.seen;
   }
 }
 

@@ -12,7 +12,8 @@ import { Button, Card, PageHeader, ProgressBar, cx } from "@/components/ui";
 import { eatTreat, openPresent, recordPlay } from "@/lib/actions";
 import { playSound, unlockAudio } from "@/lib/sound";
 import { useAppState } from "@/lib/store";
-import { CAKE_TOY, TOYS, TOY_BY_ID, nextToy, stopsFinished, treatsLeft, type ToyId } from "@/lib/toys";
+import { CAKE_TOY, TOYS, TOY_BY_ID, isItem, nextToy, stopsFinished, treatsLeft, type ToyId } from "@/lib/toys";
+import { ITEM_SIZE, ItemArt } from "@/components/play/ItemArt";
 import { Confetti } from "@/components/birthday/Birthday";
 import { Cake, CakeSlice, PresentArt } from "@/components/birthday/CakeArt";
 import { useBirthday } from "@/components/birthday/useBirthday";
@@ -36,9 +37,18 @@ let nipAt = 0;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
-type Shown = { treats: number[]; box: { x: number; placed: boolean; catIn: boolean }; mouse: boolean; cocoa: { x: number; placed: boolean; level: number; pour: number } };
+type Shown = {
+  treats: number[]; box: { x: number; placed: boolean; catIn: boolean }; mouse: boolean; cocoa: { x: number; placed: boolean; level: number; pour: number };
+  item: { placed: boolean; level: number; tipped: boolean; bump: number; drop: number };
+};
 let pours = 0;
-const snapshot = (t: ToyState): Shown => ({ treats: t.treats.map((x) => x.id), box: { ...t.box }, mouse: t.mouse.placed, cocoa: { x: t.cocoa.x, placed: t.cocoa.placed, level: t.cocoa.level, pour: pours } });
+let drops = 0;
+const snapshot = (t: ToyState): Shown => ({
+  treats: t.treats.map((x) => x.id), box: { ...t.box }, mouse: t.mouse.placed, cocoa: { x: t.cocoa.x, placed: t.cocoa.placed, level: t.cocoa.level, pour: pours },
+  item: { placed: t.item.placed, level: t.item.level, tipped: t.item.tipped, bump: t.item.bump, drop: drops },
+});
+/** Half the width of a floor item, to keep it inside the room. */
+const itemHalf = (id: ToyId | null) => (isItem(id) ? ITEM_SIZE[id][0] / 2 : 20);
 
 export default function PlayPage() {
   const s = useAppState();
@@ -134,6 +144,14 @@ function Playground() {
     sip: (amount) => { const m = toys.current.cocoa; m.level = Math.max(0, m.level - amount); bump(); },
     cocoaSeen: () => { toys.current.cocoa.seen = true; },
     nudgeCocoa: (dx) => { const m = toys.current.cocoa; m.x = clamp(m.x + dx, MUG, geo.current.W - MUG); bump(); },
+    itemSeen: () => { toys.current.item.seen = true; },
+    moveItem: (dx) => { const it = toys.current.item; const h = itemHalf(it.id); it.x = clamp(it.x + dx, h, geo.current.W - h); },
+    rollItem: (vx) => { toys.current.item.vx = vx; },
+    useItem: (amount) => { const it = toys.current.item; it.level = Math.max(0, it.level - amount); bump(); },
+    tipItem: () => { toys.current.item.tipped = true; bump(); },
+    jiggleItem: () => { toys.current.item.bump++; bump(); },
+    removeItem: () => { const it = toys.current.item; it.placed = false; it.vx = 0; bump(); },
+    blockItem: (px) => { toys.current.item.block = px; },
   }), [cat.id, name, bump]);
 
   // One script per toy while it's out, so it remembers (how tired, how bored, catnip done).
@@ -193,6 +211,7 @@ function Playground() {
     t.ball = { x: farSide, y: 0, vx: 0, vy: 0 };
     if (id === "box") t.box = { x: clamp(farSide, catW * 0.6, g.W - catW * 0.6), placed: true, catIn: false };
     if (id === "cocoa") { t.cocoa = { x: clamp(farSide, MUG, g.W - MUG), placed: true, level: 1, seen: false }; pours++; }
+    if (isItem(id)) { t.item = freshItem(id, farSide, catCenter); drops++; }
     toys.current = t;
     cache.current = null;
     setSinkState(0);
@@ -203,7 +222,7 @@ function Playground() {
     recordPlay(id);
     if (!animate) { setNote(`Animations are off, so ${name} watches from where it is.`); return; }
     if (id === "box") playSound("paw", s.prefs);
-    if (id === "cocoa") playSound("tap", s.prefs);
+    if (id === "cocoa" || isItem(id)) playSound(id === "vacuum" ? "hum" : "tap", s.prefs);
     // Whatever the cat was doing with the last toy stops now.
     const fn = currentScript();
     runTicket.current++;
@@ -252,6 +271,19 @@ function Playground() {
     bump();
     kick();
   };
+  /** A floor item, freshly put down (or a new one: a full glass, a whole fish) wherever you tapped. */
+  const freshItem = (id: ToyId | null, x: number, catCenter: number) => {
+    const h = itemHalf(id);
+    const px = clamp(x, h, geo.current.W - h);
+    return { id: isItem(id) ? id : null, x: px, placed: true, seen: false, level: 1, tipped: false, bump: 0, vx: id === "vacuum" ? (px < catCenter ? 70 : -70) : 0, block: null };
+  };
+  const placeItem = (x: number) => {
+    toys.current.item = freshItem(kind, x, catLeft + catW / 2);
+    drops++;
+    playSound(kind === "vacuum" ? "hum" : "tap", s.prefs);
+    bump();
+    kick();
+  };
   const tossMouse = (x: number) => {
     const m = toys.current.mouse;
     m.x = clamp(x, MOUSE / 2, geo.current.W - MOUSE / 2); m.y = 90; m.vy = 120; m.placed = true;
@@ -274,6 +306,7 @@ function Playground() {
     else if (kind === "mouse") tossMouse(x);
     else if (kind === "yarn") rollBall(x);
     else if (kind === "cocoa") pourCocoa(x);
+    else if (isItem(kind)) placeItem(x);
   };
 
   const local = (e: React.PointerEvent) => {
@@ -291,6 +324,7 @@ function Playground() {
     else if (kind === "box") placeBox(x);
     else if (kind === "mouse") tossMouse(x);
     else if (kind === "cocoa") pourCocoa(x);
+    else if (isItem(kind)) placeItem(x);
     else if (kind === "yarn") {
       const ball = toys.current.ball;
       if (Math.abs(x - ball.x) < BALL && h - ball.y < BALL * 1.4) {
@@ -350,7 +384,7 @@ function Playground() {
   /* ---------------- The physics and drawing loop ---------------- */
   useEffect(() => {
     if (!kind) return;
-    let raf = 0, last = performance.now(), spin = 0, sway = 0, prevFx = toys.current.feather.x;
+    let raf = 0, last = performance.now(), spin = 0, sway = 0, prevFx = toys.current.feather.x, itemX: number | null = null, itemSpin = 0;
     const find = (key: string) => roomRef.current?.querySelector<HTMLElement>(`[data-el="${key}"]`) ?? null;
     const place = (key: string, x: number, y: number, w: number, extra = "") => {
       const el = find(key);
@@ -389,6 +423,31 @@ function Playground() {
         if (m.y === 0) landed = true;
       }
       if (landed) { playSound("tap", sRef.current.prefs); kick(); }
+
+      // Floor items: a batted bauble rolls and slows; the vacuum drives itself, turning at walls and at cats.
+      const it = T.item;
+      if (it.placed) {
+        const h = itemHalf(it.id);
+        if (it.id === "vacuum") {
+          if (!it.vx) it.vx = 70;
+          it.x += it.vx * dt;
+          const blocked = it.block !== null && Math.abs(it.x - it.block) < h + 26 && Math.sign(it.block - it.x) === Math.sign(it.vx);
+          if (blocked) { it.vx = -it.vx; it.bump++; playSound("tap", sRef.current.prefs); }
+        } else if (it.vx) {
+          it.x += it.vx * dt;
+          it.vx *= Math.pow(0.22, dt);
+          if (Math.abs(it.vx) < 8) it.vx = 0;
+          itemSpin += (it.vx * dt) / Math.max(8, h) * 57.3;
+        }
+        if (it.x < h) { it.x = h; it.vx = Math.abs(it.vx) * (it.id === "vacuum" ? 1 : 0.6); }
+        if (it.x > g.W - h) { it.x = g.W - h; it.vx = -Math.abs(it.vx) * (it.id === "vacuum" ? 1 : 0.6); }
+        // Slides smoothly to wherever a paw pushed it.
+        itemX = itemX === null ? it.x : itemX + (it.x - itemX) * Math.min(1, dt * (it.vx ? 30 : 9));
+        const el = find("item");
+        if (el) el.style.transform = `translate3d(${itemX - h}px, 0, 0)` + (it.id === "vacuum" && it.vx < 0 ? " scaleX(-1)" : "");
+        const spinEl = find("item-spin");
+        if (spinEl) spinEl.style.transform = it.id === "bauble" ? `rotate(${itemSpin}deg)` : "";
+      } else itemX = null;
 
       // Draw.
       if (T.kind === "laser") {
@@ -483,6 +542,17 @@ function Playground() {
                   <span key={shown.cocoa.pour} className="cocoa-pour block"><CocoaArt size={MUG} level={shown.cocoa.level} /></span>
                 </span>
               )}
+              {isItem(kind) && shown.item.placed && (
+                <span data-el="item" className="pointer-events-none absolute left-0 z-[1]" style={{ bottom: FLOOR - (kind === "blanket" ? 8 : 4) }}>
+                  <span key={shown.item.drop} className="item-drop block">
+                    <span data-el="item-spin" className="block" style={{ transformOrigin: "50% 60%" }}>
+                      <span key={shown.item.bump} className={cx("block", shown.item.bump > 0 && `item-bump item-bump-${kind}`)}>
+                        <ItemArt id={kind} level={shown.item.level} tipped={shown.item.tipped} />
+                      </span>
+                    </span>
+                  </span>
+                </span>
+              )}
               {bubble && (
                 <span key={bubble.n} data-el="say" className="play-say pop-in absolute z-[6]" role="status"
                   style={{ left: clamp(catLeft + catW / 2, 130, Math.max(130, W - 130)), bottom: FLOOR + catW * 0.86 + sink * -1 }}>
@@ -533,6 +603,7 @@ function Playground() {
               {kind === "box" && <Button className="h-8 px-3 text-xs" onClick={actAnywhere}>Move the box</Button>}
               {kind === "mouse" && <Button className="h-8 px-3 text-xs" onClick={actAnywhere}>Toss the mouse</Button>}
               {kind === "cocoa" && <Button className="h-8 px-3 text-xs" onClick={actAnywhere}>Pour a fresh mug</Button>}
+              {isItem(kind) && <Button className="h-8 px-3 text-xs" onClick={actAnywhere}>{["gingerbread", "fish", "glass", "milk", "snowball"].includes(kind) ? "Put down a fresh one" : "Put it somewhere else"}</Button>}
               {kind === "yarn" && <Button className="h-8 px-3 text-xs" onClick={actAnywhere}>Roll the ball</Button>}
               {kind && <Button variant="ghost" className="h-8 px-3 text-xs" onClick={putAway}>Put it away</Button>}
             </div>
@@ -553,7 +624,7 @@ function Playground() {
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(8rem,100%),1fr))] gap-2 lg:grid-cols-1">
             {[...(hasCake ? [CAKE_TOY] : []), ...TOYS].map((toy) => {
               const open = done >= toy.unlockAt;
-              const fresh = open && (toy.unlockAt > 0 || toy.id === "cocoa") && !s.play.plays[toy.id];
+              const fresh = open && (toy.unlockAt > 0 || toy.id === "cocoa" || isItem(toy.id)) && !s.play.plays[toy.id];
               const active = kind === toy.id;
               return (
                 <li key={toy.id}>
