@@ -45,14 +45,15 @@ const statusStyle: Record<Status, string> = {
   practicing: "text-warning border-warning/40 bg-warning-soft",
   mastered: "text-success border-success/40 bg-success-soft",
 };
-const statusGlyph: Record<Status, string> = { not_started: "○", in_progress: "◐", practicing: "◑", mastered: "●" };
+// Drawn with CSS, not font glyphs: half-circle characters render as odd shapes on some Android fonts.
+const statusFill: Record<Status, string> = { not_started: "transparent", in_progress: "linear-gradient(90deg, currentColor 50%, transparent 50%)", practicing: "conic-gradient(currentColor 0 75%, transparent 75% 100%)", mastered: "currentColor" };
 const statusText: Record<Status, string> = { not_started: "Not started", in_progress: "In progress", practicing: "Practising", mastered: "Mastered" };
 
 /** Status uses text + glyph, never colour alone. */
 export function StatusBadge({ status, className }: { status: Status; className?: string }) {
   return (
     <span className={cx("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.72rem] font-medium whitespace-nowrap", statusStyle[status], className)}>
-      <span aria-hidden>{statusGlyph[status]}</span>{statusText[status]}
+      <span aria-hidden className="status-dot inline-block h-2 w-2 shrink-0 rounded-full border-[1.5px] border-current" style={{ background: statusFill[status] }} />{statusText[status]}
     </span>
   );
 }

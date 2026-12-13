@@ -199,12 +199,12 @@ function StopRow({ stop, i, current, first }: { stop: Stop; i: number; current: 
   const x = SWAY[i % SWAY.length];
   const prevX = SWAY[(i + SWAY.length - 1) % SWAY.length];
   return (
-    <li className="relative">
+    <li className="relative" style={{ ["--i" as string]: Math.min(i, 10) }}>
       {!first && (
         // Paw prints between stops, walking from the last stop to this one.
         <div className="trail-track relative h-9" aria-hidden>
           {[0.3, 0.75].map((t, k) => (
-            <span key={t} className={cx("absolute", stop.done ? "text-accent" : "text-border-strong")}
+            <span key={t} className={cx("trail-paw absolute", k > 0 && "is-second", stop.done ? "text-accent" : "text-border-strong")}
               style={{ left: `calc(50% - 7px + var(--sway) * ${prevX + (x - prevX) * t + (k ? 7 : -7)}px)`, top: `${t * 100 - 20}%`, transform: `rotate(${(x - prevX) / 3 + (k ? 12 : -12)}deg)` }}>
               <Icon name="paw" className="h-3.5 w-3.5" />
             </span>
