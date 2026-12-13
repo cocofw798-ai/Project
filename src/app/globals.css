@@ -817,3 +817,54 @@ body { isolation: isolate; }
 :root[data-festive="on"] main h1 { text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--accent) 45%, transparent); text-decoration-thickness: 3px; text-underline-offset: 6px; }
 @media (prefers-reduced-motion: reduce) { :root[data-festive="on"] .bar-fill, :root[data-festive="on"] nav[aria-label="Main"] a[aria-current="page"]::after { animation: none; } }
 :root[data-reduced-motion="on"][data-festive="on"] .bar-fill { animation: none; }
+
+/* ===== Final polish: celebrations, entrances, trail walk ===== */
+.celebrate { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.celebrate-burst { position: absolute; inset: 0; }
+.celebrate-piece { position: absolute; line-height: 1; translate: -50% -50%; opacity: 0; text-shadow: 0 1px 2px rgb(0 0 0 / .18);
+  animation: celebrate-fly 1000ms cubic-bezier(.15,.7,.3,1) both; will-change: transform, opacity; }
+.celebrate-burst.is-big .celebrate-piece { animation-duration: 1900ms; }
+@keyframes celebrate-fly {
+  0% { opacity: 0; transform: translate(0, 0) scale(.3) rotate(0); }
+  12% { opacity: 1; }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 140px)) scale(1) rotate(var(--rot)); }
+}
+.celebrate-ring { position: absolute; left: 50%; top: 42%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 999px;
+  border: 3px solid var(--accent); animation: celebrate-ring 900ms ease-out both; }
+@keyframes celebrate-ring { from { opacity: .7; transform: scale(.2); } to { opacity: 0; transform: scale(9); } }
+
+/* Cards rise in one after another when a page opens. Uses `translate`, so existing transforms are untouched. */
+#main .card { animation: card-rise 520ms cubic-bezier(.2,.8,.2,1) both; }
+#main :nth-child(2) > .card, #main .card:nth-child(2) { animation-delay: 60ms; }
+#main :nth-child(3) > .card, #main .card:nth-child(3) { animation-delay: 120ms; }
+#main :nth-child(4) > .card, #main .card:nth-child(4) { animation-delay: 180ms; }
+#main :nth-child(5) > .card, #main .card:nth-child(5) { animation-delay: 240ms; }
+#main :nth-child(n+6) > .card, #main .card:nth-child(n+6) { animation-delay: 300ms; }
+@keyframes card-rise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+
+/* Leaderboard rows slide in down the list. */
+[data-player] { animation: row-in 480ms cubic-bezier(.2,.8,.2,1) both; }
+[data-player]:nth-child(2) { animation-delay: 70ms; } [data-player]:nth-child(3) { animation-delay: 140ms; }
+[data-player]:nth-child(4) { animation-delay: 210ms; } [data-player]:nth-child(n+5) { animation-delay: 280ms; }
+@keyframes row-in { from { opacity: 0; translate: -18px 0; } to { opacity: 1; translate: 0 0; } }
+
+/* The trail draws itself: paw prints step in, then each stop pops into place. */
+.trail-paw { animation: paw-step 380ms ease-out both; animation-delay: calc(var(--i, 0) * 90ms); }
+.trail-paw.is-second { animation-delay: calc(var(--i, 0) * 90ms + 110ms); }
+@keyframes paw-step { from { opacity: 0; scale: .2; } 70% { opacity: 1; scale: 1.25; } to { opacity: 1; scale: 1; } }
+.trail-stop { animation: stop-pop 520ms cubic-bezier(.3,1.6,.5,1) both; animation-delay: calc(var(--i, 0) * 90ms + 160ms); }
+.trail-stop.is-current { animation: stop-pop 520ms cubic-bezier(.3,1.6,.5,1) both, trail-here 2.4s ease-out 1s infinite; animation-delay: calc(var(--i, 0) * 90ms + 160ms), 1s; }
+@keyframes stop-pop { from { opacity: 0; scale: .4; } to { opacity: 1; scale: 1; } }
+
+/* Status dots fill in; buttons and links answer a tap. */
+.status-dot { transition: background 300ms ease; }
+#main a.card:active, #main button.card:active { scale: .985; transition: scale 120ms; }
+.bar-fill { transition: width 700ms cubic-bezier(.2,.8,.2,1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .celebrate, #main .card, [data-player], .trail-paw, .trail-stop, .trail-stop.is-current { animation: none !important; }
+}
+:root[data-reduced-motion="on"] :is(#main .card, [data-player], .trail-paw, .trail-stop, .trail-stop.is-current) { animation: none !important; }
+/* Keep the holly sprig clear of the "Next on your trail" line. */
+:root[data-festive="on"] .next-card > div > div > p:first-child { padding-right: 3.75rem; }

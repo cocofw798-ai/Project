@@ -1,5 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
+import { Celebrate } from "./Celebrate";
 import { useEffect, useRef, type ReactNode } from "react";
 import { setLanguage } from "@/i18n";
 import { syncBoard } from "@/lib/board";
@@ -128,6 +129,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <StudyClock />
       <BoardSync />
       {children}
+      <Celebrate />
     </>
   );
 }
