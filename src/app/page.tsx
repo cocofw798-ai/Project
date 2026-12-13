@@ -7,6 +7,7 @@ import { ButtonLink, Card, ProgressBar, StatusBadge, Tag, cx } from "@/component
 import { ToyIcon } from "@/components/play/ToyArt";
 import { useBirthday } from "@/components/birthday/useBirthday";
 import { useFestive } from "@/components/festive/useFestive";
+import { AdventCalendar } from "@/components/festive/Advent";
 import { countdownLine, seasonalGreeting } from "@/lib/season";
 import { DailyReason } from "@/components/birthday/Keepsakes";
 import { catName } from "@/components/companion/cats";
@@ -140,6 +141,7 @@ export default function Dashboard() {
       </div>
 
       <div className="space-y-5">
+        {festive.on && <AdventCalendar />}
         <ToyBoxCard />
 
         {/* Curriculum summary */}

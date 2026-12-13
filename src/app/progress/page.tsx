@@ -58,9 +58,9 @@ export default function ProgressPage() {
             {ACHIEVEMENTS.map((a) => {
               const at = s.achievements[a.id];
               return (
-                <li key={a.id} className={cx("flex items-start gap-3", !at && "opacity-60")}>
+                <li key={a.id} className="flex items-start gap-3">
                   <span className={cx("grid h-8 w-8 shrink-0 place-items-center rounded-lg", at ? "bg-accent-soft text-accent-text" : "bg-surface-2 text-subtle")}><Icon name={at ? "trophy" : "lock"} className="h-4 w-4" /></span>
-                  <div><p className="text-sm font-medium">{a.title}</p><p className="text-xs text-muted">{a.description}{at && ` · Earned ${new Date(at).toLocaleDateString()}`}</p></div>
+                  <div><p className={cx("text-sm font-medium", !at && "text-muted")}>{a.title}</p><p className="text-xs text-muted">{a.description}{at && ` · Earned ${new Date(at).toLocaleDateString()}`}</p></div>
                 </li>
               );
             })}
@@ -69,16 +69,16 @@ export default function ProgressPage() {
         <div className="space-y-5">
           <Card>
             <h2 className="h-sub">Mastered</h2>
-            {mastered.length ? <ul className="mt-2 space-y-1 text-sm">{mastered.map((l) => <li key={l.id}><Link href={`/lessons/${l.id}`} className="hover:underline">{l.title}</Link></li>)}</ul> : <p className="mt-1 text-sm text-muted">Pass a lesson’s mastery checkpoint without revealing solutions.</p>}
+            {mastered.length ? <ul className="mt-2 space-y-1 text-sm">{mastered.map((l) => <li key={l.id}><Link href={`/lessons/${l.id}`} className="underline decoration-border-strong underline-offset-4 hover:decoration-current">{l.title}</Link></li>)}</ul> : <p className="mt-1 text-sm text-muted">Pass a lesson’s mastery checkpoint without revealing solutions.</p>}
             {practicing.length > 0 && <>
               <h3 className="label mt-4">Practising (completed, not yet mastered)</h3>
-              <ul className="mt-2 space-y-1 text-sm">{practicing.map((l) => <li key={l.id}><Link href={`/lessons/${l.id}#checkpoint`} className="hover:underline">{l.title}</Link></li>)}</ul>
+              <ul className="mt-2 space-y-1 text-sm">{practicing.map((l) => <li key={l.id}><Link href={`/lessons/${l.id}#checkpoint`} className="underline decoration-border-strong underline-offset-4 hover:decoration-current">{l.title}</Link></li>)}</ul>
             </>}
           </Card>
           <Card>
             <h2 className="h-sub">Subjects</h2>
             {started.length ? (
-              <ul className="mt-3 space-y-3">{started.map(({ x, st }) => <li key={x.id}><div className="flex justify-between text-sm"><Link href={`/subjects/${x.id}`} className="hover:underline">{x.title}</Link><span className="text-xs text-subtle">{st.completed}/{st.total}</span></div><ProgressBar value={st.completed / st.total} className="mt-1" label={x.title} /></li>)}</ul>
+              <ul className="mt-3 space-y-3">{started.map(({ x, st }) => <li key={x.id}><div className="flex justify-between text-sm"><Link href={`/subjects/${x.id}`} className="underline decoration-border-strong underline-offset-4 hover:decoration-current">{x.title}</Link><span className="text-xs text-subtle">{st.completed}/{st.total}</span></div><ProgressBar value={st.completed / st.total} className="mt-1" label={x.title} /></li>)}</ul>
             ) : <p className="mt-1 text-sm text-muted">Start a lesson to see subject progress here.</p>}
           </Card>
         </div>
@@ -96,7 +96,7 @@ export default function ProgressPage() {
               </li>
             ))}
           </ul>
-        ) : <p className="mt-1 text-sm text-muted">Completed projects appear here with your reflections. <Link href="/projects" className="text-accent-text hover:underline">Browse projects</Link></p>}
+        ) : <p className="mt-1 text-sm text-muted">Completed projects appear here with your reflections. <Link href="/projects" className="text-accent-text underline underline-offset-4">Browse projects</Link></p>}
       </Card>
 
       <Card className="mt-5">

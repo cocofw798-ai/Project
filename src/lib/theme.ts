@@ -15,54 +15,54 @@ type Palette = {
 
 export type ThemePreset = { id: ThemeId; label: string; dark: Palette; light: Palette };
 
-const lightBase = { text: "#1c1a22", muted: "#585466", subtle: "#7f7a8d", surface: "#ffffff" };
+const lightBase = { text: "#1c1a22", muted: "#585466", subtle: "#625d70", surface: "#ffffff" };
 
 export const THEMES: ThemePreset[] = [
   {
     // The default: cool graphite paper, ink-blue for anything you can press, and
     // marmalade kept for progress and celebration. At night, ink and lamplight.
     id: "inkwell", label: "Inkwell",
-    dark: { bg: "#12142a", surface: "#181b35", surface2: "#1f2341", surface3: "#292e52", border: "#2a2f50", borderStrong: "#41476f", text: "#eceef9", muted: "#aeb2cf", subtle: "#8086aa", accent: "#9ea9ff", secondary: "#f2a65a" },
-    light: { bg: "#eef0f4", surface: "#fbfbfd", surface2: "#e6e9f0", surface3: "#dadfe9", border: "#d9dde7", borderStrong: "#b9bfd0", text: "#1b1f3b", muted: "#4f5573", subtle: "#71778f", accent: "#2e3a9e", secondary: "#b55f0c" },
+    dark: { bg: "#12142a", surface: "#181b35", surface2: "#1f2341", surface3: "#292e52", border: "#2a2f50", borderStrong: "#41476f", text: "#eceef9", muted: "#aeb2cf", subtle: "#9399b8", accent: "#9ea9ff", secondary: "#f2a65a" },
+    light: { bg: "#eef0f4", surface: "#fbfbfd", surface2: "#e6e9f0", surface3: "#dadfe9", border: "#d9dde7", borderStrong: "#b9bfd0", text: "#1b1f3b", muted: "#4f5573", subtle: "#5b6079", accent: "#2e3a9e", secondary: "#b55f0c" },
   },
   {
     id: "sunroom", label: "Sunroom",
-    dark: { bg: "#1c1715", surface: "#241e1b", surface2: "#2d2622", surface3: "#3a302b", border: "#3b322d", borderStrong: "#57493f", text: "#f5ece4", muted: "#c4b4a6", subtle: "#97877c", accent: "#f08a6c", secondary: "#6cc7b8" },
-    light: { bg: "#fbf6ef", surface: "#ffffff", surface2: "#f6eee4", surface3: "#efe3d5", border: "#eadccb", borderStrong: "#d9c4ad", text: "#2b2320", muted: "#6b5d55", subtle: "#8a7a6f", accent: "#c4502f", secondary: "#2a7f74" },
+    dark: { bg: "#1c1715", surface: "#241e1b", surface2: "#2d2622", surface3: "#3a302b", border: "#3b322d", borderStrong: "#57493f", text: "#f5ece4", muted: "#c4b4a6", subtle: "#a8998f", accent: "#f08a6c", secondary: "#6cc7b8" },
+    light: { bg: "#fbf6ef", surface: "#ffffff", surface2: "#f6eee4", surface3: "#efe3d5", border: "#eadccb", borderStrong: "#d9c4ad", text: "#2b2320", muted: "#6b5d55", subtle: "#6f6259", accent: "#c4502f", secondary: "#2a7f74" },
   },
   {
     id: "midnight", label: "Midnight Violet",
-    dark: { bg: "#0f0d15", surface: "#16131e", surface2: "#1e1a29", surface3: "#282236", border: "#2c263b", borderStrong: "#433a59", text: "#ece8f5", muted: "#a9a1bd", subtle: "#7d7592", accent: "#a78bfa", secondary: "#5fd4dc" },
+    dark: { bg: "#0f0d15", surface: "#16131e", surface2: "#1e1a29", surface3: "#282236", border: "#2c263b", borderStrong: "#433a59", text: "#ece8f5", muted: "#a9a1bd", subtle: "#918aa4", accent: "#a78bfa", secondary: "#5fd4dc" },
     light: { ...lightBase, bg: "#f6f4fa", surface2: "#efebf7", surface3: "#e4dff0", border: "#e0daec", borderStrong: "#c6bcda", accent: "#6d4fd6", secondary: "#0b7f87" },
   },
   {
     id: "ocean", label: "Ocean",
-    dark: { bg: "#0b1117", surface: "#101921", surface2: "#16222d", surface3: "#1e2d3a", border: "#20303d", borderStrong: "#344a5c", text: "#e6eef4", muted: "#9fb2c1", subtle: "#708595", accent: "#5aa9e6", secondary: "#6ad8b0" },
+    dark: { bg: "#0b1117", surface: "#101921", surface2: "#16222d", surface3: "#1e2d3a", border: "#20303d", borderStrong: "#344a5c", text: "#e6eef4", muted: "#9fb2c1", subtle: "#8396a4", accent: "#5aa9e6", secondary: "#6ad8b0" },
     light: { ...lightBase, bg: "#f3f7fa", surface2: "#eaf1f6", surface3: "#dde8f0", border: "#d9e4ec", borderStrong: "#b8cad8", accent: "#1d68a8", secondary: "#0d7d60" },
   },
   {
     id: "sakura", label: "Sakura",
-    dark: { bg: "#141014", surface: "#1b151b", surface2: "#241c24", surface3: "#2f252e", border: "#342a33", borderStrong: "#4c3c4a", text: "#f4e9ef", muted: "#c0a9b6", subtle: "#8f7a87", accent: "#f29bc0", secondary: "#94c9ee" },
+    dark: { bg: "#141014", surface: "#1b151b", surface2: "#241c24", surface3: "#2f252e", border: "#342a33", borderStrong: "#4c3c4a", text: "#f4e9ef", muted: "#c0a9b6", subtle: "#9f8c98", accent: "#f29bc0", secondary: "#94c9ee" },
     light: { ...lightBase, bg: "#fbf5f7", surface2: "#f6ecf0", surface3: "#efdfe6", border: "#ecdde3", borderStrong: "#d6bfc9", accent: "#b23d72", secondary: "#2a74a3" },
   },
   {
     id: "emerald", label: "Emerald",
-    dark: { bg: "#0b110f", surface: "#111915", surface2: "#17221d", surface3: "#1f2d26", border: "#21302a", borderStrong: "#34493f", text: "#e5f1eb", muted: "#9fb8ab", subtle: "#71897d", accent: "#5bd09a", secondary: "#8fb4f5" },
+    dark: { bg: "#0b110f", surface: "#111915", surface2: "#17221d", surface3: "#1f2d26", border: "#21302a", borderStrong: "#34493f", text: "#e5f1eb", muted: "#9fb8ab", subtle: "#81988c", accent: "#5bd09a", secondary: "#8fb4f5" },
     light: { ...lightBase, bg: "#f3f8f5", surface2: "#e9f2ed", surface3: "#dceae2", border: "#d8e6de", borderStrong: "#b5cbbf", accent: "#0f7a52", secondary: "#3563c9" },
   },
   {
     id: "crimson", label: "Crimson",
-    dark: { bg: "#130e0f", surface: "#1a1415", surface2: "#231b1c", surface3: "#2e2425", border: "#33282a", borderStrong: "#4b3a3c", text: "#f3e8e8", muted: "#bfa8a9", subtle: "#8d7778", accent: "#ee7a80", secondary: "#f0c27a" },
+    dark: { bg: "#130e0f", surface: "#1a1415", surface2: "#231b1c", surface3: "#2e2425", border: "#33282a", borderStrong: "#4b3a3c", text: "#f3e8e8", muted: "#bfa8a9", subtle: "#9f8b8c", accent: "#ee7a80", secondary: "#f0c27a" },
     light: { ...lightBase, bg: "#faf5f5", surface2: "#f5ecec", surface3: "#ede0e0", border: "#eadcdc", borderStrong: "#d4bdbd", accent: "#a82430", secondary: "#93600a" },
   },
   {
     id: "arctic", label: "Arctic",
-    dark: { bg: "#0e1216", surface: "#141a20", surface2: "#1a222a", surface3: "#232d37", border: "#26303a", borderStrong: "#3a4754", text: "#e8eef3", muted: "#a3b0bc", subtle: "#76838f", accent: "#9cc9fb", secondary: "#c3b4fb" },
+    dark: { bg: "#0e1216", surface: "#141a20", surface2: "#1a222a", surface3: "#232d37", border: "#26303a", borderStrong: "#3a4754", text: "#e8eef3", muted: "#a3b0bc", subtle: "#8b96a1", accent: "#9cc9fb", secondary: "#c3b4fb" },
     light: { ...lightBase, bg: "#f5f8fa", surface2: "#ecf1f5", surface3: "#e0e8ef", border: "#dce4eb", borderStrong: "#bccad6", accent: "#22609f", secondary: "#6247c2" },
   },
   {
     id: "solar", label: "Solar",
-    dark: { bg: "#12100b", surface: "#19160f", surface2: "#221e15", surface3: "#2d281c", border: "#332d20", borderStrong: "#4b4230", text: "#f3eddf", muted: "#bfb49c", subtle: "#8c8270", accent: "#f0b54a", secondary: "#79cfc4" },
+    dark: { bg: "#12100b", surface: "#19160f", surface2: "#221e15", surface3: "#2d281c", border: "#332d20", borderStrong: "#4b4230", text: "#f3eddf", muted: "#bfb49c", subtle: "#9a9180", accent: "#f0b54a", secondary: "#79cfc4" },
     light: { ...lightBase, bg: "#fbf8f0", surface2: "#f5f0e3", surface3: "#ece4d1", border: "#e9e0cc", borderStrong: "#d2c5a6", accent: "#8c5f00", secondary: "#0d7269" },
   },
 ];
@@ -73,8 +73,8 @@ export const THEMES: ThemePreset[] = [
  * is chosen while the festive look is on (1 December to 6 January).
  */
 export const CHRISTMAS: { dark: Palette; light: Palette } = {
-  light: { bg: "#f3f7f5", surface: "#ffffff", surface2: "#e9f2ed", surface3: "#dbe9e1", border: "#d3e2d9", borderStrong: "#a9c4b5", text: "#1a2420", muted: "#46574f", subtle: "#6c7d75", accent: "#b51f30", secondary: "#1d7a4c" },
-  dark: { bg: "#0b1511", surface: "#111f19", surface2: "#172a21", surface3: "#20382c", border: "#21392d", borderStrong: "#365646", text: "#eef6f1", muted: "#a8c2b5", subtle: "#7a9588", accent: "#ff7077", secondary: "#f2c14e" },
+  light: { bg: "#f3f7f5", surface: "#ffffff", surface2: "#e9f2ed", surface3: "#dbe9e1", border: "#d3e2d9", borderStrong: "#a9c4b5", text: "#1a2420", muted: "#46574f", subtle: "#596962", accent: "#b51f30", secondary: "#1d7a4c" },
+  dark: { bg: "#0b1511", surface: "#111f19", surface2: "#172a21", surface3: "#20382c", border: "#21392d", borderStrong: "#365646", text: "#eef6f1", muted: "#a8c2b5", subtle: "#88a396", accent: "#ff7077", secondary: "#f2c14e" },
 };
 
 export function getTheme(id: string): ThemePreset {
