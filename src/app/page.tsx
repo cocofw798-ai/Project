@@ -105,7 +105,7 @@ export default function Dashboard() {
                 </div>
               )}
             </div>
-            <dl className="flex gap-5 text-sm">
+            <dl className="sticky-note flex gap-5 text-sm">
               <div><dt className="label">Level</dt><dd className="mt-0.5 font-display text-xl">{lv.level}</dd></div>
               <div><dt className="label">XP</dt><dd className="mt-0.5 font-display text-xl">{xp}</dd></div>
               {s.prefs.streaks.show && <div><dt className="label">Streak</dt><dd className="mt-0.5 font-display text-xl">{st}<span className="text-sm text-muted"> d</span></dd></div>}

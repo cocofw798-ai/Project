@@ -19,11 +19,11 @@ const lightBase = { text: "#1c1a22", muted: "#585466", subtle: "#625d70", surfac
 
 export const THEMES: ThemePreset[] = [
   {
-    // The default: cool graphite paper, ink-blue for anything you can press, and
-    // marmalade kept for progress and celebration. At night, ink and lamplight.
-    id: "inkwell", label: "Inkwell",
-    dark: { bg: "#12142a", surface: "#181b35", surface2: "#1f2341", surface3: "#292e52", border: "#2a2f50", borderStrong: "#41476f", text: "#eceef9", muted: "#aeb2cf", subtle: "#9399b8", accent: "#9ea9ff", secondary: "#f2a65a" },
-    light: { bg: "#eef0f4", surface: "#fbfbfd", surface2: "#e6e9f0", surface3: "#dadfe9", border: "#d9dde7", borderStrong: "#b9bfd0", text: "#1b1f3b", muted: "#4f5573", subtle: "#5b6079", accent: "#2e3a9e", secondary: "#b55f0c" },
+    // The default: graph paper. Navy ink for text and outlines, blue pen for
+    // anything you can press, marmalade for progress. At night, a navy notebook.
+    id: "inkwell", label: "Graph paper",
+    dark: { bg: "#141b26", surface: "#1b2433", surface2: "#212c3d", surface3: "#2a3649", border: "#2e3b50", borderStrong: "#4a5a74", text: "#e8eef6", muted: "#a9b5c6", subtle: "#94a1b4", accent: "#8fb2ff", secondary: "#f2a65a" },
+    light: { bg: "#f3f7f6", surface: "#ffffff", surface2: "#eef4f2", surface3: "#e1ebe8", border: "#c9d7d4", borderStrong: "#8aa3a0", text: "#1d2b3a", muted: "#4a5868", subtle: "#56636f", accent: "#2a64d6", secondary: "#b55f0c" },
   },
   {
     id: "sunroom", label: "Sunroom",
@@ -73,7 +73,7 @@ export const THEMES: ThemePreset[] = [
  * is chosen while the festive look is on (1 December to 6 January).
  */
 export const CHRISTMAS: { dark: Palette; light: Palette } = {
-  light: { bg: "#f3f7f5", surface: "#ffffff", surface2: "#e9f2ed", surface3: "#dbe9e1", border: "#d3e2d9", borderStrong: "#a9c4b5", text: "#1a2420", muted: "#46574f", subtle: "#596962", accent: "#b51f30", secondary: "#1d7a4c" },
+  light: { bg: "#f3f7f6", surface: "#ffffff", surface2: "#eef4f2", surface3: "#e1ebe8", border: "#c9d7d4", borderStrong: "#8aa3a0", text: "#1d2b3a", muted: "#4a5868", subtle: "#56636f", accent: "#b51f30", secondary: "#1d7a4c" },
   dark: { bg: "#0b1511", surface: "#111f19", surface2: "#172a21", surface3: "#20382c", border: "#21392d", borderStrong: "#365646", text: "#eef6f1", muted: "#a8c2b5", subtle: "#88a396", accent: "#ff7077", secondary: "#f2c14e" },
 };
 
@@ -134,7 +134,7 @@ export function lightSurfaces(accent: string) {
 export function themeVars(themeId: string, mode: "dark" | "light", customAccent?: string | null): Record<string, string> {
   const p = getTheme(themeId)[mode];
   const accent = isHexColor(customAccent) ? customAccent : p.accent;
-  const sf = mode === "light" && themeId !== "christmas" ? lightSurfaces(accent) : p;
+  const sf = mode === "light" && themeId !== "christmas" && themeId !== "inkwell" ? lightSurfaces(accent) : p;
   return {
     "--bg": sf.bg, "--surface": sf.surface, "--surface-2": sf.surface2, "--surface-3": sf.surface3,
     "--border": sf.border, "--border-strong": sf.borderStrong,
@@ -157,7 +157,7 @@ if(m==="system"){m=matchMedia("(prefers-color-scheme: light)").matches?"light":"
 var dt=new Date(),xm=(dt.getMonth()===11||(dt.getMonth()===0&&dt.getDate()<=6))&&!(pr.festive&&pr.festive.decorations===false);
 var p=xm?C[m]:P[id][m];var a=!xm&&/^#[0-9a-f]{6}$/i.test(pr.customAccent||"")?pr.customAccent:p.accent;
 if(xm)document.documentElement.dataset.festive="on";
-if(m==="light"&&!xm){var X=function(t){var x=parseInt(a.slice(1),16);return"#"+[16,8,0].map(function(s){var v=Math.round((x>>s&255)*t+255*(1-t));return(v<16?"0":"")+v.toString(16)}).join("")};p={bg:"#ffffff",surface:"#ffffff",surface2:X(.07),surface3:X(.13),border:X(.18),borderStrong:X(.34),text:p.text,muted:p.muted,subtle:p.subtle,secondary:p.secondary};}
+if(m==="light"&&!xm&&id!=="inkwell"){var X=function(t){var x=parseInt(a.slice(1),16);return"#"+[16,8,0].map(function(s){var v=Math.round((x>>s&255)*t+255*(1-t));return(v<16?"0":"")+v.toString(16)}).join("")};p={bg:"#ffffff",surface:"#ffffff",surface2:X(.07),surface3:X(.13),border:X(.18),borderStrong:X(.34),text:p.text,muted:p.muted,subtle:p.subtle,secondary:p.secondary};}
 var r=document.documentElement;r.dataset.mode=m;r.dataset.theme=id;
 var cs=document.querySelector('meta[name="color-scheme"]');if(cs)cs.setAttribute("content","only "+m);
 var map={"--bg":p.bg,"--surface":p.surface,"--surface-2":p.surface2,"--surface-3":p.surface3,"--border":p.border,"--border-strong":p.borderStrong,"--text":p.text,"--text-muted":p.muted,"--text-subtle":p.subtle,"--accent":a,"--secondary":p.secondary};

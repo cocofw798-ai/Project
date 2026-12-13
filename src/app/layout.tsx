@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
-// One family for everything: Recursive's casual axis for headings, linear for
-// reading, and its monospace axis for code.
+// Graph-paper look: Nunito for reading and headings, Kalam for handwritten notes,
+// and Recursive's monospace axis for code.
+import "@fontsource-variable/nunito/index.css";
+import "@fontsource/kalam/400.css";
+import "@fontsource/kalam/700.css";
 import "@fontsource-variable/recursive/full.css";
 import "katex/dist/katex.min.css";
 import "./globals.css";
@@ -19,7 +22,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   width: "device-width", initialScale: 1, viewportFit: "cover",
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#eef0f4" }, { media: "(prefers-color-scheme: dark)", color: "#12142a" }],
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f3f7f6" }, { media: "(prefers-color-scheme: dark)", color: "#141b26" }],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
