@@ -2,10 +2,10 @@
 
 @custom-variant dark (&:where([data-mode=dark], [data-mode=dark] *));
 
-/* Defaults (Inkwell, light) so the page is styled even if the boot script fails. */
+/* Defaults (Inkwell, light: white, tinted by the accent) so the page is styled even if the boot script fails. */
 :root {
-  --bg: #eef0f4; --surface: #fbfbfd; --surface-2: #e6e9f0; --surface-3: #dadfe9;
-  --border: #d9dde7; --border-strong: #b9bfd0;
+  --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f1f8; --surface-3: #e4e5f2;
+  --border: #d9dcee; --border-strong: #b8bcde;
   --text: #1b1f3b; --text-muted: #4f5573; --text-subtle: #71778f;
   --accent: #2e3a9e; --secondary: #b55f0c; --accent-contrast: #ffffff;
   --success: #17804f; --warning: #94620a; --danger: #b8303d;

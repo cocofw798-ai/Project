@@ -91,7 +91,7 @@ function Appearance() {
             {THEMES.map((t) => (
               <button key={t.id} role="radio" aria-checked={p.theme === t.id} onClick={() => updatePrefs({ theme: t.id, customAccent: null })}
                 className={cx("flex items-center gap-2 rounded-lg border p-2 text-left text-sm", p.theme === t.id ? "border-accent" : "border-border hover:border-border-strong")}>
-                <span className="flex h-6 w-10 overflow-hidden rounded" aria-hidden><span className="flex-1" style={{ background: t.dark.bg }} /><span className="flex-1" style={{ background: t.dark.accent }} /><span className="flex-1" style={{ background: t.light.bg }} /></span>
+                <span className="flex h-6 w-10 overflow-hidden rounded" aria-hidden><span className="flex-1" style={{ background: t.dark.bg }} /><span className="flex-1" style={{ background: t.dark.accent }} /><span className="flex-1" style={{ background: t.light.accent }} /></span>
                 {t.label}
               </button>
             ))}

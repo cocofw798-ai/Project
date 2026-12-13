@@ -97,13 +97,36 @@ export function isHexColor(v: unknown): v is string {
   return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
 }
 
+/** Mix two #rrggbb colours; t is the share of a (0..1). */
+export function mixHex(a: string, b: string, t: number): string {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = (s: number) => Math.round(((pa >> s) & 255) * t + ((pb >> s) & 255) * (1 - t));
+  return "#" + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1);
+}
+
+/**
+ * Light mode is white paper tinted by the chosen colour, never grey: the page and
+ * cards are white, and every quieter surface and rule is a wash of the accent.
+ * The same numbers are inlined in themeBootScript; keep the two in step.
+ */
+export function lightSurfaces(accent: string) {
+  return {
+    bg: "#ffffff", surface: "#ffffff",
+    surface2: mixHex(accent, "#ffffff", 0.07),
+    surface3: mixHex(accent, "#ffffff", 0.13),
+    border: mixHex(accent, "#ffffff", 0.18),
+    borderStrong: mixHex(accent, "#ffffff", 0.34),
+  };
+}
+
 /** Variables written to <html style>. Pure so it can also run in the pre-hydration script. */
 export function themeVars(themeId: string, mode: "dark" | "light", customAccent?: string | null): Record<string, string> {
   const p = getTheme(themeId)[mode];
   const accent = isHexColor(customAccent) ? customAccent : p.accent;
+  const sf = mode === "light" ? lightSurfaces(accent) : p;
   return {
-    "--bg": p.bg, "--surface": p.surface, "--surface-2": p.surface2, "--surface-3": p.surface3,
-    "--border": p.border, "--border-strong": p.borderStrong,
+    "--bg": sf.bg, "--surface": sf.surface, "--surface-2": sf.surface2, "--surface-3": sf.surface3,
+    "--border": sf.border, "--border-strong": sf.borderStrong,
     "--text": p.text, "--text-muted": p.muted, "--text-subtle": p.subtle,
     "--accent": accent, "--secondary": p.secondary,
     "--accent-contrast": readableOn(accent),
@@ -121,6 +144,7 @@ var P=${presets};var s=JSON.parse(localStorage.getItem(${JSON.stringify(storageK
 var pr=(s&&s.prefs)||{};var id=P[pr.theme]?pr.theme:"inkwell";var m=pr.mode||"light";
 if(m==="system"){m=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}
 var p=P[id][m];var a=/^#[0-9a-f]{6}$/i.test(pr.customAccent||"")?pr.customAccent:p.accent;
+if(m==="light"){var X=function(t){var x=parseInt(a.slice(1),16);return"#"+[16,8,0].map(function(s){var v=Math.round((x>>s&255)*t+255*(1-t));return(v<16?"0":"")+v.toString(16)}).join("")};p={bg:"#ffffff",surface:"#ffffff",surface2:X(.07),surface3:X(.13),border:X(.18),borderStrong:X(.34),text:p.text,muted:p.muted,subtle:p.subtle,secondary:p.secondary};}
 var r=document.documentElement;r.dataset.mode=m;r.dataset.theme=id;
 var cs=document.querySelector('meta[name="color-scheme"]');if(cs)cs.setAttribute("content","only "+m);
 var map={"--bg":p.bg,"--surface":p.surface,"--surface-2":p.surface2,"--surface-3":p.surface3,"--border":p.border,"--border-strong":p.borderStrong,"--text":p.text,"--text-muted":p.muted,"--text-subtle":p.subtle,"--accent":a,"--secondary":p.secondary};
