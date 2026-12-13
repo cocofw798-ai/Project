@@ -14,14 +14,20 @@ function runBoot(prefs: Record<string, unknown>) {
 }
 
 describe("light mode", () => {
+  it("graph paper keeps its own paper colour", () => {
+    const v = themeVars("inkwell", "light");
+    expect(v["--bg"]).toBe("#f3f7f6");
+    expect(v["--surface"]).toBe("#ffffff");
+  });
+
   it("is white, with quieter surfaces tinted by the accent instead of grey", () => {
-    for (const t of THEMES) {
+    for (const t of THEMES.filter((t) => t.id !== "inkwell")) {
       const v = themeVars(t.id, "light");
       expect(v["--bg"]).toBe("#ffffff");
       expect(v["--surface"]).toBe("#ffffff");
       expect(v["--surface-2"]).not.toBe(t.light.surface2);
     }
-    const red = themeVars("inkwell", "light", "#cc0000");
+    const red = themeVars("ocean", "light", "#cc0000");
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(red["--border-strong"].slice(i, i + 2), 16));
     expect(r).toBeGreaterThan(g); expect(g).toBe(b);
   });

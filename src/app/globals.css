@@ -60,8 +60,9 @@
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --font-sans: "Recursive Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Recursive Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-hand: "Kalam", "Nunito Variable", cursive;
   --font-mono: "Recursive Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -89,15 +90,15 @@ body {
 
 /* Typography scale */
 /* Headings use the casual, brush-like side of Recursive; reading text stays linear. */
-.h-page { font-family: var(--font-display); font-size: clamp(1.75rem, 1.25rem + 1.6vw, 2.5rem); line-height: 1.08; font-weight: 780; letter-spacing: -0.025em; font-variation-settings: "CASL" 1, "CRSV" 1, "MONO" 0; }
-.h-section { font-family: var(--font-display); font-size: 1.3rem; line-height: 1.2; font-weight: 720; letter-spacing: -0.015em; font-variation-settings: "CASL" 1, "CRSV" 1, "MONO" 0; }
+.h-page { font-family: var(--font-display); font-size: clamp(1.75rem, 1.25rem + 1.6vw, 2.5rem); line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
+.h-section { font-family: var(--font-display); font-size: 1.3rem; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; }
 .h-sub { font-size: 1rem; font-weight: 650; line-height: 1.35; }
 .label { font-size: 0.8rem; font-weight: 600; color: var(--text-subtle); }
 
 /* Lesson prose */
 .prose-lesson { font-size: 1.02rem; line-height: 1.72; color: var(--text); }
 .prose-lesson p { margin: 0.75em 0; }
-.prose-lesson h3 { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; font-variation-settings: "CASL" 1, "CRSV" 1; margin: 1.4em 0 0.4em; }
+.prose-lesson h3 { font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; margin: 1.4em 0 0.4em; }
 .prose-lesson ul, .prose-lesson ol { margin: 0.6em 0; padding-left: 1.4em; }
 .prose-lesson ul { list-style: disc; }
 .prose-lesson ol { list-style: decimal; }
@@ -908,3 +909,39 @@ body { isolation: isolate; }
 @keyframes vacuum-blink { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .item-drop, .item-bump, .globe-snow, .laptop-code, .vacuum-light { animation: none !important; } }
 :root[data-reduced-motion="on"] :is(.item-drop, .item-bump, .globe-snow, .laptop-code, .vacuum-light) { animation: none !important; }
+
+/* ---------- Graph paper ----------
+   The whole app is a study notebook: squared paper, navy ink outlines, blue-pen
+   actions with a little offset shadow, handwritten labels and a yellow sticky
+   note. Colours come from the theme variables, so every theme and Christmas
+   wear it too. */
+:root {
+  --ink: color-mix(in oklab, var(--text) 88%, var(--bg));
+  --grid: color-mix(in oklab, var(--text) 8%, var(--bg));
+  --pen-shadow: color-mix(in oklab, var(--accent) 75%, transparent);
+  --marker: #ffe66d; --marker-edge: #e2c94b; --marker-ink: #1d2b3a;
+}
+:root[data-mode="dark"] { --grid: color-mix(in oklab, var(--text) 6%, var(--bg)); --marker: #f3dc6a; --marker-edge: #c9b350; }
+html, body {
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+/* Handwritten labels: the small line above a heading, and stat captions. */
+.label, .hand { font-family: var(--font-hand); font-size: 1rem; font-weight: 400; line-height: 1.25; color: var(--accent-text); }
+/* Panels: white paper with a navy ink outline and a blue-pen shadow. */
+.card { border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--pen-shadow); }
+.border.border-border.bg-surface { border-color: var(--ink); border-width: 1.5px; }
+/* Main buttons: blue pen, ink outline, pressed down when tapped. */
+.press.bg-accent { border: 1.5px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); font-weight: 700; }
+.press.bg-accent:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+.press.bg-surface-2.border-border { border-style: dashed; border-color: var(--border-strong); }
+/* Bottom bar: ruled off in ink, the current page underlined in pen. */
+nav[aria-label="Main"].border-t { border-top: 1.5px solid var(--ink); }
+nav[aria-label="Main"] .nav-hop.text-accent-text { font-weight: 800; box-shadow: inset 0 -3px 0 var(--accent); }
+/* A yellow sticky note, slightly crooked. */
+.sticky-note { background: var(--marker); color: var(--marker-ink); padding: 0.7rem 0.95rem; box-shadow: 0 2px 0 var(--marker-edge); transform: rotate(-2deg); border-radius: 2px; }
+.sticky-note .label, .sticky-note .text-muted { color: var(--marker-ink); }
+/* The cats talk in handwriting. */
+.roam-bubble { font-family: var(--font-hand); font-size: 1.02rem; }
+@media (prefers-reduced-motion: reduce) { .sticky-note { transform: none; } }
