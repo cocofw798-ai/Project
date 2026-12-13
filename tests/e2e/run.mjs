@@ -318,13 +318,18 @@ await step("in browsers that recolour drawings, cats are painted on a canvas in 
   assert(r.svgOpacity === "0", "the drawing hides once the canvas is painted");
   assert(r.painted > 2000 && r.quillWhite > 200, `canvas should hold Quill in true white, got ${JSON.stringify(r)}`);
   await page.screenshot({ path: `${SHOTS}/08-cat-canvas.png`, clip: { x: 240, y: 60, width: 700, height: 360 } });
-  // Touch still lands on the (invisible) drawing.
+  // Touch still lands on the (invisible) drawing. The cat may be mid-dash, so find it again each try.
   const cat = page.getByRole("button", { name: /your companion/ });
-  const box = await cat.boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.7);
-  await page.mouse.down();
-  await page.getByText("purring…").waitFor({ timeout: 3000 });
-  await page.mouse.up();
+  for (let attempt = 0; ; attempt++) {
+    const box = await cat.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.7);
+    await page.mouse.down();
+    const ok = await page.getByText("purring…").waitFor({ timeout: 3000 }).then(() => true, () => false);
+    await page.mouse.up();
+    if (ok) break;
+    assert(attempt < 2, "holding the cat strokes it");
+    await page.waitForTimeout(800);
+  }
   await page.evaluate(() => localStorage.removeItem("pawprint.catCanvas"));
   await page.goto(BASE + "/");
   await page.locator("svg.cat--white").first().waitFor();

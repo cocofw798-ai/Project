@@ -55,6 +55,9 @@ describe("cat personalities", () => {
             const left = (["groom", "knead", "wiggle", "purr", "hop", "peer"] as const).filter((k) => m.view[k]);
             expect(left, `${cat.id} still ${left.join(", ")} (from ${pose})`).toEqual([]);
             expect(m.view.effect).toBeNull();
+            expect(m.view.prop, `${cat.id} left a prop out (from ${pose})`).toBeNull();
+            expect(m.view.stuffed).toBe(false);
+            expect(m.view.shadow).toBe(false);
             expect(["normal", "lick"]).toContain(m.view.mouth);
           }
         }
@@ -178,7 +181,7 @@ describe("cat personalities", () => {
           if (w <= 0) continue;
           const m = mockActor({ pose }, { canWalk: true, pointer: { dx: 0, dy: 0, near: true } });
           const orig = m.a.set;
-          m.a.set = (p) => { orig(p); for (const [k, v] of Object.entries(p)) if (v === true || (typeof v === "number" && ["jiggle", "stumble", "wave"].includes(k) && v > 0)) keys.add(k); };
+          m.a.set = (p) => { orig(p); for (const [k, v] of Object.entries(p)) if (k === "prop" && v) keys.add(`prop:${v}`); else if (k === "effect" && v) keys.add(`fx:${v}`); else if (v === true || (typeof v === "number" && ["jiggle", "stumble", "wave"].includes(k) && v > 0)) keys.add(k); };
           await s(m.a).catch((e) => { if (String(e).indexOf("stop") < 0) throw e; });
         }
       }
@@ -187,6 +190,12 @@ describe("cat personalities", () => {
     for (const k of ["shy", "shadow", "slip", "stumble", "wave"]) expect(used.black.has(k), `Ink ${k}`).toBe(true);
     for (const k of ["jiggle", "rock", "melt"]) expect(used.orange.has(k), `Marmalade ${k}`).toBe(true);
     for (const k of ["chase", "trot", "rock"]) expect(used.white.has(k), `Quill ${k}`).toBe(true);
+    for (const k of ["prop:book", "fx:butterfly-nose", "fx:notes", "prop:box"]) expect(used.black.has(k), `Ink ${k}`).toBe(true);
+    for (const k of ["prop:bowl", "prop:empty-bowl", "stuffed", "fx:dream", "prop:box", "fx:zzz"]) expect(used.orange.has(k), `Marmalade ${k}`).toBe(true);
+    for (const k of ["prop:yarn", "prop:laser", "fx:butterfly", "prop:box", "prop:bowl"]) expect(used.white.has(k), `Quill ${k}`).toBe(true);
+    for (const k of ["prop:book", "prop:yarn", "prop:laser"]) expect(used.orange.has(k), `Marmalade ${k}`).toBe(false);
+    expect(used.white.has("prop:book"), "Quill reading").toBe(false);
+    expect(used.black.has("prop:laser") || used.black.has("prop:bowl"), "Ink eating or chasing lasers").toBe(false);
     // …and doesn't borrow the others' signature moves.
     for (const k of ["shadow", "shy", "chase", "stumble"]) expect(used.orange.has(k), `Marmalade ${k}`).toBe(false);
     for (const k of ["shadow", "shy", "melt", "jiggle"]) expect(used.white.has(k), `Quill ${k}`).toBe(false);

@@ -19,7 +19,9 @@ export type Eyes = "open" | "blink" | "half" | "closed" | "wide";
 export type Pupils = "slit" | "round" | "wide";
 export type Mouth = "normal" | "yawn" | "lick" | "open" | "chatter" | "blep";
 /** Something in the air the cat is watching: a dust mote or a moth. */
-export type Effect = null | "mote" | "moth" | "zzz";
+export type Effect = null | "mote" | "moth" | "zzz" | "hearts" | "alert" | "huh" | "sweat" | "sparkle" | "dream" | "notes" | "butterfly" | "butterfly-nose";
+/** Something the cat is using: a book to read, a bowl, a box too small for it, yarn, a laser dot. */
+export type Prop = null | "book" | "bowl" | "empty-bowl" | "box" | "yarn" | "laser";
 export type Ears = "neutral" | "forward" | "back" | "droop";
 export type TailMood = "idle" | "thump" | "up" | "flick" | "lash";
 
@@ -85,12 +87,19 @@ export type CatView = {
   trot: boolean;
   /** Spinning round after its own tail (Quill). */
   chase: boolean;
+  /** The thing it's playing with or using, drawn with the cat. */
+  prop: Prop;
+  /** Each increment plays the prop's move: the book lowers, the yarn rolls, the bowl rattles, the box wobbles. */
+  propBump: number;
+  /** Just ate: the belly is rounder for a while. */
+  stuffed: boolean;
 };
 
 export const DEFAULT_VIEW: CatView = {
   pose: "sit", eyes: "open", pupils: "slit", look: 0, lookY: 0, mouth: "normal", tilt: 0, pawUp: false, pawTap: false, groom: false, knead: false, wiggle: false,
   effect: null, hop: false, purr: false, ears: "neutral", earTwitch: null, tail: "idle", nod: 0, glasses: 0, turn: null, peer: false, shake: 0,
   slip: false, shy: false, blush: false, shadow: false, wave: 0, stumble: 0, jiggle: 0, rock: false, melt: false, trot: false, chase: false,
+  prop: null, propBump: 0, stuffed: false,
 };
 
 export type Build = "slim" | "chunky";
@@ -741,7 +750,7 @@ function Sit({ cat, v }: { cat: CatDef; v: CatView }) {
       </g>
       {front && <Tail shape={TAILS.wrap} cat={cat} v={v} />}
       <PlacedHead cat={cat} v={v.groom ? { ...v, turn: 0, peer: false, tilt: -10, lookY: 1, mouth: "lick", eyes: v.eyes === "open" ? "half" : v.eyes } : v} pose="sit" />
-      {v.shy && <ShyPaw cat={cat} pose="sit" />}
+      {v.shy && v.prop !== "book" && <ShyPaw cat={cat} pose="sit" />}
     </g>
   );
 }
@@ -1028,6 +1037,193 @@ function EffectLayer({ effect }: { effect: Effect }) {
   return null;
 }
 
+/** Where to float things over the head for this pose: above it, at its scale. */
+function headAt(cat: CatDef, pose: Pose) {
+  const [x, y, sc] = HEAD_POS[cat.build][pose];
+  return { x, y, sc };
+}
+
+const HEART = "M 0 3.4 C -4.6 0.2 -5 -3.6 -2.4 -4 C -1.1 -4.2 -0.3 -3.4 0 -2.4 C 0.3 -3.4 1.1 -4.2 2.4 -4 C 5 -3.6 4.6 0.2 0 3.4 Z";
+const STAR = "M 0 -4.4 L 1 -1 L 4.4 0 L 1 1 L 0 4.4 L -1 1 L -4.4 0 L -1 -1 Z";
+const NOTE = "M 1.6 -6 L 1.6 1.6 C 1.6 3.2 -0.4 4 -1.6 3.4 C -2.8 2.8 -2.4 1 -0.8 0.6 C -0.2 0.4 0.4 0.5 0.8 0.7 L 0.8 -6.6 L 4.4 -5.4 L 4.4 -4.2 Z";
+
+function Butterfly({ hue }: { hue: string }) {
+  return (
+    <g className="cat-fx-bfly-body">
+      <g className="cat-fx-wings">
+        <path d="M 0 0 C -3 -6 -8 -7 -7.6 -2.6 C -7.4 0 -4 0.6 0 0 Z" fill={hue} />
+        <path d="M 0 0 C -2.6 2 -5.6 4.6 -3.8 5.4 C -2.2 6 -0.8 3 0 0 Z" fill={hue} opacity={0.85} />
+        <path d="M 0 0 C 3 -6 8 -7 7.6 -2.6 C 7.4 0 4 0.6 0 0 Z" fill={hue} />
+        <path d="M 0 0 C 2.6 2 5.6 4.6 3.8 5.4 C 2.2 6 0.8 3 0 0 Z" fill={hue} opacity={0.85} />
+        <circle cx={-4.6} cy={-3} r={1.1} fill="#fff" opacity={0.8} /><circle cx={4.6} cy={-3} r={1.1} fill="#fff" opacity={0.8} />
+      </g>
+      <ellipse cx={0} cy={0.4} rx={0.8} ry={3} fill="#3a2a2a" />
+    </g>
+  );
+}
+
+/** Little signs of what the cat feels, floating over its head. */
+function HeadFx({ cat, pose, effect }: { cat: CatDef; pose: Pose; effect: Effect }) {
+  const { x, y, sc } = headAt(cat, pose);
+  const top = y - 24 * sc;
+  switch (effect) {
+    case "zzz": return <Zzz cat={cat} pose={pose} />;
+    case "hearts":
+      return (
+        <g transform={`translate(${x} ${top})`} fill="#ff5c86">
+          {[[-8, 0, 0], [7, 4, 0.5], [0, -2, 1.05], [11, -4, 1.5]].map(([dx, dy, d], i) => (
+            <g key={i} transform={`translate(${dx} ${dy})`}><g className="cat-fx-rise" style={{ animationDelay: `${d}s` }}><path d={HEART} transform={`scale(${1 + (i % 2) * 0.3})`} /></g></g>
+          ))}
+        </g>
+      );
+    case "alert":
+      return (
+        <g transform={`translate(${x + 4} ${top - 4})`}><g className="cat-fx-pop">
+          <path d="M -2.4 -14 L 2.4 -14 L 1.4 -2 L -1.4 -2 Z" fill="#ffb21e" stroke="#7a4a00" strokeWidth={0.8} strokeLinejoin="round" />
+          <circle cx={0} cy={2.4} r={1.9} fill="#ffb21e" stroke="#7a4a00" strokeWidth={0.8} />
+        </g></g>
+      );
+    case "huh":
+      return (
+        <g transform={`translate(${x + 10} ${top - 2})`}><g className="cat-fx-pop cat-fx-sway">
+          <path d="M -4 -9 C -4 -14.5 4.6 -14.5 4.6 -9 C 4.6 -5.6 0.4 -5.2 0.4 -1.6" fill="none" stroke="var(--accent)" strokeWidth={2.6} strokeLinecap="round" />
+          <circle cx={0.4} cy={3} r={1.6} fill="var(--accent)" />
+        </g></g>
+      );
+    case "sweat":
+      return (
+        <g transform={`translate(${x + 19 * sc} ${y - 12 * sc})`}><g className="cat-fx-drip">
+          <path d="M 0 -4.6 C 1.6 -1.6 3 0.4 3 2 C 3 3.8 1.6 5 0 5 C -1.6 5 -3 3.8 -3 2 C -3 0.4 -1.6 -1.6 0 -4.6 Z" fill="#8fd0ff" stroke="#3a8fd0" strokeWidth={0.7} />
+          <ellipse cx={-1} cy={2} rx={0.7} ry={1.2} fill="#fff" opacity={0.8} />
+        </g></g>
+      );
+    case "sparkle":
+      return (
+        <g transform={`translate(${x} ${y})`} fill="#ffd34d">
+          {[[-26, -18, 0, 1], [24, -22, 0.4, 0.8], [28, 4, 0.8, 0.6], [-24, 8, 1.2, 0.7], [2, -34, 0.6, 0.9]].map(([dx, dy, d, k], i) => (
+            <g key={i} transform={`translate(${dx * sc} ${dy * sc})`}><g className="cat-fx-twinkle" style={{ animationDelay: `${d}s` }}><path d={STAR} transform={`scale(${k * 1.2})`} /></g></g>
+          ))}
+        </g>
+      );
+    case "dream":
+      return (
+        <g transform={`translate(${x + 18 * sc} ${y - 22 * sc})`}><g className="cat-fx-dream">
+          <circle cx={0} cy={6} r={1.6} fill="var(--surface)" stroke="var(--border-strong)" strokeWidth={0.8} />
+          <circle cx={5} cy={0} r={2.6} fill="var(--surface)" stroke="var(--border-strong)" strokeWidth={0.8} />
+          <path d="M 8 -10 C 6 -18 16 -22 20 -18 C 24 -24 36 -22 36 -14 C 42 -12 40 -2 34 -2 C 30 2 20 2 18 -1 C 12 0 6 -4 8 -10 Z" fill="var(--surface)" stroke="var(--border-strong)" strokeWidth={0.9} />
+          <g transform="translate(23 -11)">
+            <path d="M -8 0 C -4 -5 4 -5 7 0 C 4 5 -4 5 -8 0 Z" fill="#ff9a3c" />
+            <path d="M 6 0 L 11 -4 L 11 4 Z" fill="#ff9a3c" />
+            <circle cx={-4.6} cy={-0.8} r={0.9} fill="#333" />
+          </g>
+        </g></g>
+      );
+    case "notes":
+      return (
+        <g transform={`translate(${x + 14 * sc} ${y - 10 * sc})`} fill="var(--accent)">
+          {[0, 1, 2].map((i) => (
+            <g key={i} transform={`translate(${i * 5} 0)`}><g className="cat-fx-note" style={{ animationDelay: `${i * 0.7}s` }}><path d={NOTE} transform={`scale(${1 + (i % 2) * 0.25})`} /></g></g>
+          ))}
+        </g>
+      );
+    case "butterfly":
+      return <g transform={`translate(${x} ${y})`}><g className="cat-fx-bfly"><Butterfly hue="#7cc4ff" /></g></g>;
+    case "butterfly-nose":
+      // Flutters in and settles right on the end of the nose.
+      return <g transform={`translate(${x} ${y + 7 * sc})`}><g className="cat-fx-bfly-land"><g transform={`scale(${0.7 + sc * 0.2})`}><Butterfly hue="#ffb04d" /></g></g></g>;
+    default:
+      return <EffectLayer effect={effect} />;
+  }
+}
+
+/** Props sit in the drawing with the cat, placed for its pose. */
+function PropLayer({ cat, view }: { cat: CatDef; view: CatView }) {
+  const { prop, pose, propBump } = view;
+  if (!prop) return null;
+  const { x: hx, y: hy, sc } = headAt(cat, pose);
+  const fat = cat.build === "chunky";
+  const p = cat.palette;
+  if (prop === "book") {
+    if (pose !== "sit") return null;
+    // Held up in both paws; we see its cover. Raised over the face when shy.
+    const by = fat ? 108 : 102;
+    return (
+      <g transform={`translate(112 ${by})`}>
+        <g className={`cat-prop-book${view.shy ? " is-up" : ""}`}>
+          <g key={propBump} className={propBump ? "cat-prop-book-peek" : undefined}>
+            <path d="M 0 -1 L -21 -4 L -22 17 L 0 20 Z" fill="#7d2e3a" stroke="#4a1820" strokeWidth={0.8} strokeLinejoin="round" />
+            <path d="M 0 -1 L 21 -4 L 22 17 L 0 20 Z" fill="#8f3644" stroke="#4a1820" strokeWidth={0.8} strokeLinejoin="round" />
+            <path d="M -1.4 -1 L 1.4 -1 L 1.4 20 L -1.4 20 Z" fill="#5a1f29" />
+            <path d="M 5 3 L 17 1.4 M 5 6 L 14 4.8" stroke="#e8c36a" strokeWidth={1.2} strokeLinecap="round" />
+            <path d="M -17 1.6 L -5 3 L -5 9 L -17 7.8 Z" fill="none" stroke="#e8c36a" strokeWidth={0.8} />
+            <path d="M -20 -4.4 L 0 -1.6 L 20 -4.4" fill="none" stroke="#f6efe0" strokeWidth={1.4} />
+            {/* paws holding it */}
+            <ellipse cx={-21} cy={12} rx={4.6} ry={5.6} fill={p.light ?? p.fur} stroke={p.edge} strokeWidth={0.6} />
+            <ellipse cx={21} cy={12} rx={4.6} ry={5.6} fill={p.light ?? p.fur} stroke={p.edge} strokeWidth={0.6} />
+          </g>
+        </g>
+      </g>
+    );
+  }
+  if (prop === "bowl" || prop === "empty-bowl") {
+    const full = prop === "bowl" && !view.stuffed;
+    const bx = pose === "sit" ? 168 : pose === "crouch" ? hx + 8 : pose === "lie" ? hx + 26 : 170;
+    return (
+      <g transform={`translate(${bx} 160) scale(1.55)`}>
+        <g key={propBump} className={propBump ? "cat-prop-rattle" : undefined}>
+          {full && <path d="M -10 -7 C -8 -13 8 -13 10 -7 Z" fill="#9a5b2e" />}
+          {full && <><circle cx={-4} cy={-9.4} r={1.4} fill="#c07a3e" /><circle cx={3} cy={-10} r={1.3} fill="#c07a3e" /><circle cx={0} cy={-8} r={1.2} fill="#7d4622" /></>}
+          <path d="M -13 -7 L 13 -7 L 10 0 L -10 0 Z" fill="#4f8fd6" stroke="#2c5d99" strokeWidth={0.8} strokeLinejoin="round" />
+          <ellipse cx={0} cy={-7} rx={13} ry={2.2} fill="#78b0ee" stroke="#2c5d99" strokeWidth={0.8} />
+          <path d="M -6 -3.4 C -4 -1.6 -1 -1.6 0 -3.4 C 1 -1.6 4 -1.6 6 -3.4" fill="none" stroke="#fff" strokeWidth={0.9} opacity={0.8} />
+        </g>
+      </g>
+    );
+  }
+  if (prop === "box") {
+    if (pose !== "sit") return null;
+    // Always one size too small. Marmalade spills over both sides.
+    const w = fat ? 66 : 70, top = fat ? 116 : 112;
+    return (
+      <g transform={`translate(112 0)`}>
+        <g key={propBump} className={propBump ? "cat-prop-wobble" : undefined}>
+          <path d={`M ${-w / 2} ${top} L ${-w / 2 - 12} ${top - 12} L ${-w / 2 + 6} ${top - 9} L ${-w / 2 + 10} ${top} Z`} fill="#b98448" stroke="#7a5228" strokeWidth={0.8} strokeLinejoin="round" />
+          <path d={`M ${w / 2} ${top} L ${w / 2 + 12} ${top - 12} L ${w / 2 - 6} ${top - 9} L ${w / 2 - 10} ${top} Z`} fill="#b98448" stroke="#7a5228" strokeWidth={0.8} strokeLinejoin="round" />
+          <rect x={-w / 2} y={top} width={w} height={161 - top} rx={1.5} fill="#d39d5c" stroke="#7a5228" strokeWidth={0.9} />
+          <rect x={-w / 2} y={top} width={w} height={4} fill="#b98448" />
+          <rect x={-5} y={top} width={10} height={161 - top} fill="#e6c27e" opacity={0.75} />
+          <path d={`M ${-w / 2 + 7} ${top + 16} l 6 0 m -3 -3 l 0 6`} stroke="#7a5228" strokeWidth={1} strokeLinecap="round" opacity={0.7} />
+          <path d={`M ${w / 2 - 15} ${top + 30} l 8 -4 m -6 7 l 8 -4`} stroke="#7a5228" strokeWidth={0.9} strokeLinecap="round" opacity={0.6} />
+        </g>
+      </g>
+    );
+  }
+  if (prop === "yarn") {
+    const at: [number, number] = pose === "sprawl" ? [hx - 30, hy - 40] : pose === "sit" ? [156, 152] : [hx + 28, 152];
+    return (
+      <g transform={`translate(${at[0]} ${at[1]}) scale(1.25)`}>
+        <g key={propBump} className={propBump ? (pose === "sprawl" ? "cat-prop-bat" : "cat-prop-roll") : "cat-prop-idle"}>
+          <path d="M 4 6 C 12 10 18 6 24 9 C 28 11 30 8 33 9" fill="none" stroke="#e86a92" strokeWidth={1.2} strokeLinecap="round" />
+          <circle r={8} fill="#f07fa3" stroke="#b8466c" strokeWidth={0.8} />
+          <path d="M -7 -3 C -2 -6 4 -6 7 -2 M -7.6 1 C -2 -2 4 -1 7.6 2 M -5 5.6 C -1 3 3 3 5.4 5.6 M -3 -7.4 C -6 -2 -5 3 -1 7.6" fill="none" stroke="#b8466c" strokeWidth={0.8} opacity={0.8} />
+          <circle cx={-2.6} cy={-3} r={1.8} fill="#fff" opacity={0.35} />
+        </g>
+      </g>
+    );
+  }
+  if (prop === "laser") {
+    return (
+      <g className="cat-prop-laser" style={{ transformBox: "view-box" } as React.CSSProperties}>
+        <circle r={6} fill="#ff2a2a" opacity={0.18} />
+        <circle r={2.2} fill="#ff2a2a" />
+        <circle r={0.9} fill="#fff" opacity={0.8} />
+      </g>
+    );
+  }
+  void sc;
+  return null;
+}
+
 /** Seconds per stride at an ordinary walk (matches --gait in globals.css). */
 const GAIT_S: Record<string, number> = { black: 0.92, orange: 1.3, white: 0.62 };
 const NO_EXTRAS: CatExtras = {};
@@ -1060,7 +1256,7 @@ export function CatSvg({ cat, view: v0, walking = false, size = 200, label, gait
     <ExtrasContext.Provider value={worn}>
     <PaintContext.Provider value={paints}>
     <span className="cat-art relative inline-block">
-    <svg ref={svgRef} viewBox="0 0 200 170" width={size} height={h} className={`cat-svg cat--${cat.id} block overflow-visible${view.shadow ? " is-shadow" : ""}`} role="img" aria-label={label ?? cat.label}
+    <svg ref={svgRef} viewBox="0 0 200 170" width={size} height={h} className={`cat-svg cat--${cat.id} block overflow-visible${view.shadow ? " is-shadow" : ""}${view.stuffed ? " is-stuffed" : ""}`} role="img" aria-label={label ?? cat.label}
       style={gait !== 1 ? ({ "--gait": `${(GAIT_S[cat.id] ?? 1) / gait}s` } as React.CSSProperties) : undefined}>
       <PaintDefs id={id} p={cat.palette} />
       <ellipse className="cat-ground" cx={104} cy={160.5} rx={cat.build === "chunky" ? 72 : 50} ry={3.6} fill="var(--text)" opacity={0.1} />
@@ -1083,8 +1279,9 @@ export function CatSvg({ cat, view: v0, walking = false, size = 200, label, gait
       </g>
       </g>
       </g>
+      <PropLayer cat={cat} view={view} />
       {view.shadow && <GlowEyes cat={cat} view={view} id={id} />}
-      {view.effect === "zzz" ? <Zzz cat={cat} pose={view.pose} /> : <EffectLayer effect={view.effect} />}
+      <HeadFx cat={cat} pose={view.pose} effect={view.effect} />
     </svg>
     {canvas}
     </span>

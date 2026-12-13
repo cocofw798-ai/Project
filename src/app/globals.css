@@ -429,7 +429,6 @@ body {
 .cat-glasses { transition: transform .9s cubic-bezier(.5,0,.6,1); }
 .cat-glasses.is-slipped { transform: translateY(2.8px); }
 /* Into the dark: the body fades and two eyes glow. */
-.cat-body-art { transition: opacity 1.4s ease, filter 1.4s ease; }
 .cat-svg.is-shadow .cat-body-art { filter: brightness(.12) saturate(0); }
 .cat-svg.is-shadow .cat-ground { opacity: .03; transition: opacity 1.4s; }
 .cat-glow { animation: cat-glow-in 1.6s ease-in both; }
@@ -441,6 +440,52 @@ body {
 @keyframes cat-z { 0% { opacity: 0; transform: translate(0,0); } 20% { opacity: .9; } 100% { opacity: 0; transform: translate(10px,-22px); } }
 @media (prefers-reduced-motion: reduce) { .cat-z { animation: none; opacity: .7; } .cat-glow { animation: none; } }
 :root[data-reduced-motion="on"] .cat-z { opacity: .7; }
+
+/* ---------------- Things the cats feel, and things they play with ---------------- */
+.cat-fx-rise { opacity: 0; animation: cat-fx-rise 2.2s ease-out infinite; }
+@keyframes cat-fx-rise { 0% { opacity: 0; transform: translate(0,4px) scale(.5); } 15% { opacity: 1; transform: translate(0,0) scale(1.05); } 70% { opacity: .9; } 100% { opacity: 0; transform: translate(3px,-22px) scale(.8); } }
+.cat-fx-pop { transform-origin: 50% 100%; animation: cat-fx-pop .5s cubic-bezier(.3,1.8,.5,1) both; }
+@keyframes cat-fx-pop { from { transform: scale(0) translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+.cat-fx-sway { animation: cat-fx-pop .5s cubic-bezier(.3,1.8,.5,1) both, cat-fx-sway 1.6s ease-in-out .5s infinite; }
+@keyframes cat-fx-sway { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+.cat-fx-drip { animation: cat-fx-drip 1.8s ease-in infinite; }
+@keyframes cat-fx-drip { 0% { opacity: 0; transform: translateY(-3px) scale(.6); } 20% { opacity: 1; transform: none; } 80% { opacity: 1; transform: translateY(7px); } 100% { opacity: 0; transform: translateY(9px); } }
+.cat-fx-twinkle { opacity: 0; transform-origin: 50% 50%; animation: cat-fx-twinkle 1.6s ease-in-out infinite; }
+@keyframes cat-fx-twinkle { 0%,100% { opacity: 0; transform: scale(.2) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+.cat-fx-dream { transform-origin: 0 100%; animation: cat-fx-dream-in .8s ease-out both, cat-fx-bob 3s ease-in-out .8s infinite; }
+@keyframes cat-fx-dream-in { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+@keyframes cat-fx-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2.4px); } }
+.cat-fx-note { opacity: 0; animation: cat-fx-note 2.1s ease-out infinite; }
+@keyframes cat-fx-note { 0% { opacity: 0; transform: translate(0,0) rotate(-10deg); } 20% { opacity: 1; } 50% { transform: translate(5px,-10px) rotate(10deg); } 100% { opacity: 0; transform: translate(2px,-22px) rotate(-6deg); } }
+.cat-fx-bfly { animation: cat-fx-orbit 5.4s ease-in-out infinite; }
+@keyframes cat-fx-orbit { 0% { transform: translate(34px,-30px); } 20% { transform: translate(10px,-46px) rotate(-12deg); } 40% { transform: translate(-30px,-28px) rotate(8deg); } 60% { transform: translate(-22px,-6px); } 80% { transform: translate(18px,-14px) rotate(10deg); } 100% { transform: translate(34px,-30px); } }
+.cat-fx-bfly-land { animation: cat-fx-land 2.6s ease-out both; }
+@keyframes cat-fx-land { 0% { transform: translate(60px,-60px); } 35% { transform: translate(22px,-30px) rotate(-14deg); } 60% { transform: translate(8px,-16px) rotate(10deg); } 85% { transform: translate(1px,-3px); } 100% { transform: none; } }
+.cat-fx-wings { transform-origin: 50% 50%; animation: cat-fx-flap .16s linear infinite; }
+.cat-fx-bfly-land .cat-fx-wings { animation: cat-fx-flap .16s linear 12, cat-fx-flap 1.4s ease-in-out 2s infinite; }
+@keyframes cat-fx-flap { 50% { transform: scaleX(.25); } }
+
+.cat-prop-book { transition: transform .5s cubic-bezier(.3,1.4,.5,1); }
+.cat-prop-book.is-up { transform: translateY(-46px) scale(1.12); }
+.cat--orange .cat-prop-book.is-up { transform: translateY(-50px) scale(1.25); }
+.cat-prop-book-peek { animation: cat-prop-peek 1.8s ease-in-out; }
+@keyframes cat-prop-peek { 0%,100% { transform: none; } 25%,70% { transform: translateY(9px); } }
+.cat-prop-rattle { transform-origin: 50% 100%; animation: cat-prop-rattle .5s ease-in-out; }
+@keyframes cat-prop-rattle { 20% { transform: rotate(-7deg); } 45% { transform: rotate(6deg) translateX(1px); } 70% { transform: rotate(-3deg); } }
+.cat-prop-wobble { transform-origin: 50% 100%; animation: cat-prop-wobble .9s ease-in-out; }
+@keyframes cat-prop-wobble { 15% { transform: scale(1.08,.93); } 35% { transform: rotate(-3deg) scale(.97,1.03); } 60% { transform: rotate(2.4deg); } 80% { transform: rotate(-1deg); } }
+.cat-prop-idle { animation: cat-prop-idle 3.4s ease-in-out infinite; }
+@keyframes cat-prop-idle { 0%,100% { transform: rotate(0); } 50% { transform: rotate(8deg) translateX(.6px); } }
+.cat-prop-roll { animation: cat-prop-roll 1.6s cubic-bezier(.2,.7,.4,1); }
+@keyframes cat-prop-roll { 0% { transform: none; } 45% { transform: translateX(30px) rotate(300deg); } 100% { transform: none; } }
+.cat-prop-bat { animation: cat-prop-bat .9s cubic-bezier(.3,1.5,.5,1); }
+@keyframes cat-prop-bat { 0% { transform: none; } 35% { transform: translate(-6px,-16px) rotate(-120deg); } 100% { transform: none; } }
+.cat-svg .cat-prop-laser { transform-box: view-box; transform-origin: 0 0; animation: cat-prop-laser 4.4s ease-in-out infinite; }
+@keyframes cat-prop-laser { 0% { transform: translate(196px,158px); } 18% { transform: translate(150px,156px); } 30% { transform: translate(176px,159px); } 48% { transform: translate(60px,157px); } 58% { transform: translate(84px,158px); } 76% { transform: translate(18px,156px); } 88% { transform: translate(120px,159px); } 100% { transform: translate(196px,158px); } }
+.cat-svg .cat-belly { transition: scale .9s cubic-bezier(.3,1.4,.5,1); transform-origin: 50% 20%; }
+.cat-svg.is-stuffed .cat-belly { scale: 1.2 1.16; }
+.cat-svg .cat-body-art { transform-origin: 50% 100%; transition: opacity 1.4s ease, filter 1.4s ease, scale .9s cubic-bezier(.3,1.5,.5,1); }
+.cat-svg.is-stuffed .cat-body-art { scale: 1.13 1.02; }
 
 /* ---------------- The birthday letter ---------------- */
 /* Three cats on the welcome screen: shrink together on very narrow phones. */

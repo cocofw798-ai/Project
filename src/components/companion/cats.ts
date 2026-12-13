@@ -80,7 +80,7 @@ export const CATS: CatDef[] = [
     },
     build: "slim", voice: 560, wear: { glasses: true },
     sitTail: "wrap", homePose: "sit", focusPose: "lie", restingEyes: "open", restingEars: "neutral",
-    walkSpeed: 44, blink: { every: [3800, 7500], ms: 200, double: 0 }, idleGap: [2500, 6000], earTwitch: [9000, 18000],
+    walkSpeed: 44, blink: { every: [3800, 7500], ms: 200, double: 0 }, idleGap: [1600, 4000], earTwitch: [9000, 18000],
   },
   {
     id: "orange", label: "The orange tabby", defaultName: "Marmalade",
@@ -93,7 +93,7 @@ export const CATS: CatDef[] = [
     },
     build: "chunky", voice: 470, wear: {},
     sitTail: "floor", homePose: "lie", focusPose: "curl", restingEyes: "half", restingEars: "droop",
-    walkSpeed: 26, blink: { every: [5000, 9500], ms: 320, double: 0 }, idleGap: [4000, 9000], earTwitch: [16000, 32000],
+    walkSpeed: 26, blink: { every: [5000, 9500], ms: 320, double: 0 }, idleGap: [2600, 6000], earTwitch: [16000, 32000],
   },
   {
     id: "white", label: "The white cat", defaultName: "Quill",
@@ -106,7 +106,7 @@ export const CATS: CatDef[] = [
     },
     build: "slim", voice: 660, wear: { coat: true },
     sitTail: "up", homePose: "sit", focusPose: "sit", restingEyes: "open", restingEars: "forward",
-    walkSpeed: 64, blink: { every: [1800, 4200], ms: 110, double: 0.35 }, idleGap: [1800, 4200], earTwitch: [2500, 7000],
+    walkSpeed: 64, blink: { every: [1800, 4200], ms: 110, double: 0.35 }, idleGap: [900, 2400], earTwitch: [2500, 7000],
   },
 ];
 
