@@ -941,8 +941,12 @@ body { font-variation-settings: "opsz" 14; }
   nav[aria-label="Main"].fixed { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); padding-bottom: 0 !important; border: 0; border-radius: 24px; background: var(--hero-bg); box-shadow: 0 14px 30px -14px rgb(0 0 0 / .55); }
   nav[aria-label="Main"].fixed .nav-hop { color: var(--hero-muted); }
   nav[aria-label="Main"].fixed .nav-hop.text-accent-text { color: var(--hero-fg); font-weight: 700; }
-  nav[aria-label="Main"].fixed .nav-hop.text-accent-text svg { background: var(--accent); color: var(--accent-contrast); border-radius: 999px; padding: 3px 12px; box-sizing: content-box; margin-block: -3px; }
+  nav[aria-label="Main"].fixed .nav-pill { background: var(--accent); }
+  nav[aria-label="Main"].fixed .nav-hop.text-accent-text svg { color: var(--accent-contrast); }
   #main { padding-bottom: calc(7.5rem + env(safe-area-inset-bottom)); }
 }
 .hero .festive-countdown { background: color-mix(in oklab, var(--hero-fg) 14%, transparent); color: var(--hero-fg); }
 @media (max-width: 1023.98px) { nav[aria-label="Main"].fixed button { color: var(--hero-muted); } }
+
+/* The "More" sheet: pulled up from the bottom bar, dragged down to close. */
+.sheet { box-shadow: 0 -18px 40px -18px rgb(0 0 0 / .45); max-height: 85vh; }

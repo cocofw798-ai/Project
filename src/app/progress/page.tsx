@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { CountUp } from "@/components/ui/CountUp";
 import { LESSONS, PROJECTS, SUBJECTS } from "@/content";
 import { ACHIEVEMENTS, dayKey, levelInfo, streak, subjectStats, totalXp } from "@/lib/progress";
 import { useAppState } from "@/lib/store";
@@ -34,7 +35,7 @@ export default function ProgressPage() {
     <div className="fade-in">
       <PageHeader eyebrow="Progress" title="Your progress" actions={<Link href="/leaderboard" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-sm font-medium hover:border-border-strong"><Icon name="trophy" />Leaderboard</Link>}>XP measures activity, mastery measures understanding. Both are earned only from real work.</PageHeader>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {stats.map((x) => <div key={x.label} className="rounded-xl border border-border bg-surface p-4"><dt className="text-xs text-muted">{x.label}</dt><dd className="mt-1 font-display text-2xl">{x.value}</dd></div>)}
+        {stats.map((x) => <div key={x.label} className="rounded-xl border border-border bg-surface p-4"><dt className="text-xs text-muted">{x.label}</dt><dd className="mt-1 font-display text-2xl">{typeof x.value === "number" ? <CountUp value={x.value} from={0} ms={900} /> : x.value}</dd></div>)}
       </dl>
       <Card className="mt-5">
         <div className="flex justify-between text-sm"><span>Level {lv.level}</span><span className="text-muted">{xp - lv.start} / {lv.next - lv.start} XP to level {lv.level + 1}</span></div>
