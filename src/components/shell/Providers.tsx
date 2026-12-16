@@ -4,6 +4,7 @@ import { Celebrate } from "./Celebrate";
 import { useEffect, useRef, type ReactNode } from "react";
 import { setLanguage } from "@/i18n";
 import { syncBoard } from "@/lib/board";
+import { syncNotifyInfo } from "@/lib/notify";
 import { companionBus } from "@/lib/events";
 import { startLetterLock } from "@/lib/letter-lock";
 import { askToKeepData, isInstalledApp } from "@/lib/persist";
@@ -92,6 +93,20 @@ function StudyClock() {
   return null;
 }
 
+/** Tells the cat post office about today (streak, cat, last opened), so tonight's message fits. */
+function NotifySync() {
+  const s = useAppState();
+  const hydrated = useHydrated();
+  const key = `${s.companion.catId}|${JSON.stringify(s.companion.names)}|${s.studyDays.length}`;
+  useEffect(() => {
+    if (!hydrated) return;
+    const t = window.setTimeout(() => void syncNotifyInfo(s), 3000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, key]);
+  return null;
+}
+
 /** Keeps your leaderboard entry up to date, if you joined: on start, every few minutes, and when you leave the app. */
 function BoardSync() {
   useEffect(() => {
@@ -128,6 +143,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <SoundController />
       <StudyClock />
       <BoardSync />
+      <NotifySync />
       {children}
       <Celebrate />
     </>
