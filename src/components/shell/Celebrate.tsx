@@ -1,6 +1,19 @@
 "use client";
 import { useEffect, useState } from "react";
+import confetti from "canvas-confetti";
 import { companionBus, type CompanionEvent } from "@/lib/events";
+
+/** Paper confetti from both lower corners, in the season's colours. */
+function shower() {
+  const festive = document.documentElement.dataset.festive === "on";
+  const css = getComputedStyle(document.documentElement);
+  const accent = css.getPropertyValue("--accent").trim() || "#2a64d6";
+  const colors = festive ? [accent, "#1d7a4c", "#f2c14e", "#ffffff", "#9fd3ff"] : [accent, "#f2c14e", "#ff8fab", "#7cc6fe", "#ffffff"];
+  const base = { particleCount: 70, spread: 62, startVelocity: 52, ticks: 220, gravity: 1.05, scalar: 0.95, colors, zIndex: 60, disableForReducedMotion: true };
+  confetti({ ...base, angle: 62, origin: { x: 0, y: 0.95 } });
+  confetti({ ...base, angle: 118, origin: { x: 1, y: 0.95 } });
+  window.setTimeout(() => confetti({ ...base, particleCount: 40, spread: 100, startVelocity: 34, origin: { x: 0.5, y: 0.35 }, shapes: festive ? ["star", "circle"] : ["square", "circle"] }), 180);
+}
 
 /**
  * A short burst of stars (and snowflakes in the festive season) when something
@@ -49,6 +62,7 @@ export function Celebrate() {
     const big = BIG.includes(e) || e === "celebrate";
     if (!big && e !== "correct") return;
     if (reduced()) return;
+    if (big) shower();
     const b = makeBurst(big);
     setBursts((bs) => [...bs.slice(-2), b]);
     window.setTimeout(() => setBursts((bs) => bs.filter((x) => x.id !== b.id)), big ? 2200 : 1100);

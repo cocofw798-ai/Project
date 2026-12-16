@@ -13,6 +13,7 @@ import { DailyReason } from "@/components/birthday/Keepsakes";
 import { catName } from "@/components/companion/cats";
 import { TOYS, nextToy, stopsFinished, treatsLeft, unlockedToys } from "@/lib/toys";
 import { DISCIPLINE_BY_ID, LESSONS, PROJECTS, SUBJECT_BY_ID } from "@/content";
+import { CountUp } from "@/components/ui/CountUp";
 import { boardSubjects, levelInfo, projectProgress, recommendations, streak, subjectStats, totalXp } from "@/lib/progress";
 import { useAppState } from "@/lib/store";
 
@@ -106,9 +107,9 @@ export default function Dashboard() {
               )}
             </div>
             <dl className="hero-stats text-sm">
-              <div><dt className="label">Level</dt><dd className="mt-0.5 font-display text-xl">{lv.level}</dd></div>
-              <div><dt className="label">XP</dt><dd className="mt-0.5 font-display text-xl">{xp}</dd></div>
-              {s.prefs.streaks.show && <div><dt className="label">Streak</dt><dd className="mt-0.5 font-display text-xl">{st}<span className="text-sm text-muted"> d</span></dd></div>}
+              <div><dt className="label">Level</dt><dd className="mt-0.5 font-display text-xl"><CountUp value={lv.level} from={0} ms={900} /></dd></div>
+              <div><dt className="label">XP</dt><dd className="mt-0.5 font-display text-xl"><CountUp value={xp} from={0} ms={1100} /></dd></div>
+              {s.prefs.streaks.show && <div><dt className="label">Streak</dt><dd className="mt-0.5 font-display text-xl"><CountUp value={st} from={0} ms={900} /><span className="text-sm text-muted"> d</span></dd></div>}
             </dl>
           </div>
           {keepsakes && (s.birthday.openedAt || preview) && !!letter?.reasons?.length && <DailyReason reasons={letter.reasons} />}

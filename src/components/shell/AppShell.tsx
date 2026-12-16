@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, ViewTransition, type ReactNode } from "react";
+import { motion } from "motion/react";
+import { Drawer } from "vaul";
 import { t } from "@/i18n";
 import type { MessageKey } from "@/i18n/en";
 import { updatePrefs } from "@/lib/actions";
@@ -159,8 +161,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <nav aria-label="Main" className="flex-1 space-y-0.5 px-3">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} aria-current={isActive(path, n.href) ? "page" : undefined}
-                className={cx("flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors", isActive(path, n.href) ? "bg-accent-soft text-accent-text font-medium" : "text-muted hover:bg-surface-2 hover:text-fg")}>
-                <Icon name={n.icon} />{t(n.key)}
+                className={cx("relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors", isActive(path, n.href) ? "text-accent-text font-medium" : "text-muted hover:bg-surface-2 hover:text-fg")}>
+                {isActive(path, n.href) && <motion.span layoutId="side-pill" className="absolute inset-0 rounded-lg bg-accent-soft" transition={{ type: "spring", stiffness: 480, damping: 40 }} />}
+                <Icon name={n.icon} className="relative" /><span className="relative">{t(n.key)}</span>
               </Link>
             ))}
           </nav>
@@ -203,18 +206,37 @@ export function AppShell({ children }: { children: ReactNode }) {
             {NAV.filter((n) => n.mobile).map((n) => (
               <Link key={n.href} href={n.href} aria-current={isActive(path, n.href) ? "page" : undefined}
                 className={cx("nav-hop flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 text-[0.68rem] transition-colors duration-200", isActive(path, n.href) ? "text-accent-text" : "text-muted")}>
-                <Icon name={n.icon} /><span className="max-w-full truncate px-0.5">{t(n.key).replace("My ", "")}</span>
+                <span className="relative grid h-7 w-12 place-items-center">
+                  {isActive(path, n.href) && <motion.span layoutId="nav-pill" className="nav-pill absolute inset-0 rounded-full" transition={{ type: "spring", stiffness: 520, damping: 38 }} />}
+                  <Icon name={n.icon} className="relative h-5 w-5" />
+                </span>
+                <span className="max-w-full truncate px-0.5">{t(n.key).replace("My ", "")}</span>
               </Link>
             ))}
             <button onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen} className={cx("flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 text-[0.68rem]", moreOpen ? "text-accent-text" : "text-muted")}>
-              <Icon name="menu" /><span className="max-w-full truncate px-0.5">{t("nav.more")}</span>
+              <span className="grid h-7 w-12 place-items-center"><Icon name="menu" className="h-5 w-5" /></span><span className="max-w-full truncate px-0.5">{t("nav.more")}</span>
             </button>
           </div>
-          <div className={cx("more-menu absolute inset-x-3 bottom-[calc(100%+8px)] rounded-xl border border-border bg-surface p-2 shadow-xl", moreOpen && "is-open")} inert={!moreOpen}>
-            {NAV.filter((n) => !n.mobile).map((n) => (
-              <Link key={n.href} href={n.href} className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-fg hover:bg-surface-2"><Icon name={n.icon} />{t(n.key)}</Link>
-            ))}
-          </div>
+          <Drawer.Root open={moreOpen} onOpenChange={(o) => setMoreOpen(() => o)}>
+            <Drawer.Portal>
+              <Drawer.Overlay className="fixed inset-0 z-40 bg-black/40" />
+              <Drawer.Content className="sheet fixed inset-x-0 bottom-0 z-50 rounded-t-[28px] bg-surface px-3 pt-2 outline-none" style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}>
+                <div className="mx-auto mb-3 mt-1 h-1.5 w-11 rounded-full bg-surface-3" aria-hidden />
+                <Drawer.Title className="px-3 pb-2 font-display text-lg">Everything else</Drawer.Title>
+                <Drawer.Description className="sr-only">More pages in Pawprint</Drawer.Description>
+                <div className="grid grid-cols-2 gap-2">
+                  {NAV.filter((n) => !n.mobile).map((n, i) => (
+                    <motion.div key={n.href} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 * i, type: "spring", stiffness: 420, damping: 32 }}>
+                      <Link href={n.href} onClick={() => setMoreOpen(() => false)} aria-current={isActive(path, n.href) ? "page" : undefined}
+                        className={cx("press flex items-center gap-3 rounded-2xl border px-3.5 py-3.5 text-sm font-medium", isActive(path, n.href) ? "border-accent/50 bg-accent-soft text-accent-text" : "border-border bg-surface-2 text-fg")}>
+                        <Icon name={n.icon} />{t(n.key)}
+                      </Link>
+                    </motion.div>
+                  ))}
+                </div>
+              </Drawer.Content>
+            </Drawer.Portal>
+          </Drawer.Root>
         </nav>
       )}
       <TutorPanel />
