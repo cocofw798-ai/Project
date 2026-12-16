@@ -24,6 +24,7 @@ import { VOICE_SAMPLE } from "@/components/companion/voice";
 import { Button, Card, PageHeader, ProgressBar, Toggle, cx, Segmented } from "@/components/ui";
 import { InstallApp } from "@/components/shell/InstallApp";
 import { birthdayBus, toast } from "@/lib/events";
+import { disableNotifications, enableNotifications, notifyConfig, notifySupported, setNotifyHour, testNotification } from "@/lib/notify";
 
 const SECTIONS = [["appearance", "Appearance"], ["companion", "Companion"], ["sound", "Sound"], ["learning", "Learning"], ["profile", "Profile"], ["app", "App"], ["data", "Your data"]] as const;
 
@@ -183,7 +184,47 @@ function Companion() {
         <Toggle id="cat-wander" label="Let it wander" description="Walk around its space on the dashboard. It never covers buttons or text." checked={c.wander} onChange={(v) => updateCompanionPrefs({ wander: v })} />
         <Toggle id="cat-talk" label="Speech bubbles" description="Short lines in its own voice when you answer, finish a lesson or tap it." checked={c.talk} onChange={(v) => updateCompanionPrefs({ talk: v })} />
       </div>
+      <CatMessages />
     </Card>
+  );
+}
+
+const HOURS = Array.from({ length: 24 }, (_, h) => ({ h, label: new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: "numeric" }) }));
+
+/** One message a day on the phone, in the cat's own voice. */
+function CatMessages() {
+  return useHydrated() ? <CatMessagesInner /> : null;
+}
+
+function CatMessagesInner() {
+  const s = useAppState();
+  const [cfg, setCfg] = useState(() => { const c = notifyConfig(); return { on: c.on, hour: c.hour }; });
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const name = catName(s.companion.catId, s.companion.names);
+  if (!notifySupported()) return <p className="mt-4 text-sm text-muted">Messages from {name} need the installed app or a browser that supports notifications.</p>;
+  const toggle = async (v: boolean) => {
+    setBusy(true); setNote(null);
+    if (v) {
+      const err = await enableNotifications(getState(), cfg.hour);
+      if (err) setNote(err); else { setCfg({ ...cfg, on: true }); setNote(`${name} will message you once a day.`); }
+    } else { await disableNotifications(); setCfg({ ...cfg, on: false }); }
+    setBusy(false);
+  };
+  return (
+    <div className="mt-1">
+      <Toggle id="cat-notify" label={`Messages from ${name}`} description={`Once a day, a note on your phone in ${name}'s own words. A different one when your streak needs saving, or when you've been away a while.`} checked={cfg.on} onChange={(v) => { if (!busy) void toggle(v); }} />
+      {cfg.on && (
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <label htmlFor="notify-hour" className="text-sm text-muted">Around</label>
+          <select id="notify-hour" value={cfg.hour} onChange={(e) => { const hour = Number(e.target.value); setCfg({ ...cfg, hour }); void setNotifyHour(getState(), hour); }} className="h-9 rounded-full border border-border bg-surface-2 px-3 text-sm">
+            {HOURS.map(({ h, label }) => <option key={h} value={h}>{label}</option>)}
+          </select>
+          <Button onClick={async () => { setNote(null); const err = await testNotification(); setNote(err ?? "Sent. Check your notifications."); }}>Send one now</Button>
+        </div>
+      )}
+      {note && <p className="mt-2 text-sm text-muted" aria-live="polite">{note}</p>}
+    </div>
   );
 }
 

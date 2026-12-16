@@ -116,3 +116,30 @@ self.addEventListener("fetch", (event) => {
   }
   // Everything else (including the app's own data requests) goes to the network as usual.
 });
+
+/* Cat notifications: the server sends { title, body, url }; tapping one opens Pawprint. */
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
+  const title = data.title || "Pawprint";
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || "Your cat is waiting for you.",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/badge-96.png",
+    tag: "pawprint-cat",
+    renotify: true,
+    data: { url: data.url || "/" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of all) {
+      if (new URL(c.url).origin === self.location.origin) { await c.focus(); if ("navigate" in c) await c.navigate(url).catch(() => undefined); return; }
+    }
+    await self.clients.openWindow(url);
+  })());
+});

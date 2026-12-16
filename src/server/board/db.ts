@@ -13,6 +13,9 @@ let ready: Promise<void> | null = null;
 
 export const boardConfigured = () => !!process.env.DATABASE_URL;
 
+/** The shared connection pool (the cat notifications keep their table here too). */
+export const sqlPool = () => getPool();
+
 function getPool(): Pool {
   if (pool) return pool;
   const url = new URL(process.env.DATABASE_URL!);
