@@ -133,7 +133,7 @@ function Letter({ letter, onClose, onWish, christmas = false }: { letter: Letter
         <div className="mt-5 space-y-4">
           {letter.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
         </div>
-        <p className="birthday-letter-closing mt-7">{letter.closing}</p>
+        <p className="birthday-letter-closing mt-7 whitespace-pre-line">{letter.closing}</p>
       </article>
       <div className="mt-8 flex flex-col items-center">
         <div className={cx("birthday-happy relative", animate && "is-bouncing")}>

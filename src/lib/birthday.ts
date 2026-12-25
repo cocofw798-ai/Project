@@ -88,9 +88,12 @@ export function christmasLetterOpen(now = new Date(), hers = isHerDevice()): boo
   return hers && now.getTime() >= torontoMidnight(2026, 11, 25);
 }
 
+/** The letter was rewritten that day: reading the earlier version doesn't count as opening this one. */
+const CHRISTMAS_LETTER_REVISED = "2026-12-25T09:25:00.000Z";
+
 /** Its envelope waits from Christmas Day until it is opened, for two weeks. */
 export function christmasEnvelopeWaiting(s: AppState, now = new Date(), hers = isHerDevice()): boolean {
-  if (s.birthday.christmasOpenedAt || !christmasLetterOpen(now, hers)) return false;
+  if ((s.birthday.christmasOpenedAt ?? "") >= CHRISTMAS_LETTER_REVISED || !christmasLetterOpen(now, hers)) return false;
   return now.getTime() < torontoMidnight(2026, 11, 25) + 14 * 86_400_000;
 }
 

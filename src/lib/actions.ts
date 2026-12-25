@@ -69,7 +69,7 @@ export function markLetterOpened() {
   update((d) => { if (!d.birthday.openedAt) d.birthday.openedAt = now(); });
 }
 export function markChristmasLetterOpened() {
-  update((d) => { if (!d.birthday.christmasOpenedAt) d.birthday.christmasOpenedAt = now(); });
+  update((d) => { d.birthday.christmasOpenedAt = now(); });
 }
 /** The birthday present in the play room has been unwrapped (the cake is hers from now on). */
 export function openPresent() {

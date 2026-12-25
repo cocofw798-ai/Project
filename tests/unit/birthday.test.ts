@@ -48,8 +48,10 @@ describe("birthday", () => {
     expect(christmasEnvelopeWaiting(s, utc(25, 5), false)).toBe(false);
     expect(christmasLetterOpen(utc(25, 5), false)).toBe(false);
     expect(christmasEnvelopeWaiting(s, utc(9, 12, 0, 0, 2027), HERS)).toBe(false);
-    s.birthday.christmasOpenedAt = utc(25, 14).toISOString();
-    expect(christmasEnvelopeWaiting(s, utc(25, 15), HERS)).toBe(false);
+    s.birthday.christmasOpenedAt = utc(25, 5, 30).toISOString();
+    expect(christmasEnvelopeWaiting(s, utc(26, 12), HERS)).toBe(true); // that was the earlier version
+    s.birthday.christmasOpenedAt = utc(26, 14).toISOString();
+    expect(christmasEnvelopeWaiting(s, utc(26, 15), HERS)).toBe(false);
     expect(christmasLetterOpen(utc(1, 12, 0, 5, 2027), HERS)).toBe(true); // kept
   });
 
