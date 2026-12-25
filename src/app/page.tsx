@@ -69,7 +69,7 @@ function ToyBoxCard() {
 
 export default function Dashboard() {
   const s = useAppState();
-  const { hat, keepsakes, preview, letter } = useBirthday();
+  const { hat, keepsakes, preview, letter, christmas, christmasWaiting } = useBirthday();
   const festive = useFestive();
   const now = new Date();
   const countdown = festive.on ? countdownLine(now) : null;
@@ -98,11 +98,14 @@ export default function Dashboard() {
                 {completed === 0 ? "Pick up wherever you like — every subject is open to explore." : `${completed} lesson${completed === 1 ? "" : "s"} completed · ${mastered} mastered`}
               </p>
               {countdown && <p className="festive-countdown mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium"><span aria-hidden>🎄</span>{countdown}</p>}
+              {christmas && (christmasWaiting || s.birthday.christmasOpenedAt) && (
+                <button type="button" onClick={() => birthdayBus.emit("christmas")} className="mt-2 flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-sm text-fg hover:border-border-strong"><span aria-hidden>🎄</span>Your Christmas letter</button>
+              )}
               {keepsakes && (s.birthday.openedAt || preview) && (
                 <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="From your birthday">
-                  <button type="button" onClick={() => birthdayBus.emit("letter")} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-sm hover:border-border-strong"><span aria-hidden>💌</span>Your letter</button>
-                  {!!letter?.reasons?.length && <button type="button" onClick={() => birthdayBus.emit("reasons")} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-sm hover:border-border-strong"><span aria-hidden>💗</span>Why I love you</button>}
-                  <button type="button" onClick={() => birthdayBus.emit("coupon")} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-sm hover:border-border-strong"><span aria-hidden>🎟️</span>You pick tonight</button>
+                  <button type="button" onClick={() => birthdayBus.emit("letter")} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-sm text-fg hover:border-border-strong"><span aria-hidden>💌</span>Your letter</button>
+                  {!!letter?.reasons?.length && <button type="button" onClick={() => birthdayBus.emit("reasons")} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-sm text-fg hover:border-border-strong"><span aria-hidden>💗</span>Why I love you</button>}
+                  <button type="button" onClick={() => birthdayBus.emit("coupon")} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-sm text-fg hover:border-border-strong"><span aria-hidden>🎟️</span>You pick tonight</button>
                 </div>
               )}
             </div>

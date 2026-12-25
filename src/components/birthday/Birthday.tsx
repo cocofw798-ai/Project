@@ -1,11 +1,11 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { CatSvg, DEFAULT_VIEW, type CatView } from "@/components/companion/CatSvg";
+import { CatSvg, COSTUME, DEFAULT_VIEW, type CatView } from "@/components/companion/CatSvg";
 import { CAT_BY_ID, catName } from "@/components/companion/cats";
 import { useAnimationAllowed } from "@/components/companion/Companion";
 import { Icon, cx } from "@/components/ui";
-import { markLetterOpened } from "@/lib/actions";
-import type { Letter as LetterText } from "@/lib/letter-lock";
+import { markChristmasLetterOpened, markLetterOpened } from "@/lib/actions";
+import type { LetterText } from "@/lib/letter-lock";
 import { useBirthday } from "./useBirthday";
 import { birthdayBus, companionBus, type Keepsake } from "@/lib/events";
 import { Coupon, ReasonsNote } from "./Keepsakes";
@@ -14,42 +14,45 @@ import { playSound, unlockAudio } from "@/lib/sound";
 import { useAppState, useHydrated } from "@/lib/store";
 
 const DISMISSED = "pawprint.birthdayLater";
-const LABELS = { invite: "A birthday surprise", letter: "Your birthday letter", wish: "Make a wish", reasons: "Why I love you", coupon: "Your coupon" } as const;
+const CHRISTMAS_DISMISSED = "pawprint.christmasLater";
+const LABELS = { invite: "A birthday surprise", letter: "Your birthday letter", wish: "Make a wish", reasons: "Why I love you", coupon: "Your coupon", "christmas-invite": "A Christmas surprise", christmas: "Your Christmas letter" } as const;
 
 /**
- * On the birthday, the cat turns up with an envelope in its mouth. Tapping it
- * opens the letter. "Later" leaves the envelope with the cat on the dashboard.
+ * On the birthday, and again on Christmas Day, the cat turns up with an envelope
+ * in its mouth. Tapping it opens the letter. "Later" leaves the envelope with the cat on the dashboard.
  */
 export function BirthdayHost() {
   const s = useAppState();
   const hydrated = useHydrated();
-  const { preview, waiting, letter } = useBirthday();
-  const [view, setView] = useState<"closed" | "invite" | Keepsake>("closed");
+  const { preview, waiting, letter, christmasWaiting } = useBirthday();
+  const [view, setView] = useState<"closed" | "invite" | "christmas-invite" | Keepsake>("closed");
   const asked = useRef(false);
 
   // Offer it once per visit, as soon as there is a cat to bring it.
   useEffect(() => {
-    if (asked.current || !hydrated || !s.profile.onboarded || !waiting) return;
+    if (asked.current || !hydrated || !s.profile.onboarded || !(waiting || christmasWaiting)) return;
     asked.current = true;
     let later = false;
-    try { later = sessionStorage.getItem(DISMISSED) === "1"; } catch { /* private mode */ }
+    try { later = sessionStorage.getItem(waiting ? DISMISSED : CHRISTMAS_DISMISSED) === "1"; } catch { /* private mode */ }
     if (!later) {
-      const t = window.setTimeout(() => setView("invite"), 600);
+      const t = window.setTimeout(() => setView(waiting ? "invite" : "christmas-invite"), 600);
       return () => window.clearTimeout(t);
     }
-  }, [hydrated, s.profile.onboarded, waiting]);
+  }, [hydrated, s.profile.onboarded, waiting, christmasWaiting]);
 
   useEffect(() => birthdayBus.on((k) => setView(k || "letter")), []);
 
   // Opening it (not merely seeing it) is what counts.
   useEffect(() => {
     if (view === "letter" && !preview) markLetterOpened();
+    if (view === "christmas") markChristmasLetterOpened();
   }, [view, preview]);
 
   const close = useCallback(() => {
-    if (view === "invite") { try { sessionStorage.setItem(DISMISSED, "1"); } catch { /* private mode */ } }
+    const invite = view === "invite" || view === "christmas-invite";
+    if (invite) { try { sessionStorage.setItem(view === "invite" ? DISMISSED : CHRISTMAS_DISMISSED, "1"); } catch { /* private mode */ } }
     // After the letter, the companion on the page carries on celebrating.
-    if (view !== "invite") window.setTimeout(() => companionBus.emit("celebrate"), 450);
+    if (!invite) window.setTimeout(() => companionBus.emit("celebrate"), 450);
     setView("closed");
   }, [view]);
 
@@ -70,10 +73,12 @@ export function BirthdayHost() {
   if (view === "closed" || !letter) return null;
   return (
     <div ref={scroller} className="birthday-backdrop fixed inset-0 z-[70] overflow-y-auto" role="dialog" aria-modal="true" aria-label={LABELS[view]}>
-      <button type="button" onClick={close} className="fixed right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-surface-2" aria-label={view === "invite" ? "Later" : "Close"}>
+      <button type="button" onClick={close} className="fixed right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-surface-2" aria-label={view === "invite" || view === "christmas-invite" ? "Later" : "Close"}>
         <Icon name="x" />
       </button>
       {view === "invite" ? <Invite name={letter.name} onOpen={() => setView("letter")} onLater={close} />
+        : view === "christmas-invite" ? <Invite christmas name={letter.name} onOpen={() => setView("christmas")} onLater={close} />
+        : view === "christmas" ? (letter.christmas ? <Letter christmas letter={letter.christmas} onClose={close} /> : null)
         : view === "wish" ? <Wish name={letter.name} onClose={close} onOpen={setView} hasReasons={!!letter.reasons?.length} />
         : view === "reasons" ? <ReasonsNote reasons={letter.reasons ?? []} onClose={close} />
         : view === "coupon" ? <Coupon onClose={close} />
@@ -83,7 +88,7 @@ export function BirthdayHost() {
 }
 
 /** The cat sits up, envelope in mouth, and waits. */
-function Invite({ name: herName, onOpen, onLater }: { name: string; onOpen: () => void; onLater: () => void }) {
+function Invite({ name: herName, onOpen, onLater, christmas = false }: { christmas?: boolean; name: string; onOpen: () => void; onLater: () => void }) {
   const s = useAppState();
   const cat = CAT_BY_ID[s.companion.catId];
   const name = catName(cat.id, s.companion.names);
@@ -95,10 +100,10 @@ function Invite({ name: herName, onOpen, onLater }: { name: string; onOpen: () =
   };
   return (
     <div className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center px-6 py-16 text-center">
-      <p className="text-sm text-muted">8 December</p>
+      <p className="text-sm text-muted">{christmas ? "25 December" : "8 December"}</p>
       <h1 className="h-page mt-2">{name} has something for you, {herName}.</h1>
       <button type="button" onClick={open} className="birthday-cat mt-8 rounded-2xl focus-visible:outline-offset-8" aria-label={`Open the envelope ${name} is holding`}>
-        <CatSvg cat={cat} view={view} size={230} label={`${name}, holding an envelope in its mouth`} extras={{ envelope: true, hat: true }} />
+        <CatSvg cat={cat} view={view} size={230} label={`${name}, holding an envelope in its mouth`} extras={{ envelope: true, ...(christmas ? { costume: COSTUME[cat.id] } : { hat: true }) }} />
       </button>
       <p className="birthday-hint mt-6 text-base font-medium text-accent-text">Tap the envelope</p>
       <button type="button" onClick={onLater} className="mt-10 text-sm text-subtle hover:text-fg">Later: {name} will keep it safe</button>
@@ -107,7 +112,7 @@ function Invite({ name: herName, onOpen, onLater }: { name: string; onOpen: () =
 }
 
 /** The letter, out of its envelope. */
-function Letter({ letter, onClose, onWish }: { letter: LetterText; onClose: () => void; onWish: () => void }) {
+function Letter({ letter, onClose, onWish, christmas = false }: { letter: LetterText; onClose: () => void; onWish?: () => void; christmas?: boolean }) {
   const s = useAppState();
   const cat = CAT_BY_ID[s.companion.catId];
   const name = catName(cat.id, s.companion.names);
@@ -121,21 +126,21 @@ function Letter({ letter, onClose, onWish }: { letter: LetterText; onClose: () =
   }, []);
   return (
     <div className="mx-auto flex min-h-full max-w-xl flex-col items-center px-4 pb-12 pt-14">
-      {animate && <Confetti />}
+      {animate && <Confetti colours={christmas ? CHRISTMAS_COLOURS : COLOURS} />}
       <OpenEnvelope />
       <article className="birthday-letter relative -mt-10 w-full rounded-2xl px-6 pb-8 pt-9 sm:px-10">
         <h1 className="birthday-letter-title">{letter.greeting}</h1>
         <div className="mt-5 space-y-4">
           {letter.paragraphs.map((p, i) => <p key={i}>{p}</p>)}
         </div>
-        <p className="birthday-letter-closing mt-7">{letter.closing}</p>
+        <p className="birthday-letter-closing mt-7 whitespace-pre-line">{letter.closing}</p>
       </article>
       <div className="mt-8 flex flex-col items-center">
         <div className={cx("birthday-happy relative", animate && "is-bouncing")}>
           {animate && <Hearts />}
-          <CatSvg cat={cat} view={view} size={140} label={`${name}, jumping for joy`} extras={{ hat: true }} />
+          <CatSvg cat={cat} view={view} size={140} label={`${name}, jumping for joy`} extras={christmas ? { costume: COSTUME[cat.id] } : { hat: true }} />
         </div>
-        <button type="button" onClick={onWish} className="mt-4 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-accent-fg hover:brightness-110">Make a wish 🎂</button>
+        {onWish && <button type="button" onClick={onWish} className="mt-4 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-accent-fg hover:brightness-110">Make a wish 🎂</button>}
         <button type="button" onClick={onClose} className="mt-2 rounded-lg px-4 py-2 text-sm text-muted hover:text-fg">Close</button>
         <p className="mt-3 max-w-xs text-center text-xs text-subtle">You can read it again from Settings, under Companion.</p>
       </div>
@@ -208,9 +213,10 @@ function OpenEnvelope() {
 }
 
 const COLOURS = ["#f0628f", "#ffd166", "#5bc0eb", "#9bc53d", "#c77dff", "#ff8c42"];
+const CHRISTMAS_COLOURS = ["#c8102e", "#1d7a4c", "#f2c14e", "#ffffff"];
 
 /** A single burst of paper confetti. */
-export function Confetti() {
+export function Confetti({ colours = COLOURS }: { colours?: string[] }) {
   const [pieces] = useState(() =>
     Array.from({ length: 70 }, (_, i) => ({
       left: Math.random() * 100,
@@ -220,7 +226,7 @@ export function Confetti() {
       spin: (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 540),
       w: 6 + Math.random() * 5,
       h: 9 + Math.random() * 7,
-      colour: COLOURS[i % COLOURS.length],
+      colour: colours[i % colours.length],
       round: Math.random() < 0.25,
     })),
   );

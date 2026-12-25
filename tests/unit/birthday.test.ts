@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { defaultState } from "@/lib/defaults";
-import { envelopeWaiting, hatDay, isBirthday, torontoDate } from "@/lib/birthday";
+import { christmasEnvelopeWaiting, christmasLetterOpen, envelopeWaiting, hatDay, isBirthday, torontoDate } from "@/lib/birthday";
 import { SEALED_LETTER, openSealed, type Sealed } from "@/lib/letter-lock";
 
 // Times are given in UTC; Toronto is UTC−5 in December.
@@ -39,6 +39,20 @@ describe("birthday", () => {
     s.birthday.openedAt = utc(8, 14).toISOString();
     expect(envelopeWaiting(s, utc(8, 15), false, HERS)).toBe(false);
     expect(envelopeWaiting(s, utc(8, 15), true, HERS)).toBe(true);
+  });
+
+  it("the Christmas letter arrives at midnight in Toronto on the 25th, on her device only", () => {
+    const s = defaultState();
+    expect(christmasEnvelopeWaiting(s, utc(25, 4, 59), HERS)).toBe(false);
+    expect(christmasEnvelopeWaiting(s, utc(25, 5), HERS)).toBe(true);
+    expect(christmasEnvelopeWaiting(s, utc(25, 5), false)).toBe(false);
+    expect(christmasLetterOpen(utc(25, 5), false)).toBe(false);
+    expect(christmasEnvelopeWaiting(s, utc(9, 12, 0, 0, 2027), HERS)).toBe(false);
+    s.birthday.christmasOpenedAt = utc(25, 5, 30).toISOString();
+    expect(christmasEnvelopeWaiting(s, utc(26, 12), HERS)).toBe(true); // that was the earlier version
+    s.birthday.christmasOpenedAt = utc(26, 14).toISOString();
+    expect(christmasEnvelopeWaiting(s, utc(26, 15), HERS)).toBe(false);
+    expect(christmasLetterOpen(utc(1, 12, 0, 5, 2027), HERS)).toBe(true); // kept
   });
 
   it("shows nothing at all on anyone else's device, not even with the preview flag", () => {

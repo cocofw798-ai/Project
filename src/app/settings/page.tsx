@@ -134,13 +134,19 @@ function Appearance() {
 
 function Companion() {
   const s = useAppState();
-  const { preview, letter, keepsakes } = useBirthday();
+  const { preview, letter, keepsakes, christmas } = useBirthday();
   const c = s.prefs.companion;
   const [names, setNames] = useState(s.companion.names);
   return (
     <Card>
       <h2 id="companion" className="h-section scroll-mt-20">Companion</h2>
       <p className="mt-1 text-sm text-muted">Switch or rename any time. Your progress belongs to you, not the cat.</p>
+      {christmas && (
+        <button type="button" onClick={() => birthdayBus.emit("christmas")} className="mt-3 flex w-full items-center gap-3 rounded-xl border border-border bg-surface-2 px-4 py-3 text-left text-sm hover:border-border-strong">
+          <span aria-hidden className="text-lg">🎄</span>
+          <span><span className="block font-medium">Your Christmas letter</span><span className="text-xs text-muted">Open it any time</span></span>
+        </button>
+      )}
       {letter && keepsakes && (s.birthday.openedAt || preview) && (
         <div className="mt-1">
           <button type="button" onClick={() => birthdayBus.emit("letter")} className="mt-2 flex w-full items-center gap-3 rounded-xl border border-border bg-surface-2 px-4 py-3 text-left text-sm hover:border-border-strong">

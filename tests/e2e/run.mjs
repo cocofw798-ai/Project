@@ -76,7 +76,7 @@ await step("onboarding: full-screen name, companion, its name, major, level, pla
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${SHOTS}/03-trail.png` });
   await page.goto(BASE + "/");
-  await page.getByText(/Good (morning|afternoon|evening)|Working late/).first().waitFor();
+  await page.getByText(/Good (morning|afternoon|evening)|Working late|Merry Christmas|Happy Christmas Eve|Happy New Year/).first().waitFor();
   await page.getByText(/Next on your trail/).waitFor();
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${SHOTS}/03-dashboard.png` });
