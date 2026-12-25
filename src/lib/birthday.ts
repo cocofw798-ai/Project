@@ -83,6 +83,17 @@ export function keepsakesOpen(now = new Date(), preview = false, hers = isHerDev
   return preview || now.getTime() >= torontoMidnight(BIRTHDAY.year, BIRTHDAY.month, BIRTHDAY.day);
 }
 
+/** The Christmas letter can be read from midnight on Christmas Day in Toronto, then kept forever, on her device. */
+export function christmasLetterOpen(now = new Date(), hers = isHerDevice()): boolean {
+  return hers && now.getTime() >= torontoMidnight(2026, 11, 25);
+}
+
+/** Its envelope waits from Christmas Day until it is opened, for two weeks. */
+export function christmasEnvelopeWaiting(s: AppState, now = new Date(), hers = isHerDevice()): boolean {
+  if (s.birthday.christmasOpenedAt || !christmasLetterOpen(now, hers)) return false;
+  return now.getTime() < torontoMidnight(2026, 11, 25) + 14 * 86_400_000;
+}
+
 /** The party hat comes out on the birthday itself, every year. */
 export function hatDay(now = new Date(), preview = false, hers = isHerDevice()): boolean {
   if (!hers) return false;

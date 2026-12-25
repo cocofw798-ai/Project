@@ -105,7 +105,7 @@ export type AppState = {
    */
   study: { days: Record<string, number>; before: number; block: { n: number; seconds: number } | null };
   /** The birthday letter: when it was first opened; each time the "you pick tonight" coupon was used. */
-  birthday: { openedAt: string | null; couponUses: { at: string; choice: string }[]; presentOpenedAt: string | null };
+  birthday: { openedAt: string | null; couponUses: { at: string; choice: string }[]; presentOpenedAt: string | null; christmasOpenedAt: string | null };
 };
 
 export type FocusTimer = {

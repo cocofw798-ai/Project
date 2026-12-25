@@ -12,8 +12,8 @@ function bus<T>() {
 }
 
 export const companionBus = bus<CompanionEvent>();
-/** Things she keeps from her birthday, each opened full-screen. */
-export type Keepsake = "letter" | "wish" | "reasons" | "coupon";
+/** Things she keeps from her birthday and Christmas, each opened full-screen. */
+export type Keepsake = "letter" | "wish" | "reasons" | "coupon" | "christmas";
 /** Open a keepsake (the letter if none is named). */
 export const birthdayBus = bus<Keepsake | void>();
 
